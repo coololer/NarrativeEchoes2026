@@ -42,15 +42,24 @@ Assets/
 
 ## 当前进度
 
-**P1 核心框架 + 角色**（第一周 Day 1–7）
+**P1 核心框架 + 角色**（第一周 Day 1–7）｜已完成 6 / 7 天
 
-- [x] 工程建立（URP 模板、Input System 已切换为 New）
-- [x] 目录结构（17 个基础目录）
-- [x] 沙盒场景 `TestPlayground`（Ground / Wall / Player / Camera / Light）
-- [ ] TMP Essential Resources 导入
-- [ ] Git 首次提交
-- [ ] 构建链路验证（`File → Build Profiles`）
-- [ ] Day 2–7：移动 → 相机 → 交互 → 事件 → UI → 整合
+| 天 | 内容 | 状态 | 主要产出 |
+|---|---|---|---|
+| Day 1 | 工程建立：URP 17.3.0、Input System（New）、TMP 资源导入、17 个目录、Git 初始化 | ✅ | 提交 `50a80f0` |
+| Day 2 | 玩家移动：CharacterController + 重力 + 相机相对方向 | ✅ | `PlayerMovement.cs` |
+| Day 3 | 第三人称跟随相机（世界偏移，断开与角色朝向的循环依赖） | ✅ | `CameraFollow.cs` |
+| Day 4 | 交互系统：范围检测、最近目标优先、E 键触发 | ✅ | `IInteractable` / `InteractionDetector` / `NPCInteractable` |
+| Day 5 | 事件解耦：EventBus + 拾取事件 | ✅ | `EventBus` / `GameEvents` / `ItemPickup` / `PickupMessageUI` |
+| Day 6 | 界面：交互提示 + NPC 对话框（名字 / 内容 / 空格翻页） | ✅ | `InteractionUI` / `DialogueUI` |
+| Day 7 | 整合、测试、代码复盘 | ⬜ 进行中 | 待完成 |
+
+待办：
+
+- [ ] 构建链路验证：`File → Build Profiles` → `Build And Run`（首次出包，提前暴露 Build Support 缺失）
+- [ ] Day 7 整合走查与复盘，补 `docs/Week1_Retro.md`
+
+当前脚本 11 个，全部位于 `Assets/_Project/Scripts/Runtime/` 下，按 `Core / Character / Interaction / UI` 四个模块分包。
 
 ## 已知限制
 
