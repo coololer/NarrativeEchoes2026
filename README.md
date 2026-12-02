@@ -11,6 +11,7 @@
 | 输入 | Input System 1.20.1（Active Input Handling = Input System Package (New)） |
 | UI | uGUI + TextMeshPro（Unity 6 中已并入 `com.unity.ugui` 2.0.0） |
 | 序列化 | Unity 内置（Force Text），数据层 JSON 用 Newtonsoft（P5 引入） |
+| 字体 | Noto Sans SC（SIL OFL）+ TMP 动态字体资产，作为全局回退 |
 | 语言 | C# 9，命名空间 `NarrativeEchoes.<模块>` |
 
 ## 目录结构
@@ -40,9 +41,17 @@ Assets/
 3. 打开 `Assets/_Project/Scenes/TestPlayground.unity`
 4. 点击 Play
 
+操作：`WASD` 移动，`E` 交互，`Space` 推进对话。
+
+## 打包
+
+`File → Build Profiles` → 平台选 `Windows` → `Build And Run`，输出目录建议放在工程外（如 `G:\U3D_workface\6000328\WindowsBuildWork`），避免 exe 与 `_Data` 混入版本库。
+
+当前构建为 **Mono + D3D12**，已验证可独立运行（不依赖编辑器）。切换 IL2CPP 需额外安装对应模块，届时再评估。
+
 ## 当前进度
 
-**P1 核心框架 + 角色**（第一周 Day 1–7）｜已完成 6 / 7 天
+**P1 核心框架 + 角色**（第一周 Day 1–7）｜已完成 7 / 7 天
 
 | 天 | 内容 | 状态 | 主要产出 |
 |---|---|---|---|
@@ -52,17 +61,20 @@ Assets/
 | Day 4 | 交互系统：范围检测、最近目标优先、E 键触发 | ✅ | `IInteractable` / `InteractionDetector` / `NPCInteractable` |
 | Day 5 | 事件解耦：EventBus + 拾取事件 | ✅ | `EventBus` / `GameEvents` / `ItemPickup` / `PickupMessageUI` |
 | Day 6 | 界面：交互提示 + NPC 对话框（名字 / 内容 / 空格翻页） | ✅ | `InteractionUI` / `DialogueUI` |
-| Day 7 | 整合、测试、代码复盘 | ⬜ 进行中 | 待完成 |
+| Day 7 | 整合走查、打包、运行验证；发现打包后中文全变方块并定位原因 | ✅ | 构建产物 + `docs/Week1_Retro.md` |
 
-待办：
+收尾状态：
 
-- [ ] 构建链路验证：`File → Build Profiles` → `Build And Run`（首次出包，提前暴露 Build Support 缺失）
-- [ ] Day 7 整合走查与复盘，补 `docs/Week1_Retro.md`
+- [x] 构建链路验证：`File → Build Profiles` → `Build And Run`，Mono + D3D12 出包成功，脱离编辑器独立运行正常
+- [x] Day 7 整合走查：移动 → 交互提示 → E 对话 → 空格翻页 → 拾取，全链路通过
+- [x] 复盘文档 `docs/Week1_Retro.md`
+- [ ] 中文字体回退：已加 `Scripts/Editor/ChineseFontFallbackSetup.cs`，需重新出包确认中文正常
 
-当前脚本 11 个，全部位于 `Assets/_Project/Scripts/Runtime/` 下，按 `Core / Character / Interaction / UI` 四个模块分包。
+当前脚本 12 个，`Runtime/` 下按 `Core / Character / Interaction / UI` 四个模块分包，`Editor/` 下为编辑器工具。
 
 ## 已知限制
 
+- **编辑器与打包播放器的字体行为不一致**：Unity 6 的 uGUI 2.0 在编辑器内会对缺失字形做系统字体兜底，打包后没有这层兜底。中文必须自带字体资产并注册到 TMP 全局回退列表，否则全变 `□`
 - 敌人模型暂无动画资源：`F:\dncopy\DNMODEL` 中的 OBJ 为静态网格（无骨骼、无关键帧），只能作场景装饰；`DN怪3.max` 是否含动画需用 3ds Max / Blender 打开确认
 - 叙事编辑器依赖 `UnityEditor.Experimental.GraphView`，Unity 6 下存在 API 签名变动，P6 需先做预研
 - 无网络时 LLM 对话走本地预设降级（P8 实现）
