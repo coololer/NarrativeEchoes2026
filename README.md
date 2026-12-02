@@ -68,7 +68,7 @@ Assets/
 - [x] 构建链路验证：`File → Build Profiles` → `Build And Run`，Mono + D3D12 出包成功，脱离编辑器独立运行正常
 - [x] Day 7 整合走查：移动 → 交互提示 → E 对话 → 空格翻页 → 拾取，全链路通过
 - [x] 复盘文档 `docs/Week1_Retro.md`
-- [ ] 中文字体回退：已加 `Scripts/Editor/ChineseFontFallbackSetup.cs`，需重新出包确认中文正常
+- [x] 中文字体回退：`Scripts/Editor/ChineseFontFallbackSetup.cs` 生成动态字体资产并注册全局回退，重新打包后中文显示正常，`Player.log` 无缺字警告
 
 当前脚本 12 个，`Runtime/` 下按 `Core / Character / Interaction / UI` 四个模块分包，`Editor/` 下为编辑器工具。
 
