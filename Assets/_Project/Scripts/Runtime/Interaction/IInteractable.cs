@@ -7,6 +7,9 @@ namespace NarrativeEchoes.Interaction
     /// </summary>
     public interface IInteractable
     {
+        /// <summary>交互提示短语，例如「与宝箱卫士交谈」。</summary>
+        string InteractionPrompt { get; }
+
         /// <summary>
         /// 执行一次交互。由 InteractionDetector 在玩家按下交互键时调用。
         /// </summary>

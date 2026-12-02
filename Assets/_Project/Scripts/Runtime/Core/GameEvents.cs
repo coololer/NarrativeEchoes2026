@@ -1,0 +1,60 @@
+namespace NarrativeEchoes.Core
+{
+    /// <summary>
+    /// 全部跨系统事件的定义集中处。新增事件一律加在这里。
+    /// 事件只携带数据，不携带 GameObject 引用，便于存档与测试。
+    /// </summary>
+    public readonly struct ItemPickedUpEvent
+    {
+        /// <summary>被拾取物品的稳定 ID。</summary>
+        public readonly string ItemId;
+
+        public ItemPickedUpEvent(string itemId)
+        {
+            ItemId = itemId;
+        }
+    }
+
+    public readonly struct InteractTargetChangedEvent
+    {
+        /// <summary>当前目标的提示短语，空表示没有可交互目标。</summary>
+        public readonly string Prompt;
+
+        public InteractTargetChangedEvent(string prompt)
+        {
+            Prompt = prompt;
+        }
+    }
+
+    /// <summary>
+    /// 请求显示一段对话。由 NPC 等交互对象发布，UI 只负责呈现。
+    /// </summary>
+    public readonly struct DialogueRequestedEvent
+    {
+        /// <summary>说话人显示名。</summary>
+        public readonly string Speaker;
+
+        /// <summary>对话内容，按行存放，UI 逐行推进。</summary>
+        public readonly string[] Lines;
+
+        public DialogueRequestedEvent(string speaker, string[] lines)
+        {
+            Speaker = speaker;
+            Lines = lines;
+        }
+    }
+
+    /// <summary>
+    /// 对话开始显示。玩家控制、交互检测等系统订阅后应暂停接受输入。
+    /// </summary>
+    public readonly struct DialogueOpenedEvent
+    {
+    }
+
+    /// <summary>
+    /// 对话结束。订阅方恢复输入。
+    /// </summary>
+    public readonly struct DialogueClosedEvent
+    {
+    }
+}

@@ -1,3 +1,4 @@
+using NarrativeEchoes.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,11 +13,45 @@ namespace NarrativeEchoes.Interaction
         private float interactRange = 2.5f;
         [SerializeField]
         private LayerMask interactableLayer;
-        private IInteractable currentTarget;
+        private IInteractable _currentTarget;
+
+        // 对话进行中暂停检测，否则提示文本会浮在对话框上方
+        private bool _dialogueOpen;
+
+        private void OnEnable()
+        {
+            EventBus.Subscribe<DialogueOpenedEvent>(OnDialogueOpened);
+            EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<DialogueOpenedEvent>(OnDialogueOpened);
+            EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
+        }
+
+        private void OnDialogueOpened(DialogueOpenedEvent evt)
+        {
+            _dialogueOpen = true;
+            _currentTarget = null;
+            EventBus.Raise(new InteractTargetChangedEvent(null));
+        }
+
+        private void OnDialogueClosed(DialogueClosedEvent evt)
+        {
+            // 置空后下一帧重新检测，目标未变也能重新弹出提示
+            _dialogueOpen = false;
+            _currentTarget = null;
+        }
 
         // Update is called once per frame
         void Update()
         {
+            if (_dialogueOpen)
+            {
+                return;
+            }
+
             DetectTarget();
 
             if (Keyboard.current!=null&&Keyboard.current.eKey.wasPressedThisFrame)
@@ -27,7 +62,9 @@ namespace NarrativeEchoes.Interaction
 
         private void DetectTarget()
         {
-            currentTarget = null;
+            IInteractable previous = _currentTarget;
+            _currentTarget = null;
+
             Collider[] hits = Physics.OverlapSphere(transform.position, interactRange, interactableLayer);
 
             float nearestSqr = float.MaxValue;
@@ -43,19 +80,25 @@ namespace NarrativeEchoes.Interaction
                 if (sqr < nearestSqr)
                 {
                     nearestSqr = sqr;
-                    currentTarget = candidate;
+                    _currentTarget = candidate;
                 }
+            }
+
+            if (!ReferenceEquals(previous, _currentTarget))
+            {
+                EventBus.Raise(new InteractTargetChangedEvent(
+                    _currentTarget != null ? _currentTarget.InteractionPrompt : null));
             }
         }
 
 
         private void TryInteract()
         {
-            if (currentTarget == null)
+            if (_currentTarget == null)
             {
                 return;
             }
-            currentTarget.Interact();
+            _currentTarget.Interact();
         }
 
         private void OnDrawGizmosSelected()

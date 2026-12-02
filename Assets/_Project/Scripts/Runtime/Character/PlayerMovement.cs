@@ -1,3 +1,4 @@
+using NarrativeEchoes.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,9 +19,34 @@ namespace NarrativeEchoes.Character
         private CharacterController _characterController;
         private Vector3 _verticalVelocity;
 
+        // 对话期间锁输入，重力仍然生效，避免角色悬空
+        private bool _inputLocked;
+
         void Awake()
         {
             _characterController = GetComponent<CharacterController>();
+        }
+
+        private void OnEnable()
+        {
+            EventBus.Subscribe<DialogueOpenedEvent>(OnDialogueOpened);
+            EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<DialogueOpenedEvent>(OnDialogueOpened);
+            EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
+        }
+
+        private void OnDialogueOpened(DialogueOpenedEvent evt)
+        {
+            _inputLocked = true;
+        }
+
+        private void OnDialogueClosed(DialogueClosedEvent evt)
+        {
+            _inputLocked = false;
         }
 
         // Update is called once per frame
@@ -32,7 +58,7 @@ namespace NarrativeEchoes.Character
         void HandleMovement()
         {
             Vector2 input = Vector2.zero;
-            if(Keyboard.current!=null)
+            if(!_inputLocked && Keyboard.current!=null)
             {
                 if(Keyboard.current.wKey.isPressed)
                 {

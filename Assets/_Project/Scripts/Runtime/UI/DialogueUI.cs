@@ -1,0 +1,121 @@
+using NarrativeEchoes.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace NarrativeEchoes.UI
+{
+    /// <summary>
+    /// 简易对话框：显示说话人名字与对话内容，空格键翻页，读完自动关闭。
+    /// 只订阅对话事件，不引用任何交互或角色脚本，P5 接入叙事执行器时只需换发布方。
+    /// </summary>
+    public class DialogueUI : MonoBehaviour
+    {
+        [SerializeField]
+        private GameObject dialoguePanel;
+
+        [SerializeField]
+        private TMP_Text speakerText;
+
+        [SerializeField]
+        private TMP_Text contentText;
+
+        private string[] _lines;
+        private int _lineIndex;
+        private bool _isOpen;
+
+        private void Awake()
+        {
+            // 进入场景先收起，避免开场就看到上一轮的残留内容
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(false);
+            }
+        }
+
+        private void OnEnable()
+        {
+            EventBus.Subscribe<DialogueRequestedEvent>(OnDialogueRequested);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<DialogueRequestedEvent>(OnDialogueRequested);
+        }
+
+        private void Update()
+        {
+            if (!_isOpen || Keyboard.current == null)
+            {
+                return;
+            }
+
+            // 用空格推进，与交互键 E 分开，避免同一帧内关闭后又被检测器立刻触发
+            if (Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                Advance();
+            }
+        }
+
+        private void OnDialogueRequested(DialogueRequestedEvent evt)
+        {
+            if (evt.Lines == null || evt.Lines.Length == 0)
+            {
+                return;
+            }
+
+            _lines = evt.Lines;
+            _lineIndex = 0;
+            _isOpen = true;
+
+            if (speakerText != null)
+            {
+                speakerText.text = evt.Speaker;
+            }
+
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(true);
+            }
+
+            ShowCurrentLine();
+
+            // 通知输入类系统让出控制权
+            EventBus.Raise(new DialogueOpenedEvent());
+        }
+
+        private void Advance()
+        {
+            _lineIndex++;
+
+            if (_lineIndex < _lines.Length)
+            {
+                ShowCurrentLine();
+                return;
+            }
+
+            Close();
+        }
+
+        private void ShowCurrentLine()
+        {
+            if (contentText != null)
+            {
+                contentText.text = _lines[_lineIndex];
+            }
+        }
+
+        private void Close()
+        {
+            _isOpen = false;
+            _lines = null;
+
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(false);
+            }
+
+            EventBus.Raise(new DialogueClosedEvent());
+        }
+    }
+}
