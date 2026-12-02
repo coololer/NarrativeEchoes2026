@@ -1,0 +1,78 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace NarrativeEchoes.Character
+{
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerMovement : MonoBehaviour
+    {
+        [SerializeField]
+        private float moveSpeed = 5f;
+        [SerializeField]
+        private float gravity = -20f;
+        [SerializeField]
+        private float rotationSpeed = 12f;
+        [SerializeField]
+        private Transform cameraTransform;
+
+        private CharacterController _characterController;
+        private Vector3 _verticalVelocity;
+
+        void Awake()
+        {
+            _characterController = GetComponent<CharacterController>();
+        }
+
+        // Update is called once per frame
+        void Update()
+        {
+            HandleMovement();
+        }
+
+        void HandleMovement()
+        {
+            Vector2 input = Vector2.zero;
+            if(Keyboard.current!=null)
+            {
+                if(Keyboard.current.wKey.isPressed)
+                {
+                    input.y += 1;
+                }
+                if(Keyboard.current.sKey.isPressed)
+                {
+                    input.y -= 1;
+                }
+                if(Keyboard.current.aKey.isPressed)
+                {
+                    input.x -= 1;
+                }
+                if(Keyboard.current.dKey.isPressed)
+                {
+                    input.x += 1;
+                }
+            }
+            Vector3 forward=cameraTransform!= null ? cameraTransform.forward : Vector3.forward;
+            Vector3 right= cameraTransform != null ? cameraTransform.right : Vector3.right;
+            forward.y = 0;
+            right.y = 0;
+            right.Normalize();
+            forward.Normalize();
+            Vector3 direction = (forward * input.y + right * input.x).normalized;
+
+            if (direction != Vector3.zero)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * 60f * Time.deltaTime);
+            }
+
+            Vector3 horizontalMove = direction * moveSpeed;
+            if(_characterController.isGrounded && _verticalVelocity.y<0f)
+            {
+                _verticalVelocity.y = -2f;
+            }
+            _verticalVelocity.y += gravity * Time.deltaTime;
+            Vector3 finalMove = horizontalMove + _verticalVelocity;
+            _characterController.Move(finalMove * Time.deltaTime);
+        }
+    }
+}

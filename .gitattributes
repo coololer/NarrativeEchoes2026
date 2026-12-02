@@ -1,0 +1,30 @@
+# Unity 文本与二进制资产区分：保证 diff 可读、避免行尾污染
+* text=auto
+
+*.unity      text eol=lf
+*.prefab     text eol=lf
+*.asset      text eol=lf
+*.mat        text eol=lf
+*.meta       text eol=lf
+*.controller text eol=lf
+*.anim       text eol=lf
+*.overrideController text eol=lf
+*.inputactions text eol=lf
+*.asmdef     text eol=lf
+*.json       text eol=lf
+*.md         text eol=lf
+
+*.cs         text eol=lf diff=csharp
+
+*.dds binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tga binary
+*.psd binary
+*.fbx binary
+*.obj binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.dll binary

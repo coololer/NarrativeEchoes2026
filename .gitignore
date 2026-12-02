@@ -1,0 +1,54 @@
+# Unity 工程 .gitignore（Unity 6.3 / URP）
+# 官方模板基础：Library/Temp 等可重建目录不入库，Assets 与 ProjectSettings 必须入库
+
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# 自动生成的工程文件
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.vscode/
+.idea/
+
+# 系统与编辑器临时文件
+*.pidb.meta
+*.svd.meta
+*.tmp
+.DS_Store
+Thumbs.db
+sysinfo.txt
+
+# 构建产物
+*.apk
+*.aab
+*.unitypackage
+*.app
+ExportedObj/
+
+# 崩溃报告
+crashlytics-build.properties
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# LLM 密钥（只提交 example 模板）
+/Assets/StreamingAssets/llm_config.json
