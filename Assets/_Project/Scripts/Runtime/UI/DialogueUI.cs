@@ -12,13 +12,13 @@ namespace NarrativeEchoes.UI
     public class DialogueUI : MonoBehaviour
     {
         [SerializeField]
-        private GameObject dialoguePanel;
+        private GameObject _dialoguePanel;
 
         [SerializeField]
-        private TMP_Text speakerText;
+        private TMP_Text _speakerText;
 
         [SerializeField]
-        private TMP_Text contentText;
+        private TMP_Text _contentText;
 
         private string[] _lines;
         private int _lineIndex;
@@ -27,9 +27,9 @@ namespace NarrativeEchoes.UI
         private void Awake()
         {
             // 进入场景先收起，避免开场就看到上一轮的残留内容
-            if (dialoguePanel != null)
+            if (_dialoguePanel != null)
             {
-                dialoguePanel.SetActive(false);
+                _dialoguePanel.SetActive(false);
             }
         }
 
@@ -68,14 +68,14 @@ namespace NarrativeEchoes.UI
             _lineIndex = 0;
             _isOpen = true;
 
-            if (speakerText != null)
+            if (_speakerText != null)
             {
-                speakerText.text = evt.Speaker;
+                _speakerText.text = evt.Speaker;
             }
 
-            if (dialoguePanel != null)
+            if (_dialoguePanel != null)
             {
-                dialoguePanel.SetActive(true);
+                _dialoguePanel.SetActive(true);
             }
 
             ShowCurrentLine();
@@ -99,9 +99,9 @@ namespace NarrativeEchoes.UI
 
         private void ShowCurrentLine()
         {
-            if (contentText != null)
+            if (_contentText != null)
             {
-                contentText.text = _lines[_lineIndex];
+                _contentText.text = _lines[_lineIndex];
             }
         }
 
@@ -110,9 +110,9 @@ namespace NarrativeEchoes.UI
             _isOpen = false;
             _lines = null;
 
-            if (dialoguePanel != null)
+            if (_dialoguePanel != null)
             {
-                dialoguePanel.SetActive(false);
+                _dialoguePanel.SetActive(false);
             }
 
             EventBus.Raise(new DialogueClosedEvent());

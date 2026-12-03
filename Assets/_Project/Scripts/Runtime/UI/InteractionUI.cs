@@ -11,10 +11,10 @@ namespace NarrativeEchoes.UI
     public class InteractionUI : MonoBehaviour
     {
         [SerializeField]
-        private GameObject interactionPanel;
+        private GameObject _interactionPanel;
 
         [SerializeField]
-        private TMP_Text interactionText;
+        private TMP_Text _interactionText;
 
         private void Awake()
         {
@@ -44,27 +44,27 @@ namespace NarrativeEchoes.UI
 
         private void ShowPrompt(string prompt)
         {
-            if (interactionText != null)
+            if (_interactionText != null)
             {
-                interactionText.text = "按 E " + prompt;
+                _interactionText.text = "按 E " + prompt;
             }
 
-            if (interactionPanel != null)
+            if (_interactionPanel != null)
             {
-                interactionPanel.SetActive(true);
+                _interactionPanel.SetActive(true);
             }
         }
 
         private void HidePrompt()
         {
-            if (interactionText != null)
+            if (_interactionText != null)
             {
-                interactionText.text = string.Empty;
+                _interactionText.text = string.Empty;
             }
 
-            if (interactionPanel != null)
+            if (_interactionPanel != null)
             {
-                interactionPanel.SetActive(false);
+                _interactionPanel.SetActive(false);
             }
         }
     }

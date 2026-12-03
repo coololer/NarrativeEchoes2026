@@ -21,7 +21,7 @@ namespace NarrativeEchoes.UI
 
         private void OnItemPickedUp(ItemPickedUpEvent evt)
         {
-            Debug.Log("[UI] 收到拾取消息：" + evt.ItemId, this);
+            Debug.Log("[UI] 获得：" + evt.ItemId+" X"+evt.Amount, this);
         }
     }
 }

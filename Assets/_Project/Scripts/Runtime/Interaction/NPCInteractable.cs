@@ -9,25 +9,25 @@ namespace NarrativeEchoes.Interaction
     public class NPCInteractable : MonoBehaviour, IInteractable
     {
         [SerializeField]
-        private string npcName = "宝箱卫士";
+        private string _npcName = "宝箱卫士";
 
         [SerializeField]
         [TextArea(2, 5)]
-        private string[] dialogueLines = { "此门非你所能开启。", "若执意向前，先证明你的意志。" };
+        private string[] _dialogueLines = { "此门非你所能开启。", "若执意向前，先证明你的意志。" };
 
         private string _prompt;
 
         private void Awake()
         {
             // 提示语只拼一次，InteractionPrompt 会被每帧读取
-            _prompt = "与" + npcName + "交谈";
+            _prompt = "与" + _npcName + "交谈";
         }
 
         public string InteractionPrompt => _prompt;
 
         public void Interact()
         {
-            EventBus.Raise(new DialogueRequestedEvent(npcName, dialogueLines));
+            EventBus.Raise(new DialogueRequestedEvent(_npcName, _dialogueLines));
         }
     }
 }

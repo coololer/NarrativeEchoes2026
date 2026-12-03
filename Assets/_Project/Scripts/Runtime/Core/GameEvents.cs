@@ -1,19 +1,41 @@
+// 全部跨系统事件的定义集中处。新增事件一律加在这里。
+// 事件只携带数据，不携带 GameObject 引用，便于存档与测试。
 namespace NarrativeEchoes.Core
 {
     /// <summary>
-    /// 全部跨系统事件的定义集中处。新增事件一律加在这里。
-    /// 事件只携带数据，不携带 GameObject 引用，便于存档与测试。
+    /// 玩家拾取到物品。Amount 是本次实际入包的数量，
+    /// 背包满时可能小于场景物品的剩余数量。
     /// </summary>
     public readonly struct ItemPickedUpEvent
     {
         /// <summary>被拾取物品的稳定 ID。</summary>
         public readonly string ItemId;
+        /// <summary>被拾取物品的数量。</summary>
+        public readonly int Amount;
 
-        public ItemPickedUpEvent(string itemId)
+        public ItemPickedUpEvent(string itemId, int amount)
+        {
+            ItemId = itemId;
+            Amount = amount;
+        }
+    }
+
+    /// <summary>背包内容发生变化，UI 收到后重新读取数据并刷新。</summary>
+    public readonly struct InventoryChangedEvent
+    {
+    }
+
+    /// <summary>玩家使用了一件消耗品。</summary>
+    public readonly struct ItemUsedEvent
+    {
+        public readonly string ItemId;
+
+        public ItemUsedEvent(string itemId)
         {
             ItemId = itemId;
         }
     }
+
 
     public readonly struct InteractTargetChangedEvent
     {
@@ -56,5 +78,17 @@ namespace NarrativeEchoes.Core
     /// </summary>
     public readonly struct DialogueClosedEvent
     {
+    }
+
+    public readonly struct HealthChangedEvent
+    {
+        public readonly int CurrentHP;
+        public readonly int MaxHP;
+
+        public HealthChangedEvent(int currentHP, int maxHP)
+        {
+            CurrentHP = currentHP;
+            MaxHP = maxHP;
+        }
     }
 }

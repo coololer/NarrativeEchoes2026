@@ -10,9 +10,9 @@ namespace NarrativeEchoes.Interaction
     public class InteractionDetector : MonoBehaviour
     {
         [SerializeField]
-        private float interactRange = 2.5f;
+        private float _interactRange = 2.5f;
         [SerializeField]
-        private LayerMask interactableLayer;
+        private LayerMask _interactableLayer;
         private IInteractable _currentTarget;
 
         // 对话进行中暂停检测，否则提示文本会浮在对话框上方
@@ -65,7 +65,7 @@ namespace NarrativeEchoes.Interaction
             IInteractable previous = _currentTarget;
             _currentTarget = null;
 
-            Collider[] hits = Physics.OverlapSphere(transform.position, interactRange, interactableLayer);
+            Collider[] hits = Physics.OverlapSphere(transform.position, _interactRange, _interactableLayer);
 
             float nearestSqr = float.MaxValue;
             for (int i = 0; i < hits.Length; i++)
@@ -104,7 +104,7 @@ namespace NarrativeEchoes.Interaction
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(transform.position, interactRange);
+            Gizmos.DrawWireSphere(transform.position, _interactRange);
         }
     }
 }

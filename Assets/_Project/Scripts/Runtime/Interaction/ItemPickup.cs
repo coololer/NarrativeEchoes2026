@@ -26,8 +26,8 @@ namespace NarrativeEchoes.Interaction
         public string InteractionPrompt => _prompt;
         public void Interact()
         {
-            Debug.Log("[Interaction] 拾取物品：" + _itemId, this);
-            EventBus.Raise(new ItemPickedUpEvent(_itemId));
+            Debug.Log("[Interaction] 拾取物品：" + _displayName, this);
+            EventBus.Raise(new ItemPickedUpEvent(_itemId,1));
             Destroy(gameObject);
         }
     }

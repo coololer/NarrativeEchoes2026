@@ -8,13 +8,13 @@ namespace NarrativeEchoes.Character
     public class PlayerMovement : MonoBehaviour
     {
         [SerializeField]
-        private float moveSpeed = 5f;
+        private float _moveSpeed = 5f;
         [SerializeField]
-        private float gravity = -20f;
+        private float _gravity = -20f;
         [SerializeField]
-        private float rotationSpeed = 12f;
+        private float _rotationSpeed = 12f;
         [SerializeField]
-        private Transform cameraTransform;
+        private Transform _cameraTransform;
 
         private CharacterController _characterController;
         private Vector3 _verticalVelocity;
@@ -77,8 +77,8 @@ namespace NarrativeEchoes.Character
                     input.x += 1;
                 }
             }
-            Vector3 forward=cameraTransform!= null ? cameraTransform.forward : Vector3.forward;
-            Vector3 right= cameraTransform != null ? cameraTransform.right : Vector3.right;
+            Vector3 forward=_cameraTransform!= null ? _cameraTransform.forward : Vector3.forward;
+            Vector3 right= _cameraTransform != null ? _cameraTransform.right : Vector3.right;
             forward.y = 0;
             right.y = 0;
             right.Normalize();
@@ -88,15 +88,15 @@ namespace NarrativeEchoes.Character
             if (direction != Vector3.zero)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(direction, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * 60f * Time.deltaTime);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, _rotationSpeed * 60f * Time.deltaTime);
             }
 
-            Vector3 horizontalMove = direction * moveSpeed;
+            Vector3 horizontalMove = direction * _moveSpeed;
             if(_characterController.isGrounded && _verticalVelocity.y<0f)
             {
                 _verticalVelocity.y = -2f;
             }
-            _verticalVelocity.y += gravity * Time.deltaTime;
+            _verticalVelocity.y += _gravity * Time.deltaTime;
             Vector3 finalMove = horizontalMove + _verticalVelocity;
             _characterController.Move(finalMove * Time.deltaTime);
         }
