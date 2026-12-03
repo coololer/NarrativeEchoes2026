@@ -122,13 +122,13 @@ Assets/
 |---|---|---|---|
 | EventBus / GameEvents | Runtime/Core/ | 静态事件总线 + 全部 `*Event` 定义 | P1 |
 | StateMachine\<T> | Runtime/Core/ | 通用状态机（战斗、任务复用） | P1 |
-| CharacterStats / StatModifier / IDamageable | Runtime/Character/ | 属性与伤害核心 | P1 |
-| CharacterBaseData | Runtime/Character/ | 角色数值 SO | P1 |
+| CharacterStats / StatModifier / IDamageable | Runtime/Character/ | 属性与伤害核心（StatModifier、IDamageable 于 P3 落地） | P2 |
+| CharacterStatsData / CharacterStatsController | Runtime/Character/ | 角色属性 SO 配置 / Unity 桥接（惰性创建 Stats） | P2 |
 | PlayerMovement / CameraFollow | Runtime/Character/ | 移动与第三人称相机 | P1 |
 | IInteractable / NPCInteractable / ItemPickup | Runtime/Interaction/ | 交互接口与实现 | P1 |
 | InteractionDetector | Runtime/Interaction/ | 范围检测 + E 键触发 | P1 |
-| InteractionUI / HealthBarUI | Runtime/UI/ | 交互提示 / 血条（UI 订阅者范本） | P1 |
-| Inventory / ItemData / IItemEffect | Runtime/Inventory/ | 背包（纯 C#，可存档） | P2 |
+| InteractionUI / PickupMessageUI / DialogueUI / CharacterStatsUI / InventoryUI | Runtime/UI/ | 全部 UI 订阅者（只读数据，不改数据） | P2 |
+| Inventory / InventoryItem / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：纯 C# 容器 + Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleController / SkillData / EnemyAI | Runtime/Combat/ | 回合制战斗 | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
@@ -151,12 +151,17 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P1 核心框架 + 角色**（对应《第一周开发计划》Day 1–7）
-- 本周目标：完成 Day 1–7 的 Vertical Slice —— 工程与目录 → `PlayerMovement` → `CameraFollow` → 交互系统（`IInteractable` + `InteractionDetector`）→ 事件通信 → 交互提示 UI → 整合复盘
+- 当前阶段：**P2 角色属性 + 背包 V1**（对应《第二周开发计划》Day 8–14）
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）
+- 本周目标：Day 8 地基体检 → 属性 SO 与运行时对象 → 运行时事件通知 → 物品 SO → 背包容器与堆叠 → 移除/使用/拾取整合 → 属性与背包 UI
+- 本周三条铁律：
+  1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
+  2. 同对象内部状态变化用 C# `event`，跨系统通知才上 `EventBus`
+  3. 新 `[SerializeField]` 字段一律 `_camelCase`，改名必配 `[FormerlySerializedAs]`
 - 已知问题 / 待办：
-  1. 《第一周开发计划》Day 5 用的是 `ItemPickup` 上的静态事件，按 §4.2 改为 `EventBus` + `ItemPickedUpEvent`
-  2. 《第一周开发计划》Day 4 的 `InteractionDetector` 取 `hits[0]`，会漏检子碰撞体，改为遍历取第一个非空 `IInteractable`
-  3. 计划表 P1 第 15/16 条仍写「GameEvent 资产 + GameEventListener」，与本文件 EventBus 方案二选一，未裁定前以本文件为准
+  1. 临时测试脚本（`StatsTest` / `InventoryTest`）仍在 `Runtime/`，P3 迁到独立测试程序集
+  2. 背包 UI 为字符串列表，格位化 UI 推迟到 P3 前
+  3. 无存档：`InventoryItem` 直接持有 SO 引用，P7 改为存 `itemId`
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
@@ -179,10 +184,15 @@ Assets/
 2. 命名空间：`NarrativeEchoes.*`（**不是** `NE.*`），与第一周文档示例代码一致。
 3. 事件方案：`EventBus` 静态事件总线，保留 `ItemPickup` 的静态事件写法属于过渡态，Day 5 统一改掉。
 4. 版本说明：2023.2 LTS 从未存在，本项目为 Unity 6.3（6000.3.28f1）。
+5. 不采用 `EventBus<T>` 泛型静态类（第二周大纲方案）：现有 `EventBus` 一个字典即可统一清空、可枚举调试，且 `where T : struct` 挡住装箱；泛型版每种 T 一份静态字段，无法统一生命周期管理。
+6. 物品配置类名 `ItemData`（不是 `ItemDataSO`）；拾取用现有 `ItemPickup`（不新建 `WorldItemPickup`）；属性配置类名 `CharacterStatsData`（不是 `CharacterBaseData`）。
+7. 使用消耗品统一为 `InventoryManager.UseConsumable`（不写 `UseHealthPotion`），同时处理回血与回蓝。
+8. 事件定义一律集中在 `Core/GameEvents.cs`，业务模块的命名空间不放事件结构体。
 
 ## 12. 变更记录
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-03 | 1.2 | 阶段切到 P2；类速查补 CharacterStatsData / CharacterStatsController / Inventory / InventoryItem / InventoryManager / ItemData / 三个 UI；补第二周 4 条裁定（EventBus 不重写、类名、UseConsumable、事件归属）；补 §9 三条铁律 |
 | 2026-12-01 | 1.1 | 目录改 Runtime/Editor 分包；命名空间 `NE.*` → `NarrativeEchoes.*` 并补 `Interaction`；事件方案具体化为 EventBus；类速查对齐第一周实际类名；补已批准依赖清单与编辑器侧约定；修正 GraphView / Build Profiles / 输入资产路径描述 |
 | — | 1.0 | 初版 |
