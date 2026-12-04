@@ -91,4 +91,16 @@ namespace NarrativeEchoes.Core
             MaxHP = maxHP;
         }
     }
+
+    public readonly struct ManaChangedEvent
+    {
+        public readonly int CurrentMP;
+        public readonly int MaxMP;
+
+        public ManaChangedEvent(int currentMP, int maxMP)
+        {
+            CurrentMP = currentMP;
+            MaxMP = maxMP;
+        }
+    }
 }

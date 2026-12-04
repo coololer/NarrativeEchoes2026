@@ -1,3 +1,4 @@
+using NarrativeEchoes.Character;
 using System;
 using UnityEngine;
 namespace NarrativeEchoes.UI
@@ -6,30 +7,36 @@ namespace NarrativeEchoes.UI
     {
         [SerializeField]
         private NarrativeEchoes.Character.CharacterStatsController _statscontroller;
+        private CharacterStats _subscribedStats;
+
         private void OnEnable()
         {
-            if (_statscontroller != null&& _statscontroller.Stats != null)
+            if (_statscontroller == null)
+                return;
+            _subscribedStats = _statscontroller.Stats;
+            if (_subscribedStats != null)
             {
-                _statscontroller.Stats.HealthChanged  += OnHealthChanged;
-                _statscontroller.Stats.ManaChanged += OnManaChanged;
+                _subscribedStats.HealthChanged += OnHealthChanged;
+                _subscribedStats.ManaChanged += OnManaChanged;
             }
         }
         private void OnDisable()
         {
-            if (_statscontroller != null && _statscontroller.Stats != null)
+            if (_subscribedStats != null)
             {
-                _statscontroller.Stats.HealthChanged -= OnHealthChanged;
-                _statscontroller.Stats.ManaChanged -= OnManaChanged;
+                _subscribedStats.HealthChanged -= OnHealthChanged;
+                _subscribedStats.ManaChanged -= OnManaChanged;
+                _subscribedStats = null;
             }
         }
-        private void OnManaChanged(int arg1, int arg2)
+        private void OnManaChanged(int currentMP, int maxMP)
         {
-            Debug.Log($"[TestUI] Mana changed from {arg1} to {arg2}");
+            Debug.Log($"[TestUI] MP {currentMP} to {maxMP}",this);
         }
 
-        private void OnHealthChanged(int arg1, int arg2)
+        private void OnHealthChanged(int currentHP, int maxHP)
         {
-            Debug.Log($"[TestUI] Health changed from {arg1} to {arg2}");
+            Debug.Log($"[TestUI] HP {currentHP} to {maxHP}",this);
         }
     }
 }

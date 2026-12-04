@@ -1,3 +1,4 @@
+using NarrativeEchoes.Core;
 using System;
 namespace NarrativeEchoes.Character
 {
@@ -36,11 +37,11 @@ namespace NarrativeEchoes.Character
             CurrentHP = MaxHP;
             CurrentMP = MaxMP;
 
-            Attack = data.Attack;
-            Defense = data.Defense;
-            Speed = data.Speed;
-            Willpower = data.Willpower;
-            Luck = data.Luck;
+            Attack = Math.Max (0,data.Attack);
+            Defense = Math.Max(0, data.Defense);
+            Speed = Math.Max(0, data.Speed);
+            Willpower = Math.Max(0, data.Willpower);
+            Luck = Math.Max(0, data.Luck);
         }
         /// <summary>
         /// 受到伤害
@@ -48,13 +49,13 @@ namespace NarrativeEchoes.Character
         /// <param name="damage"></param>
         public void TakeDamage(int damage)
         {
-            if (damage <= 0 || IsDead)
-            {
-                return;
-            }
+            if (damage <= 0 || IsDead)return ;
 
             CurrentHP = Math.Max(0, CurrentHP - damage);
+            //局部事件
             HealthChanged?.Invoke(CurrentHP, MaxHP);
+            //全局事件
+            EventBus.Raise(new HealthChangedEvent(CurrentHP, MaxHP));
         }
 
         /// <summary>
@@ -63,13 +64,15 @@ namespace NarrativeEchoes.Character
         /// <param name="amount"></param>
         public void Heal(int amount)
         {
-            if (amount <= 0)
-            {
-                return;
-            }
+            if (amount <= 0 || IsDead) return;
 
+            int previousHP = CurrentHP;
             CurrentHP = Math.Min(MaxHP, CurrentHP + amount);
+
+            if (CurrentHP == previousHP) return;
+
             HealthChanged?.Invoke(CurrentHP, MaxHP);
+            EventBus.Raise(new HealthChangedEvent(CurrentHP, MaxHP));
         }
 
         /// <summary>
@@ -79,13 +82,11 @@ namespace NarrativeEchoes.Character
         /// <returns></returns>
         public bool UseMana(int amount)
         {
-            if (amount <= 0 || CurrentMP < amount)
-            {
-                return false;
-            }
+            if (amount <= 0 || CurrentMP < amount) return false;
 
             CurrentMP -= amount;
             ManaChanged?.Invoke(CurrentMP, MaxMP);
+            EventBus.Raise(new ManaChangedEvent(CurrentMP, MaxMP));
             return true;
         }
 
@@ -95,13 +96,14 @@ namespace NarrativeEchoes.Character
         /// <param name="amount"></param>
         public void RestoreMana(int amount)
         {
-            if (amount <= 0)
-            {
-                return;
+            if (amount <= 0) return;
 
-            }
+            int previousMP = CurrentMP;
             CurrentMP = Math.Min(MaxMP, CurrentMP + amount);
+            if (CurrentMP == previousMP) return;
+
             ManaChanged?.Invoke(CurrentMP, MaxMP);
+            EventBus.Raise(new ManaChangedEvent(CurrentMP, MaxMP));
         }
     }
 }
