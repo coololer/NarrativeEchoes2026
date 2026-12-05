@@ -3,20 +3,50 @@
 namespace NarrativeEchoes.Core
 {
     /// <summary>
-    /// 玩家拾取到物品。Amount 是本次实际入包的数量，
-    /// 背包满时可能小于场景物品的剩余数量。
+    /// 玩家在世界中拾取到物品。只携带 ID，不含数量；
+    /// 实际入包数量由背包决定（当前固定 1），入包结果见 ItemAddedEvent。
     /// </summary>
     public readonly struct ItemPickedUpEvent
     {
         /// <summary>被拾取物品的稳定 ID。</summary>
         public readonly string ItemId;
-        /// <summary>被拾取物品的数量。</summary>
-        public readonly int Amount;
-
-        public ItemPickedUpEvent(string itemId, int amount)
+        public ItemPickedUpEvent(string itemId)
         {
             ItemId = itemId;
-            Amount = amount;
+        }
+    }
+
+    /// <summary>
+    /// 背包物品数量增加。AddedAmount 为本次实际入包数量，
+    /// 受堆叠上限限制时可能小于请求数量；TotalAmount 为增加后的持有总数。
+    /// </summary>
+    public readonly struct ItemAddedEvent
+    {
+        public readonly string ItemId;
+        public readonly int AddedAmount;
+        public readonly int TotalAmount;
+        public ItemAddedEvent(string itemId, int addAmount, int totalAmount)
+        {
+            ItemId = itemId;
+            AddedAmount = addAmount;
+            TotalAmount = totalAmount;
+        }
+    }
+
+    /// <summary>
+    /// 背包物品数量减少。RemovedAmount 为本次实际移除数量，
+    /// 请求量超过持有量时等于持有量；TotalAmount 为移除后的剩余总数。
+    /// </summary>
+    public readonly struct ItemRemovedEvent
+    {
+        public readonly string ItemId;
+        public readonly int RemovedAmount;
+        public readonly int RemaingAmount;
+        public ItemRemovedEvent(string itemId, int removedAmount, int remaingAmount)
+        {
+            ItemId = itemId;
+            RemovedAmount = removedAmount;
+            RemaingAmount = remaingAmount;
         }
     }
 

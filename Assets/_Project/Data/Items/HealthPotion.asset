@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dff952820f05dbd4886988165623531f, type: 3}
+  m_Name: HealthPotion
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.ItemData
+  _itemId: HealthPotion
+  _displayName: "\u751F\u547D\u836F\u6C34"
+  _description: "\u6062\u590D\u5C11\u91CF\u751F\u547D\u503C\u3002"
+  _maxStack: 99
+  _tags:
+  - Healing
+  - Consumble
