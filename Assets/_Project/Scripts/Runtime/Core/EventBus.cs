@@ -18,7 +18,7 @@ namespace NarrativeEchoes.Core
         {
             if (handler == null)
             {
-                Debug.LogWarning("[EventBus] 尝试订阅空事件处理器" + typeof(T).Name);
+                Debug.LogWarning("[EventBus] 不允许订阅空处理器" + typeof(T).Name);
                 return;
             }
 
