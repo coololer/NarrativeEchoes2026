@@ -12,7 +12,8 @@ namespace NarrativeEchoes.Core.Tests
     /// </summary>
     public class EventBusTests
     {
-        private class TestListener { 
+        private class TestListener
+        {
             public int ReceivedCount { get; private set; }
 
             public void OnEvent(TestEvt evt)
@@ -156,7 +157,7 @@ namespace NarrativeEchoes.Core.Tests
         {
             int receivedCount1 = 0;
             Action<TestEvt> listenerB = evt =>
-            { 
+            {
                 receivedCount1++;
             };
             Action<TestEvt> listenerA = evt =>
@@ -176,6 +177,16 @@ namespace NarrativeEchoes.Core.Tests
 
             EventBus.Unsubscribe<TestEvt>(listenerA);
             EventBus.Unsubscribe<TestEvt>(listenerB);
+        }
+        [Test]
+        public void Subscribe_NullHandler_DoesNotThrow()
+        {
+            Assert.DoesNotThrow(() => EventBus.Subscribe<TestEvt>(null));
+        }
+        [Test]
+        public void Unsubscribe_NullHandler_DoesNotThrow()
+        {
+            Assert.DoesNotThrow(() => EventBus.Unsubscribe<TestEvt>(null));
         }
     }
 }
