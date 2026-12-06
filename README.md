@@ -70,7 +70,26 @@ Assets/
 - [x] 复盘文档 `docs/Week1_Retro.md`
 - [x] 中文字体回退：`Scripts/Editor/ChineseFontFallbackSetup.cs` 生成动态字体资产并注册全局回退，重新打包后中文显示正常，`Player.log` 无缺字警告
 
-当前脚本 12 个，`Runtime/` 下按 `Core / Character / Interaction / UI` 四个模块分包，`Editor/` 下为编辑器工具。
+当前 `Runtime/` 下 29 个脚本（含 3 个第一周遗留调试脚本），按 `Core / Character / Interaction / UI / Inventory / Quest` 分包；`Editor/` 下为编辑器工具，`Tests/Editor/` 为 43 例 EditMode 单测。
+
+**P2 角色属性与背包**（第二周 Day 8–14）｜已完成 7 / 7 天
+
+| 天 | 内容 | 状态 | 主要产出 |
+|---|---|---|---|
+| Day 8 | 地基体检、拾取事件携带数量、序列化字段命名统一、静态生命周期压测 | ✅ | `GameEvents` 扩展 `ItemPickedUpEvent(ItemId, DisplayName, Amount)` |
+| Day 9 | 角色属性数据模型：配置资产 + 纯 C# 运行时对象 | ✅ | `CharacterStatsData` / `CharacterStats` / `PlayerStats.asset` |
+| Day 10 | 受伤 / 治疗 / MP 消耗与恢复、事件通知、控制器惰性初始化 | ✅ | `CharacterStatsController` / `StatsTest` |
+| Day 11 | 物品类型与配置资产，`OnValidate` 自校验 | ✅ | `ItemType` / `ItemData` / 四个物品资产 |
+| Day 12 | 背包数据与堆叠（同一 ID 单行 ×N） | ✅ | `Inventory` / `InventoryManager` |
+| Day 13 | 移除、消耗品使用、拾取整合 | ✅ | `ConsumableUseService` / `ItemPickup` 改造 |
+| Day 14 | 属性 HUD、背包列表、端到端验收与复盘 | ✅ | `CharacterStatsUI` / `InventoryUI` / `docs/Week2_Retro.md` |
+
+收尾状态：
+
+- [x] EditMode 单元测试 **43 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14）
+- [x] 端到端走查：拾取 → 入包堆叠 → 受伤 → 喝药 → HUD 与背包同步刷新
+- [x] 复盘文档 `docs/Week2_Retro.md`
+- [ ] 容量上限与多格堆叠（计划 7.4 的 20 格用例）未实现，`Inventory.Capacity` 目前不参与校验，列入下周待办
 
 ## 已知限制
 

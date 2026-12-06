@@ -151,17 +151,20 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P2 角色属性 + 背包 V1**（对应《第二周开发计划》Day 8–14）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）
-- 本周目标：Day 8 地基体检 → 属性 SO 与运行时对象 → 运行时事件通知 → 物品 SO → 背包容器与堆叠 → 移除/使用/拾取整合 → 属性与背包 UI
+- 当前阶段：**P2 角色属性 + 背包 V1 —— 已完成**（对应《第二周开发计划》Day 8–14）；下一阶段 **P3 回合制战斗**
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包增删堆叠、消耗品使用、拾取整合、属性与背包 UI、**43 例 EditMode 单测**）
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
   2. 同对象内部状态变化用 C# `event`，跨系统通知才上 `EventBus`
   3. 新 `[SerializeField]` 字段一律 `_camelCase`，改名必配 `[FormerlySerializedAs]`
-- 已知问题 / 待办：
-  1. 临时测试脚本（`StatsTest` / `InventoryTest`）仍在 `Runtime/`，P3 迁到独立测试程序集
-  2. 背包 UI 为字符串列表，格位化 UI 推迟到 P3 前
-  3. 无存档：`InventoryItem` 直接持有 SO 引用，P7 改为存 `itemId`
+- 已知问题 / 待办（进入 P3 前处理）：
+  1. `Inventory.Capacity` 目前不参与任何校验，**容量上限与多格堆叠未实现**（计划 7.4 的 20 格用例待补）；当前语义是「每 ID 总堆叠上限」
+  2. `HealthChangedEvent` / `ManaChangedEvent` 缺 `OwnerId`，多角色时敌人掉血会驱动玩家 HUD —— **P3 必补**
+  3. `ItemRemovedEvent.RemaingAmount` 字段名拼写错误，改名需同步存档字段与迁移
+  4. `StatsTest` / `CharacterStatsTestUI` / `HealthEventBusListener` 均未挂场景，P3 迁测试程序集或清理
+  5. 序列化字段尚无 `[FormerlySerializedAs]`（铁律 3 已要求，下次动核心字段名之前必须补）
+  6. 背包 UI 为字符串列表，格位化 UI 推迟到 P3 前
+- 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
