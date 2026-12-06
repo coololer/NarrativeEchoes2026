@@ -128,7 +128,7 @@ Assets/
 | IInteractable / NPCInteractable / ItemPickup | Runtime/Interaction/ | 交互接口与实现 | P1 |
 | InteractionDetector | Runtime/Interaction/ | 范围检测 + E 键触发 | P1 |
 | InteractionUI / PickupMessageUI / DialogueUI / CharacterStatsUI / InventoryUI | Runtime/UI/ | 全部 UI 订阅者（只读数据，不改数据） | P2 |
-| Inventory / InventoryItem / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：纯 C# 容器 + Unity 桥接 + 物品 SO 配置 | P2 |
+| Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleController / SkillData / EnemyAI | Runtime/Combat/ | 回合制战斗 | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
@@ -152,19 +152,18 @@ Assets/
 ## 9. 当前阶段（开发者每周更新）
 
 - 当前阶段：**P2 角色属性 + 背包 V1 —— 已完成**（对应《第二周开发计划》Day 8–14）；下一阶段 **P3 回合制战斗**
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包增删堆叠、消耗品使用、拾取整合、属性与背包 UI、**43 例 EditMode 单测**）
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI、**59 例 EditMode 单测**）
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
   2. 同对象内部状态变化用 C# `event`，跨系统通知才上 `EventBus`
   3. 新 `[SerializeField]` 字段一律 `_camelCase`，改名必配 `[FormerlySerializedAs]`
 - 已知问题 / 待办（进入 P3 前处理）：
-  1. `Inventory.Capacity` 目前不参与任何校验，**容量上限与多格堆叠未实现**（计划 7.4 的 20 格用例待补）；当前语义是「每 ID 总堆叠上限」
-  2. `HealthChangedEvent` / `ManaChangedEvent` 缺 `OwnerId`，多角色时敌人掉血会驱动玩家 HUD —— **P3 必补**
-  3. `ItemRemovedEvent.RemaingAmount` 字段名拼写错误，改名需同步存档字段与迁移
-  4. `StatsTest` / `CharacterStatsTestUI` / `HealthEventBusListener` 均未挂场景，P3 迁测试程序集或清理
-  5. 序列化字段尚无 `[FormerlySerializedAs]`（铁律 3 已要求，下次动核心字段名之前必须补）
-  6. 背包 UI 为字符串列表，格位化 UI 推迟到 P3 前
-- 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节
+  1. `HealthChangedEvent` / `ManaChangedEvent` 缺 `OwnerId`，多角色时敌人掉血会驱动玩家 HUD —— **P3 必补**
+  2. `ItemRemovedEvent.RemaingAmount` 字段名拼写错误，改名需同步存档字段与迁移
+  3. `StatsTest` / `CharacterStatsTestUI` / `HealthEventBusListener` 均未挂场景，P3 迁测试程序集或清理
+  4. 序列化字段尚无 `[FormerlySerializedAs]`（铁律 3 已要求，下次动核心字段名之前必须补）
+  5. 背包 UI 为聚合行，同种物品跨格时显示总数看不出占几格；格位化 UI 推迟到 P3 前
+- 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节；`Add` 返回**实际入包数**（计划 7.4 表格按「剩余未放入数」表述，以本文件为准）；容量不足时**接受能放下的部分**，不整体拒绝
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
@@ -196,6 +195,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-06 | 1.3 | 背包改为格子容器（`List<InventorySlot>`：20 格上限 + 单格上限 + 跨格堆叠）；类速查 `InventoryItem` → `InventorySlot`；补「`Add` 返回实际入包数」「容量不足接受部分入包」两条裁定；单测 43 → 59 例 |
 | 2026-12-03 | 1.2 | 阶段切到 P2；类速查补 CharacterStatsData / CharacterStatsController / Inventory / InventoryItem / InventoryManager / ItemData / 三个 UI；补第二周 4 条裁定（EventBus 不重写、类名、UseConsumable、事件归属）；补 §9 三条铁律 |
 | 2026-12-01 | 1.1 | 目录改 Runtime/Editor 分包；命名空间 `NE.*` → `NarrativeEchoes.*` 并补 `Interaction`；事件方案具体化为 EventBus；类速查对齐第一周实际类名；补已批准依赖清单与编辑器侧约定；修正 GraphView / Build Profiles / 输入资产路径描述 |
 | — | 1.0 | 初版 |

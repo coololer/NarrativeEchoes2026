@@ -1,8 +1,8 @@
 # 第二周复盘（P2 角色属性与背包）
 
 > 周期：Day 8–14｜引擎：Unity 6.3 LTS（6000.3.28f1）+ URP 17.3.0
-> 规模：本周新增/改写 11 个运行时脚本、3 个测试类（43 例）；4 次提交
-> 验收方式：EditMode 单元测试 43 例全绿 + Play 模式手动走查
+> 规模：本周新增/改写 12 个运行时脚本、4 个测试类（59 例）；4 次提交
+> 验收方式：EditMode 单元测试 59 例全绿 + Play 模式手动走查
 
 ## 一、产出概览
 
@@ -13,14 +13,15 @@
 | Character | `CharacterStatsController.cs` | 40 | 场景持有者，`Stats` 惰性创建 |
 | Inventory | `ItemType.cs` | 11 | 消耗品 / 任务物品 / 叙事物品 |
 | Inventory | `ItemData.cs` | 67 | 物品配置资产 + `OnValidate` 自校验 |
-| Inventory | `Inventory.cs` | 152 | 纯 C# 背包：注册、增删、标签、数量表 |
-| Inventory | `InventoryManager.cs` | 244 | 场景门面：配置表、转调、提示与事件广播 |
+| Inventory | `Inventory.cs` | 222 | 纯 C# 背包：格子列表、两轮填充、跨格移除、标签 |
+| Inventory | `InventorySlot.cs` | 22 | 一格：稳定 ID + 本格数量，数量仅 `Inventory` 可改 |
+| Inventory | `InventoryManager.cs` | 255 | 场景门面：配置表、容量、转调、提示与事件广播 |
 | Inventory | `ConsumableUseService.cs` | 78 | 纯 C# 使用规则，返回 7 种判定结果 |
 | UI | `CharacterStatsUI.cs` | 83 | HP / MP 文本，订阅 C# 事件 |
 | UI | `InventoryUI.cs` | 73 | 背包列表，订阅 `InventoryChangedEvent` |
 | Interaction | `ItemPickup.cs` | 84 | 拾取：按实际入包数量扣减，受阻时留在原地 |
 
-测试：`EventBusTest` 9 + `InventoryTest` 20 + `ConsumableUseServiceTest` 14 = **43 例**。
+测试：`EventBusTest` 9 + `InventoryTest` 20 + `ConsumableUseServiceTest` 14 + `InventoryCapacityTest` 16 = **59 例**。
 
 ## 二、本周验收项
 
@@ -79,7 +80,8 @@ if (added <= 0) return;                           // 永远提前返回 → 物�
 
 | 项 | 影响 | 处理时机 |
 |---|---|---|
-| **容量与多格堆叠未实现** | `Inventory._capacity` 是死字段（恒 999，`Add` 从不校验），计划 7.4 的「20 格上限 / 跨格堆叠 / 容量满拒绝」10 条用例与 Day 14 第 9 步无法执行。当前语义是「每 ID 总上限」 | P3 开工前补，或与战斗掉落一起做 |
+| ~~容量与多格堆叠未实现~~（已补齐） | 收口时重构为 `List<InventorySlot>`：20 格上限、单格上限 + 跨格堆叠、容量满拒绝、容量不足时接受部分入包。计划 7.4 的 10 条用例落为 `InventoryCapacityTest` 16 例 | 已完成 |
+| 背包 UI 仍是聚合行 | 同种物品跨格时面板显示「生命药水 ×21」，看不出占了几格；格位化（图标 + 格数）UI 未做 | P3 前，与战斗掉落 UI 一起 |
 | `ItemRemovedEvent.RemaingAmount` 拼写错误 | 字段名与语义不符，读代码易误解 | 与存档字段定稿时一起改（需迁移） |
 | `HealthChangedEvent` 缺 `OwnerId` | 敌人受伤会驱动玩家 HUD（当前只有一个订阅者，未暴露） | P3 战斗必做 |
 | `EventBus.Raise` 每次分配 `Delegate[]` | 高频事件（战斗伤害）会有 GC 压力 | P3 命中率测试后再优化 |
@@ -106,7 +108,7 @@ if (added <= 0) return;                           // 永远提前返回 → 物�
 
 - 代码能编译吗 —— 是（`Run All` 与 Play 均通过）
 - Console 有红色报错吗 —— 无
-- 当天验收项逐条走过吗 —— Day 8–14 已走；容量相关三条因未实现而豁免
+- 当天验收项逐条走过吗 —— Day 8–14 已走；收口时补齐容量与跨格堆叠，计划 7.4 的 10 条边界用例全部落测并通过
 - 订阅与退订成对了吗 —— 是（`EventBus` 有 `SubsystemRegistration` 清空；C# 事件成对退订）
 - 改动过的 Inspector 引用还在吗 —— 是（字段改名后逐条比对场景 `fileID` 与 `m_Bits`）
 - 提交信息写清楚了吗 —— 是（`type: 中文描述（W2Dxx）`）

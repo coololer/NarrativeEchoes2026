@@ -80,16 +80,16 @@ Assets/
 | Day 9 | 角色属性数据模型：配置资产 + 纯 C# 运行时对象 | ✅ | `CharacterStatsData` / `CharacterStats` / `PlayerStats.asset` |
 | Day 10 | 受伤 / 治疗 / MP 消耗与恢复、事件通知、控制器惰性初始化 | ✅ | `CharacterStatsController` / `StatsTest` |
 | Day 11 | 物品类型与配置资产，`OnValidate` 自校验 | ✅ | `ItemType` / `ItemData` / 四个物品资产 |
-| Day 12 | 背包数据与堆叠（同一 ID 单行 ×N） | ✅ | `Inventory` / `InventoryManager` |
+| Day 12 | 背包数据、20 格容量与跨格堆叠 | ✅ | `Inventory` / `InventorySlot` / `InventoryManager` |
 | Day 13 | 移除、消耗品使用、拾取整合 | ✅ | `ConsumableUseService` / `ItemPickup` 改造 |
 | Day 14 | 属性 HUD、背包列表、端到端验收与复盘 | ✅ | `CharacterStatsUI` / `InventoryUI` / `docs/Week2_Retro.md` |
 
 收尾状态：
 
-- [x] EditMode 单元测试 **43 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14）
+- [x] EditMode 单元测试 **59 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14 / InventoryCapacity 16）
 - [x] 端到端走查：拾取 → 入包堆叠 → 受伤 → 喝药 → HUD 与背包同步刷新
 - [x] 复盘文档 `docs/Week2_Retro.md`
-- [ ] 容量上限与多格堆叠（计划 7.4 的 20 格用例）未实现，`Inventory.Capacity` 目前不参与校验，列入下周待办
+- [x] 容量上限与多格堆叠：20 格上限、单格上限 + 跨格堆叠、容量满拒绝、容量不足时接受部分入包
 
 ## 已知限制
 
