@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7fd2a3ce1b3fd247afd616489f8febe, type: 3}
   m_Name: PlayerStats
   m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsData
+  _characterId: Player
   _maxHP: 100
   _maxMP: 50
   _attack: 15

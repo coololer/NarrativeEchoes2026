@@ -24,12 +24,20 @@ namespace NarrativeEchoes.Character
 
         public bool IsDead => CurrentHP <= 0;
 
+        /// <summary>
+        /// 属性所属角色的稳定 ID，转发给 EventBus 的属性事件，供多角色时过滤。
+        /// 取配置里的 CharacterId；配置缺失时为空串，订阅方不应把空串当成玩家。
+        /// </summary>
+        public string OwnerId { get; }
+
         public CharacterStats(CharacterStatsData data)
         {
             if (data == null)
             {
                 throw new ArgumentNullException(nameof(data));
             }
+
+            OwnerId = data.CharacterId ?? string.Empty;
             // 上限为 0 会让血条填充率除零，所以 HP 强制至少 1
             MaxHP = Math.Max(1, data.MaxHP);
             MaxMP = Math.Max(0, data.MaxMP);
@@ -55,7 +63,7 @@ namespace NarrativeEchoes.Character
             //局部事件
             HealthChanged?.Invoke(CurrentHP, MaxHP);
             //全局事件
-            EventBus.Raise(new HealthChangedEvent(CurrentHP, MaxHP));
+            EventBus.Raise(new HealthChangedEvent(OwnerId, CurrentHP, MaxHP));
         }
 
         /// <summary>
@@ -72,7 +80,7 @@ namespace NarrativeEchoes.Character
             if (CurrentHP == previousHP) return;
 
             HealthChanged?.Invoke(CurrentHP, MaxHP);
-            EventBus.Raise(new HealthChangedEvent(CurrentHP, MaxHP));
+            EventBus.Raise(new HealthChangedEvent(OwnerId, CurrentHP, MaxHP));
         }
 
         /// <summary>
@@ -86,7 +94,7 @@ namespace NarrativeEchoes.Character
 
             CurrentMP -= amount;
             ManaChanged?.Invoke(CurrentMP, MaxMP);
-            EventBus.Raise(new ManaChangedEvent(CurrentMP, MaxMP));
+            EventBus.Raise(new ManaChangedEvent(OwnerId, CurrentMP, MaxMP));
             return true;
         }
 
@@ -103,7 +111,7 @@ namespace NarrativeEchoes.Character
             if (CurrentMP == previousMP) return;
 
             ManaChanged?.Invoke(CurrentMP, MaxMP);
-            EventBus.Raise(new ManaChangedEvent(CurrentMP, MaxMP));
+            EventBus.Raise(new ManaChangedEvent(OwnerId, CurrentMP, MaxMP));
         }
     }
 }

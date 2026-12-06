@@ -119,25 +119,39 @@ namespace NarrativeEchoes.Core
     {
     }
 
+    /// <summary>
+    /// 角色生命值变化。OwnerId 是属性所属角色的稳定 ID：
+    /// 场上只有一个角色时用不到，多角色（P3 战斗）时必须靠它过滤，
+    /// 否则敌人掉血会刷新玩家 HUD。
+    /// </summary>
     public readonly struct HealthChangedEvent
     {
+        /// <summary>属性所属角色的稳定 ID，来自 CharacterStatsData.CharacterId。</summary>
+        public readonly string OwnerId;
         public readonly int CurrentHP;
         public readonly int MaxHP;
 
-        public HealthChangedEvent(int currentHP, int maxHP)
+        public HealthChangedEvent(string ownerId, int currentHP, int maxHP)
         {
+            OwnerId = ownerId;
             CurrentHP = currentHP;
             MaxHP = maxHP;
         }
     }
 
+    /// <summary>
+    /// 角色魔法值变化。OwnerId 语义与 HealthChangedEvent 一致。
+    /// </summary>
     public readonly struct ManaChangedEvent
     {
+        /// <summary>属性所属角色的稳定 ID，来自 CharacterStatsData.CharacterId。</summary>
+        public readonly string OwnerId;
         public readonly int CurrentMP;
         public readonly int MaxMP;
 
-        public ManaChangedEvent(int currentMP, int maxMP)
+        public ManaChangedEvent(string ownerId, int currentMP, int maxMP)
         {
+            OwnerId = ownerId;
             CurrentMP = currentMP;
             MaxMP = maxMP;
         }

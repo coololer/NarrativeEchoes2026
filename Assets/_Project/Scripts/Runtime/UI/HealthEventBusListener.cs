@@ -19,11 +19,17 @@ namespace NarrativeEchoes.UI
         }
         private void OnHealthChanged(HealthChangedEvent evt)
         {
-            Debug.Log ($"[EventBus UI] HP: {evt.CurrentHP}/{evt.MaxHP}");
+            Debug.Log($"[EventBus UI] {Describe(evt.OwnerId)} HP: {evt.CurrentHP}/{evt.MaxHP}");
         }
         private void OnManaChanged(ManaChangedEvent evt)
         {
-            Debug.Log ($"[EventBus UI] MP: {evt.CurrentMP}/{evt.MaxMP}");
+            Debug.Log($"[EventBus UI] {Describe(evt.OwnerId)} MP: {evt.CurrentMP}/{evt.MaxMP}");
+        }
+
+        /// <summary>日志用的角色标识，未配置时明确标出，避免误以为就是玩家。</summary>
+        private static string Describe(string ownerId)
+        {
+            return string.IsNullOrWhiteSpace(ownerId) ? "(未指定角色)" : ownerId;
         }
     }
 }
