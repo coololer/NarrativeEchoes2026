@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using NarrativeEchoes.Inventory;
+
 namespace NarrativeEchoes.Character
 {
     /// <summary>
@@ -10,6 +12,7 @@ namespace NarrativeEchoes.Character
         [SerializeField]
         private CharacterStatsController _statsController;
 
+        private InventoryManager _inventoryManager;
 
         // Update is called once per frame
         void Update()
@@ -25,23 +28,25 @@ namespace NarrativeEchoes.Character
                 if (stats.CurrentHP > 0)
                 {
                     stats.TakeDamage(20);
-                    //Debug.Log($"[TestInput] TakeDamage(20) CurrentHP: {stats.CurrentHP}");
+                    Debug.Log($"[TestInput] TakeDamage(20) CurrentHP: {stats.CurrentHP}");
                     Debug.Log($"是否死亡 {stats.IsDead}");
                 }
             }
 
             if(Keyboard.current.jKey.wasPressedThisFrame)
             {
+                //bool used = _inventoryManager.UseConsumable(data);
                 stats.Heal(30);
                 //Debug.Log($"[TestInput] Heal(30) CurrentHP: {stats.CurrentHP}");
             }
             if (Keyboard.current.mKey.wasPressedThisFrame)
             {
                 bool success = stats.UseMana(10);
-                //Debug.Log($"[TestInput] UseMana(10) success: {success}");
+                Debug.Log($"[TestInput] UseMana(10) success: {success}");
             }
             if (Keyboard.current.kKey.wasPressedThisFrame)
             {
+                //bool used = _inventoryManager.UseConsumable(data);
                 stats.RestoreMana(20);
                 //Debug .Log($"[TestInput] RestoreMana(20) CurrentMana: {stats.CurrentMP}");
             }
