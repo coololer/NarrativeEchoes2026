@@ -153,6 +153,49 @@ namespace NarrativeEchoes.Combat
             return false;
         }
 
+        /// <summary>
+        /// 当前行动完成后进行结算。
+        /// 根据双方剩余存活单位判断胜负；若战斗未结束，则进入下一轮准备状态。
+        /// </summary>
+        /// <returns>成功完成结算返回 true；当前不处于玩家或敌人行动阶段时返回 false。</returns>
+        public bool CompleteCurrentTurn()
+        {
+            // 只有玩家或敌人的行动阶段允许结束回合
+            if (CurrentState != BattleState.PlayerTurn &&
+                CurrentState != BattleState.EnemyTurn)
+            {
+                return false;
+            }
+
+            // 进入结算阶段
+            _stateMachine.ChangeState(BattleState.Resolving);
+
+            bool hasAlivePlayer = HasAliveUnit(_playerUnits);
+            bool hasAliveEnemy = HasAliveUnit(_enemyUnits);
+
+            // 清除当前行动者
+            CurrentUnit = null;
+
+            // 玩家队伍全灭，判定失败。
+            // 顺序上先判玩家：双方同时全灭时算玩家失败，避免「同归于尽」被判成胜利。
+            if (!hasAlivePlayer)
+            {
+                _stateMachine.ChangeState(BattleState.Defeat);
+                return true;
+            }
+
+            // 敌人队伍全灭，判定胜利
+            if (!hasAliveEnemy)
+            {
+                _stateMachine.ChangeState(BattleState.Victory);
+                return true;
+            }
+
+            // 双方仍有存活单位，准备选择下一位行动者
+            _stateMachine.ChangeState(BattleState.TurnStarting);
+            return true;
+        }
+
         /// <summary>队伍中是否存在 null 元素。</summary>
         private static bool ContainsNull(IReadOnlyList<BattleUnit> units)
         {

@@ -345,5 +345,149 @@ namespace NarrativeEchoes.Combat.Tests
 
             Assert.IsFalse(_battle.BeginNextTurn());
         }
+
+        [Test]
+        public void CompleteCurrentTurn_BeforeBattle_ReturnsFalse()
+        {
+            Assert.IsFalse(_battle.CompleteCurrentTurn());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>还没选出行动者就结算，属于流程错误，必须拒绝且不改状态。</summary>
+        [Test]
+        public void CompleteCurrentTurn_FromTurnStarting_ReturnsFalse()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(_battle.CompleteCurrentTurn());
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_FromPlayerTurn_ReturnsTrue()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 20)),
+                Team(MakeUnit("Enemy", 8)));
+            _battle.BeginNextTurn();
+            Assert.AreEqual(BattleState.PlayerTurn, _battle.CurrentState);
+
+            Assert.IsTrue(_battle.CompleteCurrentTurn());
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_FromEnemyTurn_ReturnsTrue()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 8)),
+                Team(MakeUnit("Enemy", 20)));
+            _battle.BeginNextTurn();
+            Assert.AreEqual(BattleState.EnemyTurn, _battle.CurrentState);
+
+            Assert.IsTrue(_battle.CompleteCurrentTurn());
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_BattleContinues_EntersTurnStarting()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 20)),
+                Team(MakeUnit("Enemy", 8)));
+            _battle.BeginNextTurn();
+
+            _battle.CompleteCurrentTurn();
+
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_AllEnemiesDead_EntersVictory()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            _battle.StartBattle(Team(player), Team(enemy));
+            _battle.BeginNextTurn();
+
+            // 模拟玩家在这次行动中把敌人打死
+            enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
+
+            _battle.CompleteCurrentTurn();
+
+            Assert.AreEqual(BattleState.Victory, _battle.CurrentState);
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_AllPlayersDead_EntersDefeat()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            _battle.StartBattle(Team(player), Team(enemy));
+            _battle.BeginNextTurn();
+
+            // 模拟玩家在这次行动中被反伤打死
+            player.Stats.TakeDamage(player.Stats.MaxHP);
+
+            _battle.CompleteCurrentTurn();
+
+            Assert.AreEqual(BattleState.Defeat, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 双方同时全灭时判玩家失败，而不是胜利：结算里先判玩家阵营。
+        /// 单次普通攻击不会出现这种局面，但后续范围技能会，所以把这个约定固定下来。
+        /// </summary>
+        [Test]
+        public void CompleteCurrentTurn_BothTeamsDead_EntersDefeat()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            _battle.StartBattle(Team(player), Team(enemy));
+            _battle.BeginNextTurn();
+
+            player.Stats.TakeDamage(player.Stats.MaxHP);
+            enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
+
+            _battle.CompleteCurrentTurn();
+
+            Assert.AreEqual(BattleState.Defeat, _battle.CurrentState);
+        }
+
+        [Test]
+        public void CompleteCurrentTurn_ClearsCurrentUnit()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 20)),
+                Team(MakeUnit("Enemy", 8)));
+            _battle.BeginNextTurn();
+            // 先确认确实存在行动者，否则后面的断言可能空跑通过
+            Assert.IsNotNull(_battle.CurrentUnit);
+
+            _battle.CompleteCurrentTurn();
+
+            Assert.IsNull(_battle.CurrentUnit);
+        }
+
+        /// <summary>
+        /// 结算回到 TurnStarting 后，下一次推进必须接着队列往下走，而不是重头开始。
+        /// 这条把 BeginNextTurn 与 CompleteCurrentTurn 串成真正的回合循环。
+        /// </summary>
+        [Test]
+        public void CompleteCurrentTurn_ThenBeginNextTurn_AdvancesToNextUnit()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            _battle.StartBattle(Team(player), Team(enemy));
+
+            _battle.BeginNextTurn();
+            Assert.AreSame(player, _battle.CurrentUnit);
+
+            _battle.CompleteCurrentTurn();
+            _battle.BeginNextTurn();
+
+            Assert.AreSame(enemy, _battle.CurrentUnit);
+            Assert.AreEqual(BattleState.EnemyTurn, _battle.CurrentState);
+        }
     }
 }
