@@ -163,6 +163,7 @@ Assets/
   3. 序列化字段尚无 `[FormerlySerializedAs]`（铁律 3 已要求，下次动核心字段名之前必须补）
   4. `CharacterStats.OwnerId` 取自配置资产，同一个 `CharacterStatsData` 被多个敌人复用时 ID 相同；P3 需要多敌人时在 `CharacterStatsController` 加覆盖字段
   5. 背包格位无图标（无美术资源），当前以底色 + 名称 + 数量表达；P3 换图标时只改 `InventorySlotView`
+  6. 字体资产 `NotoSansSC SDF.asset` 是 **Dynamic** 模式（`m_AtlasPopulationMode: 1`），Play 时会把烘焙字形写回磁盘，每次约 1840 行；仓库里保留的是字形表为空的 6.4 KB 版本。已在本机对该文件设置 `git update-index --skip-worktree`，本地烘焙不再污染 `git status`。**要修改字体设置（图集尺寸 / 回退列表 / 采样字号）必须先 `git update-index --no-skip-worktree`**，改完提交再重新设置，否则改动不会进入版本库
 - 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节；`Add` 返回**实际入包数**（计划 7.4 表格按「剩余未放入数」表述，以本文件为准）；容量不足时**接受能放下的部分**，不整体拒绝
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
