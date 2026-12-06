@@ -44,6 +44,26 @@ namespace NarrativeEchoes.Inventory
         [SerializeField]
         private CharacterStatsController _statsController;
 
+        /// <summary>背包总格数，供 UI 生成固定数量的格位。</summary>
+        public int Capacity
+        {
+            get
+            {
+                EnsureInitialized();
+                return _inventory.Capacity;
+            }
+        }
+
+        /// <summary>只读格位视图，供 UI 逐格渲染；同种物品跨格时会出现多条。</summary>
+        public IReadOnlyList<InventorySlot> Slots
+        {
+            get
+            {
+                EnsureInitialized();
+                return _inventory.Slots;
+            }
+        }
+
         private void Awake()
         {
             EnsureInitialized();
