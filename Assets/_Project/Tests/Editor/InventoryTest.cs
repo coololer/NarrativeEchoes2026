@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NarrativeEchoes.Core;
 using NUnit.Framework;
 
