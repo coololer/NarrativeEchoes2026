@@ -16,6 +16,11 @@ namespace NarrativeEchoes.Inventory
         [SerializeField]
         private ItemData[] _itemCatalog;
 
+        [Header("容量")]
+        [Tooltip("背包总格数上限，同种物品超过单格上限会另开一格")]
+        [SerializeField]
+        private int _capacity = Inventory.DefaultCapacity;
+
         // itemId -> ItemData
         private readonly Dictionary<string, ItemData> _itemLookup =
             new Dictionary<string, ItemData>();
@@ -53,7 +58,7 @@ namespace NarrativeEchoes.Inventory
                 return;
 
             BuildItemLookup();
-            _inventory = new Inventory();
+            _inventory = new Inventory(_capacity);
             foreach (KeyValuePair<string, ItemData> pair in _itemLookup)
             {
                 _inventory.Register(pair.Key, pair.Value.MaxStack,
@@ -92,6 +97,7 @@ namespace NarrativeEchoes.Inventory
 
         /// <summary>
         /// 增加物品，返回本次实际入包数量；0 表示失败。
+        /// 容量不足时接受能放下的部分，返回值即实际入包数，调用方据此决定剩余量。
         /// </summary>
         public int AddItem(string itemId, int amount)
         {
@@ -99,15 +105,20 @@ namespace NarrativeEchoes.Inventory
             int added = _inventory.Add(itemId, amount);
             if (added <= 0)
             {
+                // 容量满与堆叠满的处置方式不同，日志分开写，避免查错方向
+                string reason = _inventory.UsedSlots >= _inventory.Capacity
+                    ? $"背包已满（{_inventory.UsedSlots}/{_inventory.Capacity} 格）"
+                    : "该物品已达堆叠上限";
                 Debug.LogWarning(
-                    $"[背包] 未添加：{itemId} ×{amount}（堆叠已满）"+
+                    $"[背包] 未添加：{itemId} ×{amount}（{reason}）" +
                     $"当前 {_inventory.GetCount(itemId)}");
                 return 0;
             }
             EventBus.Raise(new InventoryChangedEvent());
             ShowToast("获得 " + Describe(itemId) + "x" + added);
             Debug.Log($"[背包] 获得 {Describe(itemId)} ×{added}，" +
-                $"当前 {_inventory.GetCount(itemId)}");
+                $"当前 {_inventory.GetCount(itemId)}" +
+                $"（{_inventory.UsedSlots}/{_inventory.Capacity} 格）");
             return added;
         }
 

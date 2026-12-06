@@ -21,7 +21,7 @@ namespace NarrativeEchoes.Inventory.Tests
         {
             EventBus.ClearAll();
             _inventory = new Inventory();
-            // 与两份资产保持一致：药水无堆叠压力、钥匙上限 3
+            // 与两份资产保持一致：药水每格上限 99、钥匙 3；默认容量 20 格
             _inventory.Register(PotionId, 99, new[] { "Healing" });
             _inventory.Register(KeyId, 3, new[] { "KeyItem" });
         }
@@ -57,14 +57,21 @@ namespace NarrativeEchoes.Inventory.Tests
             Assert.AreEqual(0, _inventory.GetCount(PotionId));
         }
 
+        /// <summary>
+        /// 单格上限 3、容量 1（只有一格）时，超出部分只接受能放下的。
+        /// 容量放大后同种物品会另开一格，跨格行为的完整用例见 InventoryCapacityTests。
+        /// </summary>
         [Test]
         public void Add_BeyondMaxStack_AcceptsOnlyRemainder()
         {
-            Assert.AreEqual(3, _inventory.Add(KeyId, 5));
-            Assert.AreEqual(3, _inventory.GetCount(KeyId));
+            Inventory inventory = new Inventory(1);
+            inventory.Register(KeyId, 3);
 
-            Assert.AreEqual(0, _inventory.Add(KeyId, 1));
-            Assert.AreEqual(3, _inventory.GetCount(KeyId));
+            Assert.AreEqual(3, inventory.Add(KeyId, 5));
+            Assert.AreEqual(3, inventory.GetCount(KeyId));
+
+            Assert.AreEqual(0, inventory.Add(KeyId, 1));
+            Assert.AreEqual(3, inventory.GetCount(KeyId));
         }
 
         /// <summary>持有 5 个，请求移除 2 个 → 实际 2 个，剩余 3 个。</summary>
