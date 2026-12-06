@@ -82,11 +82,11 @@ Assets/
 | Day 11 | 物品类型与配置资产，`OnValidate` 自校验 | ✅ | `ItemType` / `ItemData` / 四个物品资产 |
 | Day 12 | 背包数据、20 格容量与跨格堆叠 | ✅ | `Inventory` / `InventorySlot` / `InventoryManager` |
 | Day 13 | 移除、消耗品使用、拾取整合 | ✅ | `ConsumableUseService` / `ItemPickup` 改造 |
-| Day 14 | 属性 HUD、背包列表、端到端验收与复盘 | ✅ | `CharacterStatsUI` / `InventoryUI` / `docs/Week2_Retro.md` |
+| Day 14 | 属性 HUD、格位化背包、端到端验收与复盘 | ✅ | `CharacterStatsUI` / `InventoryUI` / `InventorySlotView` / `docs/Week2_Retro.md` |
 
 收尾状态：
 
-- [x] EditMode 单元测试 **59 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14 / InventoryCapacity 16）
+- [x] EditMode 单元测试 **62 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14 / InventoryCapacity 16 / CharacterStatsEvent 3）
 - [x] 端到端走查：拾取 → 入包堆叠 → 受伤 → 喝药 → HUD 与背包同步刷新
 - [x] 复盘文档 `docs/Week2_Retro.md`
 - [x] 容量上限与多格堆叠：20 格上限、单格上限 + 跨格堆叠、容量满拒绝、容量不足时接受部分入包
