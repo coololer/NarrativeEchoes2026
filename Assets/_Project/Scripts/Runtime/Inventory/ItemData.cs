@@ -11,14 +11,20 @@ namespace NarrativeEchoes.Inventory
     {
         [Header("基础信息")]
         [SerializeField]
-        private string _itemId;
+        private string _itemId="NewItem";
         [SerializeField]
-        private string _displayName;
+        private string _displayName="未命名物品";
         [SerializeField]
         private string _description;
         [Header("堆叠设置")]
-        [SerializeField,Min(1)]
+        [SerializeField]private ItemType _itemType = ItemType.Consumable;
+        [SerializeField, Min(1)]
         private int _maxStack=99;
+
+        [Header("消耗品效果")]
+        [SerializeField ,Min(0)] private int _healAmount;
+        [SerializeField, Min(0)] private int _manaAmount;
+
         [Header("物品标签")]
         [SerializeField]
         private string[] _tags = new string[0];
@@ -28,6 +34,34 @@ namespace NarrativeEchoes.Inventory
         public string ItemId => _itemId;
         public string DisplayName => _displayName;
         public string Description => _description;
+        public ItemType ItemType => _itemType;
         public int MaxStack =>Mathf.Max(1, _maxStack);
+        public int HealAmount =>  _healAmount;
+        public int ManaAmount => _manaAmount;
+
+        /// <summary>
+        /// Inspector 改完值立即纠正非法配置，避免错误数据被保存进资产：
+        /// 堆叠上限至少为 1，效果值不能为负。只在真正发生纠正时输出日志。
+        /// </summary>
+        private void OnValidate()
+        {
+            if (_maxStack < 1)
+            {
+                _maxStack = 1;
+                Debug.LogWarning($"[物品] {name} 的堆叠上限小于 1，已纠正为 1", this);
+            }
+            if (_healAmount < 0)
+            {
+                _healAmount = 0;
+                Debug.LogWarning($"[物品] {name} 的治疗量为负，已纠正为 0", this);
+            }
+            if (_manaAmount < 0)
+            {
+                _manaAmount = 0;
+                Debug.LogWarning($"[物品] {name} 的魔力恢复为负，已纠正为 0", this);
+            }
+            if (string.IsNullOrWhiteSpace(_itemId))
+                Debug.LogWarning($"[物品] {name} 的物品 ID 为空，无法被背包登记", this);
+        }
     }
 }

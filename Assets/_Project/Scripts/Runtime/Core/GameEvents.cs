@@ -3,16 +3,25 @@
 namespace NarrativeEchoes.Core
 {
     /// <summary>
-    /// 玩家在世界中拾取到物品。只携带 ID，不含数量；
-    /// 实际入包数量由背包决定（当前固定 1），入包结果见 ItemAddedEvent。
+    /// 玩家在世界中拾取到物品。携带稳定 ID、显示名与本次实际入包数量；
+    /// 由 ItemPickup 在入包成功后发布，拾取受阻（堆叠已满）时不发布。
     /// </summary>
     public readonly struct ItemPickedUpEvent
     {
         /// <summary>被拾取物品的稳定 ID。</summary>
         public readonly string ItemId;
-        public ItemPickedUpEvent(string itemId)
+
+        /// <summary>显示名，供 UI 直接使用，避免 UI 反查物品配置。</summary>
+        public readonly string DisplayName;
+
+        /// <summary>本次实际入包数量，可能小于物体上配置的总量。</summary>
+        public readonly int Amount;
+
+        public ItemPickedUpEvent(string itemId, string displayName, int amount)
         {
             ItemId = itemId;
+            DisplayName = displayName;
+            Amount = amount;
         }
     }
 

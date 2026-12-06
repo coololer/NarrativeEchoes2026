@@ -1,5 +1,7 @@
-using System.Collections.Generic;
+using NarrativeEchoes.Character;
 using NarrativeEchoes.Core;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace NarrativeEchoes.Inventory
@@ -17,23 +19,29 @@ namespace NarrativeEchoes.Inventory
         // itemId -> ItemData
         private readonly Dictionary<string, ItemData> _itemLookup =
             new Dictionary<string, ItemData>();
+        public Inventory _inventory { get; private set; }
 
-        private Inventory _inventory;
+        [SerializeField]
+        private TMP_Text _toastText;
+        /// <summary>
+        /// UI 读取用的只读数量表，内部保证已初始化。
+        /// UI 只依赖这份数据和 GetItemData，不直接碰 Inventory 的内部字段。
+        /// </summary>
+        public IReadOnlyDictionary<string, int> Counts
+        {
+            get
+            {
+                EnsureInitialized();
+                return _inventory.Counts;
+            }
+        }
+
+        [SerializeField]
+        private CharacterStatsController _statsController;
 
         private void Awake()
         {
             EnsureInitialized();
-        }
-
-        private void OnEnable()
-        {
-            EnsureInitialized();
-            EventBus.Subscribe<ItemPickedUpEvent>(OnItemPickedUp);
-        }
-
-        private void OnDisable()
-        {
-            EventBus.Unsubscribe<ItemPickedUpEvent>(OnItemPickedUp);
         }
 
         /// <summary>
@@ -83,14 +91,6 @@ namespace NarrativeEchoes.Inventory
         }
 
         /// <summary>
-        /// 接收世界中的物品拾取事件
-        /// </summary>
-        private void OnItemPickedUp(ItemPickedUpEvent evt)
-        {
-            AddItem(evt.ItemId, 1);
-        }
-
-        /// <summary>
         /// 增加物品，返回本次实际入包数量；0 表示失败。
         /// </summary>
         public int AddItem(string itemId, int amount)
@@ -100,9 +100,12 @@ namespace NarrativeEchoes.Inventory
             if (added <= 0)
             {
                 Debug.LogWarning(
-                    $"[背包] 添加失败：{itemId} ×{amount}（ID 未登记或已达堆叠上限）");
+                    $"[背包] 未添加：{itemId} ×{amount}（堆叠已满）"+
+                    $"当前 {_inventory.GetCount(itemId)}");
                 return 0;
             }
+            EventBus.Raise(new InventoryChangedEvent());
+            ShowToast("获得 " + Describe(itemId) + "x" + added);
             Debug.Log($"[背包] 获得 {Describe(itemId)} ×{added}，" +
                 $"当前 {_inventory.GetCount(itemId)}");
             return added;
@@ -118,6 +121,9 @@ namespace NarrativeEchoes.Inventory
             if (removed <= 0)
                 return 0;
 
+            // 与 AddItem 对称：数量变了就通知 UI，否则移除后背包面板仍显示旧数量
+            EventBus.Raise(new InventoryChangedEvent());
+            ShowToast("使用 " + Describe(itemId) + "x" + removed);
             Debug.Log($"[背包] 移除 {Describe(itemId)} ×{removed}，" +
                 $"剩余 {_inventory.GetCount(itemId)}");
             return removed;
@@ -145,6 +151,77 @@ namespace NarrativeEchoes.Inventory
         {
             EnsureInitialized();
             return _inventory.HasTag(tag);
+        }
+
+        /// <summary>
+        /// 使用一件消耗品。规则在 ConsumableUseService 内，此处只做转调与事件广播；
+        /// 未生效时（没有物品 / 属性已满 / 已死亡）不消耗物品、不发事件，
+        /// 但会把具体原因写到 Console 与提示条，避免玩家误以为「用了没反应」。
+        /// </summary>
+        public bool UseConsumable(ItemData data)
+        {
+            EnsureInitialized();
+            CharacterStats stats = _statsController != null
+                ? _statsController.Stats
+                : null;
+
+            ConsumableUseResult result =
+                ConsumableUseService.TryUseDetailed(data, _inventory, stats);
+            if (result != ConsumableUseResult.Success)
+            {
+                string reason = DescribeFailure(result, data);
+                Debug.LogWarning($"[背包] 使用失败：{reason}");
+                ShowToast(reason);
+                return false;
+            }
+
+            int remain = _inventory.GetCount(data.ItemId);
+            string name = Describe(data.ItemId);
+            EventBus.Raise(new InventoryChangedEvent());
+            EventBus.Raise(new ItemUsedEvent(data.ItemId));
+            ShowToast($"使用 {name}，剩余 {remain}");
+            Debug.Log($"[背包] 使用 {name}，剩余 {remain}");
+            return true;
+        }
+
+        /// <summary>
+        /// 把失败枚举翻译成一句玩家能看懂的话。
+        /// 文案与规则一一对应，改规则时同步改这里，避免提示与实际行为不符。
+        /// </summary>
+        private string DescribeFailure(ConsumableUseResult result, ItemData data)
+        {
+            string name = data != null ? data.DisplayName : "该物品";
+            switch (result)
+            {
+                case ConsumableUseResult.NotConsumable:
+                    return $"「{name}」不是消耗品，无法使用";
+                case ConsumableUseResult.NotOwned:
+                    return $"背包里没有「{name}」";
+                case ConsumableUseResult.Dead:
+                    return "角色已倒下，无法使用道具";
+                case ConsumableUseResult.NoEffect:
+                    return $"「{name}」当前用不上（生命 / 魔力已满）";
+                case ConsumableUseResult.RemoveFailed:
+                    return $"「{name}」扣除失败，请重试";
+                default:
+                    return "物品配置缺失，无法使用";
+            }
+        }
+
+        /// <summary>
+        /// 顶部提示条。HideSelf 靠 OnEnable 触发 2 秒计时，
+        /// 因此文本已在显示时先关再开，让新提示重新计时而不是沿用上一次的倒计时。
+        /// </summary>
+        private void ShowToast(string message)
+        {
+            if (_toastText == null)
+                return;
+
+            _toastText.text = message;
+            GameObject toast = _toastText.gameObject;
+            if (toast.activeSelf)
+                toast.SetActive(false);
+            toast.SetActive(true);
         }
 
         /// <summary>按 ID 取配置资产，供 UI 显示名称与图标；未登记返回 null。</summary>
