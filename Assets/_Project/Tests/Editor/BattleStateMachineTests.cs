@@ -1,0 +1,349 @@
+using System.Collections.Generic;
+using NarrativeEchoes.Character;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace NarrativeEchoes.Combat.Tests
+{
+    /// <summary>
+    /// StartBattle 的输入校验与状态流转测试。
+    /// 只验证「能否开始」与「开始后处于什么状态」，不涉及行动与伤害。
+    /// 属性构造沿用 CombatResolverTests 的方式，另按需写入速度供排序使用。
+    /// </summary>
+    public class BattleStateMachineTests
+    {
+        private readonly List<CharacterStatsData> _created =
+            new List<CharacterStatsData>();
+
+        private BattleStateMachine _battle;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _battle = new BattleStateMachine();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int i = 0; i < _created.Count; i++)
+            {
+                if (_created[i] != null)
+                {
+                    Object.DestroyImmediate(_created[i]);
+                }
+            }
+
+            _created.Clear();
+        }
+
+        /// <summary>
+        /// 按指定速度造一个满血单位。CharacterStats 在构造时读取配置，
+        /// 因此每单位都要独立一份 CharacterStatsData。
+        /// </summary>
+        private BattleUnit MakeUnit(string unitId, int speed, int maxHP = 100)
+        {
+            CharacterStatsData data =
+                ScriptableObject.CreateInstance<CharacterStatsData>();
+            SerializedObject serialized = new SerializedObject(data);
+            serialized.FindProperty("_speed").intValue = speed;
+            serialized.FindProperty("_maxHP").intValue = maxHP;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            _created.Add(data);
+
+            return new BattleUnit(unitId, unitId, new CharacterStats(data));
+        }
+
+        /// <summary>造一个已阵亡的单位：扣光生命上限，IsAlive 随之为 false。</summary>
+        private BattleUnit MakeDeadUnit(string unitId, int speed)
+        {
+            BattleUnit unit = MakeUnit(unitId, speed);
+            unit.Stats.TakeDamage(unit.Stats.MaxHP);
+            return unit;
+        }
+
+        private List<BattleUnit> Team(params BattleUnit[] units)
+        {
+            return new List<BattleUnit>(units);
+        }
+
+        [Test]
+        public void StartBattle_ValidTeams_ReturnsTrue()
+        {
+            bool started = _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsTrue(started);
+        }
+
+        [Test]
+        public void StartBattle_FromNone_ChangesToTurnStarting()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        /// <summary>拒绝 null 引用时，状态机必须停在 None，不能进入半开始状态。</summary>
+        [Test]
+        public void StartBattle_NullPlayerTeam_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                null,
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        [Test]
+        public void StartBattle_EmptyPlayerTeam_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                Team(),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        [Test]
+        public void StartBattle_EmptyEnemyTeam_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team());
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>队伍里混入 null 元素时整体拒绝，而不是跳过该元素继续。</summary>
+        [Test]
+        public void StartBattle_NullUnit_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                Team(MakeUnit("Player", 10), null),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        [Test]
+        public void StartBattle_DeadPlayerTeam_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                Team(MakeDeadUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        [Test]
+        public void StartBattle_DeadEnemyTeam_ReturnsFalse()
+        {
+            bool started = _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeDeadUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>战斗已经进入 TurnStarting 后不允许再次开始，避免覆盖进行中的顺序。</summary>
+        [Test]
+        public void StartBattle_AlreadyStarted_ReturnsFalse()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            bool startedAgain = _battle.StartBattle(
+                Team(MakeUnit("Player2", 99)),
+                Team(MakeUnit("Enemy2", 99)));
+
+            Assert.IsFalse(startedAgain);
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 校验失败不应留下脏状态：先被拒一次，再用合法队伍开始必须成功。
+        /// 若失败路径污染了内部列表或状态，这里会暴露出来。
+        /// </summary>
+        [Test]
+        public void StartBattle_FailureDoesNotBlockLaterStart()
+        {
+            _battle.StartBattle(Team(), Team(MakeUnit("Enemy", 8)));
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+
+            bool started = _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsTrue(started);
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 行动顺序覆盖全部存活单位，并按速度从高到低排列。
+        /// 用 AreSame 而非 AreEqual：比较的是同一实例，避免将来重写 Equals 造成假通过。
+        /// </summary>
+        [Test]
+        public void TurnOrder_SortsAllAliveUnitsBySpeedDescending()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit fastEnemy = MakeUnit("FastEnemy", 14);
+            BattleUnit slowEnemy = MakeUnit("SlowEnemy", 6);
+
+            _battle.StartBattle(Team(player), Team(fastEnemy, slowEnemy));
+
+            IReadOnlyList<BattleUnit> order = _battle.TurnOrder;
+            Assert.AreEqual(3, order.Count);
+            Assert.AreSame(fastEnemy, order[0]);
+            Assert.AreSame(player, order[1]);
+            Assert.AreSame(slowEnemy, order[2]);
+        }
+
+        /// <summary>已阵亡单位不进入行动顺序，即使它的速度最高。</summary>
+        [Test]
+        public void TurnOrder_ExcludesDeadUnits()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit deadEnemy = MakeDeadUnit("DeadEnemy", 99);
+            BattleUnit aliveEnemy = MakeUnit("AliveEnemy", 8);
+
+            _battle.StartBattle(Team(player), Team(deadEnemy, aliveEnemy));
+
+            IReadOnlyList<BattleUnit> order = _battle.TurnOrder;
+            Assert.AreEqual(2, order.Count);
+            CollectionAssert.DoesNotContain(order, deadEnemy);
+            Assert.AreSame(player, order[0]);
+            Assert.AreSame(aliveEnemy, order[1]);
+        }
+
+        /// <summary>
+        /// 开始之后调用方清空自己传入的列表，战斗内部的参战单位与行动顺序都不能受影响。
+        /// </summary>
+        [Test]
+        public void TurnOrder_IsIsolatedFromCallerLists()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            List<BattleUnit> players = Team(player);
+            List<BattleUnit> enemies = Team(enemy);
+
+            _battle.StartBattle(players, enemies);
+            players.Clear();
+            enemies.Clear();
+
+            IReadOnlyList<BattleUnit> order = _battle.TurnOrder;
+            Assert.AreEqual(2, order.Count);
+            Assert.AreSame(player, order[0]);
+            Assert.AreSame(enemy, order[1]);
+        }
+
+        /// <summary>第一次推进应取到行动顺序的第 0 位，即速度最高的单位。</summary>
+        [Test]
+        public void BeginNextTurn_SelectsFastestUnitFirst()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit fastEnemy = MakeUnit("FastEnemy", 14);
+            BattleUnit slowEnemy = MakeUnit("SlowEnemy", 6);
+            _battle.StartBattle(Team(player), Team(fastEnemy, slowEnemy));
+
+            bool began = _battle.BeginNextTurn();
+
+            Assert.IsTrue(began);
+            Assert.AreSame(fastEnemy, _battle.CurrentUnit);
+        }
+
+        /// <summary>轮到敌人时进入 EnemyTurn。阵营靠两份名单判定，不依赖 BattleUnit 字段。</summary>
+        [Test]
+        public void BeginNextTurn_EnemyUnit_EntersEnemyTurn()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 8)),
+                Team(MakeUnit("Enemy", 14)));
+
+            _battle.BeginNextTurn();
+
+            Assert.AreEqual(BattleState.EnemyTurn, _battle.CurrentState);
+        }
+
+        [Test]
+        public void BeginNextTurn_PlayerUnit_EntersPlayerTurn()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            _battle.StartBattle(Team(player), Team(MakeUnit("Enemy", 8)));
+
+            _battle.BeginNextTurn();
+
+            Assert.AreEqual(BattleState.PlayerTurn, _battle.CurrentState);
+            Assert.AreSame(player, _battle.CurrentUnit);
+        }
+
+        /// <summary>战斗尚未开始就调用，必须被状态校验挡住，且不读取空队列。</summary>
+        [Test]
+        public void BeginNextTurn_BeforeStartBattle_ReturnsFalse()
+        {
+            Assert.IsFalse(_battle.BeginNextTurn());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+            Assert.IsNull(_battle.CurrentUnit);
+        }
+
+        /// <summary>
+        /// 队列在开场排定，之后不重排；此时若排头单位阵亡，推进必须跳过它。
+        /// 这是「固定循环 + 运行时跳过已死」两条规则的共同验证。
+        /// </summary>
+        [Test]
+        public void BeginNextTurn_SkipsUnitThatDiedAfterStart()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit deadEnemy = MakeUnit("DeadEnemy", 20);
+            _battle.StartBattle(Team(player), Team(deadEnemy, MakeUnit("SlowEnemy", 6)));
+
+            // 开场后速度最高的敌人阵亡，它仍留在队列里但不能再行动
+            deadEnemy.Stats.TakeDamage(deadEnemy.Stats.MaxHP);
+
+            bool began = _battle.BeginNextTurn();
+
+            Assert.IsTrue(began);
+            Assert.AreSame(player, _battle.CurrentUnit);
+            Assert.AreEqual(BattleState.PlayerTurn, _battle.CurrentState);
+        }
+
+        /// <summary>全员阵亡时不能死循环，绕满一圈后返回 false 并清空行动者。</summary>
+        [Test]
+        public void BeginNextTurn_AllUnitsDead_ReturnsFalse()
+        {
+            BattleUnit player = MakeUnit("Player", 10);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            _battle.StartBattle(Team(player), Team(enemy));
+
+            player.Stats.TakeDamage(player.Stats.MaxHP);
+            enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
+
+            Assert.IsFalse(_battle.BeginNextTurn());
+            Assert.IsNull(_battle.CurrentUnit);
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
+        }
+
+        /// <summary>已经进入某个回合后不能重复取行动者，必须等回到 TurnStarting。</summary>
+        [Test]
+        public void BeginNextTurn_AfterTurnStarted_ReturnsFalse()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+            _battle.BeginNextTurn();
+
+            Assert.IsFalse(_battle.BeginNextTurn());
+        }
+    }
+}

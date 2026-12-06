@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using NarrativeEchoes.Core;
+
+namespace NarrativeEchoes.Combat
+{
+    /// <summary>
+    /// 战斗流程管理器。
+    /// 负责管理战斗状态、参战单位和行动顺序。
+    /// </summary>
+    public class BattleStateMachine
+    {
+        private readonly StateMachine<BattleState> _stateMachine;
+        private readonly List<BattleUnit> _playerUnits;
+        private readonly List<BattleUnit> _enemyUnits;
+        private List<BattleUnit> _turnOrder;
+        private int _turnIndex;
+
+        public BattleState CurrentState => _stateMachine.CurrentState;
+        public BattleUnit CurrentUnit { get; private set; }
+
+        /// <summary>
+        /// 本轮行动顺序的只读视图：按速度从高到低排列，不含死亡单位。
+        /// 队列在 StartBattle 时排定一次，之后按固定循环推进；供 UI 与敌人 AI 读取。
+        /// </summary>
+        public IReadOnlyList<BattleUnit> TurnOrder => _turnOrder;
+
+        public BattleStateMachine()
+        {
+            _stateMachine = new StateMachine<BattleState>();
+            _playerUnits = new List<BattleUnit>();
+            _enemyUnits = new List<BattleUnit>();
+            _turnOrder = new List<BattleUnit>();
+            // -1 表示还没有任何单位行动过，与 StartBattle 成功后的取值保持一致；
+            // 若留默认值 0，会在尚未开始时指向一个空队列的「第 0 位」。
+            _turnIndex = -1;
+            _stateMachine.Initialize(BattleState.None);
+        }
+
+        /// <summary>
+        /// 开始战斗并建立本轮行动顺序。
+        /// 返回 false 表示战斗未能开始；此时本对象的状态与内部数据保持调用前的样子。
+        /// 本方法只做准备：复制参战单位、生成顺序、推进状态，不执行任何攻击。
+        /// </summary>
+        public bool StartBattle(
+            IReadOnlyList<BattleUnit> playerUnits,
+            IReadOnlyList<BattleUnit> enemyUnits)
+        {
+            // 1. 只能从 None 状态开始战斗
+            if (CurrentState != BattleState.None)
+            {
+                return false;
+            }
+
+            // 2. 检查队伍是否为 null 引用或空集合
+            if (playerUnits == null || enemyUnits == null ||
+                playerUnits.Count == 0 || enemyUnits.Count == 0)
+            {
+                return false;
+            }
+
+            // 3. 检查是否存在 null 单位
+            if (ContainsNull(playerUnits) || ContainsNull(enemyUnits))
+            {
+                return false;
+            }
+
+            // 4. 双方都必须至少有一个存活单位。
+            // 这一步刻意放在写入字段之前：所有拒绝条件先判完，
+            // 失败路径就不会碰自身状态，也就不需要任何清理代码。
+            if (!HasAliveUnit(playerUnits) || !HasAliveUnit(enemyUnits))
+            {
+                return false;
+            }
+
+            // 5. 复制参战单位，避免外部之后 Clear 传入列表影响正在进行的战斗
+            List<BattleUnit> newPlayerUnits =
+                new List<BattleUnit>(playerUnits.Count);
+            newPlayerUnits.AddRange(playerUnits);
+            List<BattleUnit> newEnemyUnits =
+                new List<BattleUnit>(enemyUnits.Count);
+            newEnemyUnits.AddRange(enemyUnits);
+
+            // 6. 合并双方单位
+            List<BattleUnit> allUnits =
+                new List<BattleUnit>(newPlayerUnits.Count + newEnemyUnits.Count);
+            allUnits.AddRange(newPlayerUnits);
+            allUnits.AddRange(newEnemyUnits);
+
+            // 7. 生成速度排序。排序规则归 TurnOrderService，此处不重复实现；
+            //    该方法内部已过滤死亡单位，返回值是新列表。
+            List<BattleUnit> newTurnOrder = TurnOrderService.BuildOrder(allUnits);
+
+            // 8. 全部校验与计算通过后，才提交到自身字段
+            _playerUnits.Clear();
+            _playerUnits.AddRange(newPlayerUnits);
+            _enemyUnits.Clear();
+            _enemyUnits.AddRange(newEnemyUnits);
+            _turnOrder = newTurnOrder;
+
+            // 9. 初始化行动索引：-1 表示还没有任何单位行动过，下一步从 -1 推进到 0
+            _turnIndex = -1;
+            CurrentUnit = null;
+
+            // 10. 推进战斗状态
+            _stateMachine.ChangeState(BattleState.Initializing);
+            _stateMachine.ChangeState(BattleState.TurnStarting);
+            return true;
+        }
+
+        /// <summary>
+        /// 从行动顺序中取出下一个可行动的单位，并进入对应的回合状态。
+        /// 队列在 StartBattle 时排定一次，之后固定循环：走到末尾后回到 0。
+        /// 已死亡的单位会被跳过；绕队列一整圈仍无存活单位时返回 false。
+        /// 返回 false 时状态保持 TurnStarting 不变，CurrentUnit 置空。
+        /// </summary>
+        public bool BeginNextTurn()
+        {
+            // 只有「准备开始回合」的状态才允许选择行动者。
+            // 这既是流程约束，也防止在 None 等状态下误调导致越界读取空队列。
+            if (CurrentState != BattleState.TurnStarting)
+            {
+                return false;
+            }
+
+            if (_turnOrder.Count == 0)
+            {
+                return false;
+            }
+
+            // 最多走满一圈：既实现固定循环，又保证全员阵亡时不会死循环
+            for (int step = 0; step < _turnOrder.Count; step++)
+            {
+                _turnIndex = (_turnIndex + 1) % _turnOrder.Count;
+
+                BattleUnit candidate = _turnOrder[_turnIndex];
+                if (!candidate.IsAlive)
+                {
+                    continue;
+                }
+
+                CurrentUnit = candidate;
+                // 阵营靠两份名单判定，BattleUnit 不新增阵营字段
+                _stateMachine.ChangeState(
+                    _playerUnits.Contains(candidate)
+                        ? BattleState.PlayerTurn
+                        : BattleState.EnemyTurn);
+                return true;
+            }
+
+            // 队列里已无存活单位，把行动者清空，等胜负判定接管
+            CurrentUnit = null;
+            return false;
+        }
+
+        /// <summary>队伍中是否存在 null 元素。</summary>
+        private static bool ContainsNull(IReadOnlyList<BattleUnit> units)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (units[i] == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>队伍中是否存在至少一个存活单位。</summary>
+        private static bool HasAliveUnit(IReadOnlyList<BattleUnit> units)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                if (units[i].IsAlive)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}
