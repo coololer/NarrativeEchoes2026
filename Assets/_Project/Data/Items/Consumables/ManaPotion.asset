@@ -10,13 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dff952820f05dbd4886988165623531f, type: 3}
-  m_Name: AncientKey
+  m_Name: ManaPotion
   m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.ItemData
-  _itemId: AncientKey
-  _displayName: "\u53E4\u65E7\u94A5\u5319"
-  _description: "\u4E00\u628A\u770B\u8D77\u6765\u5E74\u4EE3\u4E45\u8FDC\u7684\u94A5\u5319\u3002"
-  _maxStack: 3
+  _itemId: ManaPotion
+  _displayName: "\u9B54\u529B\u836F\u6C34"
+  _description: "\u6062\u590D\u5C11\u91CF\u9B54\u529B\u503C\u3002"
+  _itemType: 0
+  _maxStack: 99
+  _healAmount: 0
+  _manaAmount: 25
   _tags:
-  - KeyItem
-  - QuestItem
-  - Ancient
+  - Healing
+  - Consumble
