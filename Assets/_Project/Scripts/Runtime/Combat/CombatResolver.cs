@@ -1,4 +1,5 @@
 using System;
+using NarrativeEchoes.Character;
 
 namespace NarrativeEchoes.Combat
 {
@@ -32,8 +33,9 @@ namespace NarrativeEchoes.Combat
 
         /// <summary>
         /// 执行普通攻击，返回目标实际扣除的 HP。
-        /// 复用 CharacterStats.TakeDamage：下限钳制与 HealthChanged 事件都在那里完成，
-        /// 此处只做差值统计，因此致死溢出时返回值是目标的剩余血量而非伤害值。
+        /// 伤害统一从 <see cref="IDamageable"/> 入口提交，普通攻击固定为 Physical 类型；
+        /// 下限钳制与 HealthChanged 事件仍由 CharacterStats 完成，此处只做差值统计，
+        /// 因此致死溢出时返回值是目标的剩余血量而非伤害值。
         /// </summary>
         public static int ApplyBasicAttack(
             BattleUnit attacker,
@@ -44,7 +46,14 @@ namespace NarrativeEchoes.Combat
                 return 0;
 
             int previousHP = defender.Stats.CurrentHP;
-            defender.Stats.TakeDamage(damage);
+
+            // 用接口类型接收而非直接调具体类：伤害入口只有这一个，
+            // 将来加抗性 / 护盾 / 类型修正时只需改 CharacterStats 的实现，
+            // 不必回头翻每一处调用点。
+            IDamageable target = defender.Stats;
+            target.TakeDamage(
+                new DamageInfo(attacker.UnitId, damage, DamageType.Physical));
+
             return previousHP - defender.Stats.CurrentHP;
         }
     }

@@ -123,14 +123,14 @@ Assets/
 | EventBus / GameEvents | Runtime/Core/ | 静态事件总线 + 全部 `*Event` 定义 | P1 |
 | StateMachine\<T> | Runtime/Core/ | 通用状态机（战斗、任务复用） | P1 |
 | CharacterStats / CharacterStatsData / CharacterStatsController | Runtime/Character/ | 属性核心（属性唯一修改入口）/ SO 配置 / Unity 桥接（惰性创建 Stats） | P2 |
-| DamageInfo / DamageType / IDamageable | Runtime/Character/ | 统一伤害入口：伤害数据 `readonly struct` / 伤害类型 / `TakeDamage(in DamageInfo)`（**待落地 W3D16**） | P3 |
+| DamageInfo / DamageType / IDamageable | Runtime/Character/ | 统一伤害入口：伤害数据 `readonly struct` / 伤害类型 / `TakeDamage(in DamageInfo)`——**已完成 W3D16** | P3 |
 | StatModifier | Runtime/Character/ | 属性修正通道，Buff / 装备 / 叙事共用一套（**待落地 W3D17**） | P3 |
 | PlayerMovement / CameraFollow | Runtime/Character/ | 移动与第三人称相机 | P1 |
 | IInteractable / NPCInteractable / ItemPickup | Runtime/Interaction/ | 交互接口与实现 | P1 |
 | InteractionDetector | Runtime/Interaction/ | 范围检测 + E 键触发 | P1 |
 | InteractionUI / PickupMessageUI / DialogueUI / CharacterStatsUI / InventoryUI / InventorySlotView | Runtime/UI/ | 全部 UI 订阅者（只读数据，不改数据） | P2 |
 | Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
-| BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算 / 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
+| BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算（伤害经 `IDamageable` 提交，固定 Physical）/ 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
 | BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（串起状态机与结算）/ 敌人基础 AI（**待落地 W3D18–20**） | P3 |
 | SkillData | Runtime/Combat/ | **最小技能配置模型**：仅 `SkillId` 与数值字段，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗（**待创建，W3 内**） | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
@@ -155,8 +155,8 @@ Assets/
 ## 9. 当前阶段（开发者每周更新）
 
 - 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 16）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle` / `BeginNextTurn` / `CompleteCurrentTurn` 与只读 `TurnOrder`）——合计 **117 例 EditMode 单测**（P2 62 + 战斗与状态机 55）
-- P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 走 D16、`StatModifier` 走 D17，不提前
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle` / `BeginNextTurn` / `CompleteCurrentTurn` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口）——合计 **130 例 EditMode 单测**（P2 62 + 战斗与状态机 58 + DamageInfo 10）
+- P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 走 D17，不提前
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
   2. 同对象内部状态变化用 C# `event`，跨系统通知才上 `EventBus`
@@ -206,6 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-07 | 1.6 | W3D16 收口：`CombatResolver.ApplyBasicAttack` 改经 `IDamageable` 提交伤害（`new DamageInfo(attacker.UnitId, damage, DamageType.Physical)`），`CharacterStats.TakeDamage(int)` 保持唯一实现；`CombatResolverTests` 补事件总线隔离与 3 例（一次攻击一次通知 + `OwnerId` 归属、三连击三次通知、攻击不成立不发通知）；§7 `DamageInfo` / `DamageType` / `IDamageable` 与 §9 同步标为已完成；单测 117 → 130 例（战斗与状态机 55 → 58，新增 DamageInfo 10） |
 | 2026-12-07 | 1.5 | 阶段切到 **P3 进行中（Day 16）**；§7 类速查拆出「战斗基础 5 类（已完成）」与 `DamageInfo` / `IDamageable` / `StatModifier` / `BattleController` / `EnemyAI`（标注落地周次），新增 `SkillData` 最小配置模型条目并声明不实现战斗效果；§9 补 P3 当周约束与 2 条待办（重复 `UnitId` / 跨阵营重复单位、终态缺 `ExitBattle`）；§11 参考文档表补第二周 docx 与 `docs/Week2/3/4_Retro.md` 三份，并注明第三、四周计划以 xlsx 为准、不另设 docx；单测 62 → 117 例 |
 | 2026-12-06 | 1.4 | 属性事件补 `OwnerId`（`CharacterStatsData.CharacterId` 驱动）；背包面板改格位化网格（`InventorySlotView` + 场景模板，未绑定时降级为文字列表）；单测 59 → 62 例 |
 | 2026-12-06 | 1.3 | 背包改为格子容器（`List<InventorySlot>`：20 格上限 + 单格上限 + 跨格堆叠）；类速查 `InventoryItem` → `InventorySlot`；补「`Add` 返回实际入包数」「容量不足接受部分入包」两条裁定；单测 43 → 59 例 |
