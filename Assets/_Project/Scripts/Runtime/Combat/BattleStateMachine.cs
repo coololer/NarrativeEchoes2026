@@ -65,7 +65,15 @@ namespace NarrativeEchoes.Combat
                 return false;
             }
 
-            // 4. 双方都必须至少有一个存活单位。
+            // 4. 单位身份必须唯一：同一单位不能出现两次，任意两个单位不能共用 UnitId。
+            //    跨阵营重复的同一实例其 UnitId 必然相同，因此也被这一步拦住。
+            //    同样放在写入字段之前，失败路径无需清理。
+            if (HasDuplicateUnit(playerUnits, enemyUnits))
+            {
+                return false;
+            }
+
+            // 5. 双方都必须至少有一个存活单位。
             // 这一步刻意放在写入字段之前：所有拒绝条件先判完，
             // 失败路径就不会碰自身状态，也就不需要任何清理代码。
             if (!HasAliveUnit(playerUnits) || !HasAliveUnit(enemyUnits))
@@ -73,7 +81,7 @@ namespace NarrativeEchoes.Combat
                 return false;
             }
 
-            // 5. 复制参战单位，避免外部之后 Clear 传入列表影响正在进行的战斗
+            // 6. 复制参战单位，避免外部之后 Clear 传入列表影响正在进行的战斗
             List<BattleUnit> newPlayerUnits =
                 new List<BattleUnit>(playerUnits.Count);
             newPlayerUnits.AddRange(playerUnits);
@@ -81,28 +89,28 @@ namespace NarrativeEchoes.Combat
                 new List<BattleUnit>(enemyUnits.Count);
             newEnemyUnits.AddRange(enemyUnits);
 
-            // 6. 合并双方单位
+            // 7. 合并双方单位
             List<BattleUnit> allUnits =
                 new List<BattleUnit>(newPlayerUnits.Count + newEnemyUnits.Count);
             allUnits.AddRange(newPlayerUnits);
             allUnits.AddRange(newEnemyUnits);
 
-            // 7. 生成速度排序。排序规则归 TurnOrderService，此处不重复实现；
+            // 8. 生成速度排序。排序规则归 TurnOrderService，此处不重复实现；
             //    该方法内部已过滤死亡单位，返回值是新列表。
             List<BattleUnit> newTurnOrder = TurnOrderService.BuildOrder(allUnits);
 
-            // 8. 全部校验与计算通过后，才提交到自身字段
+            // 9. 全部校验与计算通过后，才提交到自身字段
             _playerUnits.Clear();
             _playerUnits.AddRange(newPlayerUnits);
             _enemyUnits.Clear();
             _enemyUnits.AddRange(newEnemyUnits);
             _turnOrder = newTurnOrder;
 
-            // 9. 初始化行动索引：-1 表示还没有任何单位行动过，下一步从 -1 推进到 0
+            // 10. 初始化行动索引：-1 表示还没有任何单位行动过，下一步从 -1 推进到 0
             _turnIndex = -1;
             CurrentUnit = null;
 
-            // 10. 推进战斗状态
+            // 11. 推进战斗状态
             _stateMachine.ChangeState(BattleState.Initializing);
             _stateMachine.ChangeState(BattleState.TurnStarting);
             return true;
@@ -202,6 +210,51 @@ namespace NarrativeEchoes.Combat
             for (int i = 0; i < units.Count; i++)
             {
                 if (units[i] == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 参战名单内是否存在重复单位：同一实例被加入两次，或两个单位共用同一个 UnitId。
+        /// 两种情况的后果一样——行动顺序与阵营判定都会失去唯一性
+        /// （同一 UnitId 将无法区分属于玩家还是敌人），因此统一视为非法输入。
+        /// 同一实例的 UnitId 恒定，所以实例重复也必然被 ID 检查捕获；
+        /// 仍单独判实例，是为了将来 UnitId 变成可变字段时这条契约依旧成立。
+        /// 调用方须先排除 null 元素。
+        /// </summary>
+        private static bool HasDuplicateUnit(
+            IReadOnlyList<BattleUnit> playerUnits,
+            IReadOnlyList<BattleUnit> enemyUnits)
+        {
+            HashSet<BattleUnit> seenUnits = new HashSet<BattleUnit>();
+            HashSet<string> seenIds = new HashSet<string>();
+
+            // 两份名单共用同一组集合，跨阵营重复因此能被发现
+            return ContainsDuplicate(playerUnits, seenUnits, seenIds)
+                || ContainsDuplicate(enemyUnits, seenUnits, seenIds);
+        }
+
+        /// <summary>逐个登记单位，任一次登记失败即说明重复。</summary>
+        private static bool ContainsDuplicate(
+            IReadOnlyList<BattleUnit> units,
+            HashSet<BattleUnit> seenUnits,
+            HashSet<string> seenIds)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                BattleUnit unit = units[i];
+
+                // HashSet 对未重写 Equals 的类按引用比较，正好对应「同一实例」
+                if (!seenUnits.Add(unit))
+                {
+                    return true;
+                }
+
+                if (!seenIds.Add(unit.UnitId))
                 {
                     return true;
                 }

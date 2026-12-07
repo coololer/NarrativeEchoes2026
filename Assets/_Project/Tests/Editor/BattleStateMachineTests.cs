@@ -489,5 +489,75 @@ namespace NarrativeEchoes.Combat.Tests
             Assert.AreSame(enemy, _battle.CurrentUnit);
             Assert.AreEqual(BattleState.EnemyTurn, _battle.CurrentState);
         }
+
+        /// <summary>
+        /// 两个不同实例共用同一个 UnitId：行动顺序里会出现两个「Enemy」，
+        /// 阵营判定与日志、UI 都无法区分，必须拒绝。
+        /// </summary>
+        [Test]
+        public void StartBattle_DuplicateUnitIdAcrossTeams_ReturnsFalse()
+        {
+            BattleUnit playerSide = MakeUnit("Shared", 10);
+            BattleUnit enemySide = MakeUnit("Shared", 8);
+
+            bool started = _battle.StartBattle(
+                Team(playerSide),
+                Team(enemySide));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 同一实例同时出现在两个阵营：用引用相等来判断，不能只看 UnitId。
+        /// </summary>
+        [Test]
+        public void StartBattle_SameUnitInBothTeams_ReturnsFalse()
+        {
+            BattleUnit shared = MakeUnit("Enemy", 10);
+
+            bool started = _battle.StartBattle(
+                Team(shared),
+                Team(shared));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>同一阵营内部重复加入同一个单位，同样非法。</summary>
+        [Test]
+        public void StartBattle_DuplicateUnitIdWithinTeam_ReturnsFalse()
+        {
+            BattleUnit first = MakeUnit("Unit", 10);
+            BattleUnit second = MakeUnit("Unit", 8);
+
+            bool started = _battle.StartBattle(
+                Team(first, second),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 被重复校验拒绝后不得留下脏状态：行动顺序为空，
+        /// 且换成合法队伍仍能正常开始。
+        /// </summary>
+        [Test]
+        public void StartBattle_DuplicateUnit_LeavesStateUntouched()
+        {
+            _battle.StartBattle(
+                Team(MakeUnit("Shared", 10)),
+                Team(MakeUnit("Shared", 8)));
+
+            Assert.AreEqual(0, _battle.TurnOrder.Count);
+
+            bool restarted = _battle.StartBattle(
+                Team(MakeUnit("Player", 10)),
+                Team(MakeUnit("Enemy", 8)));
+
+            Assert.IsTrue(restarted);
+            Assert.AreEqual(2, _battle.TurnOrder.Count);
+        }
     }
 }
