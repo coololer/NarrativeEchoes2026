@@ -204,6 +204,27 @@ namespace NarrativeEchoes.Combat
             return true;
         }
 
+        /// <summary>
+        /// 退出战斗，回到不在战斗中的常态。
+        /// 只回收状态：参战名单与行动顺序按约定保留，
+        /// 让结算界面、战报与调试面板在退出后仍能读到这场战斗发生过什么。
+        /// 仅允许从终态退出；中途退出（逃跑）尚无业务定义，因此一律拒绝。
+        /// </summary>
+        /// <returns>成功退出返回 true；当前不处于胜利或失败状态时返回 false，且状态不变。</returns>
+        public bool ExitBattle()
+        {
+            if (CurrentState != BattleState.Victory &&
+                CurrentState != BattleState.Defeat)
+            {
+                return false;
+            }
+
+            // 终态时 CurrentUnit 已在 CompleteCurrentTurn 中置空；
+            // _turnIndex 不必复位，下一次 StartBattle 的第 10 步会重新置为 -1。
+            _stateMachine.ChangeState(BattleState.None);
+            return true;
+        }
+
         /// <summary>队伍中是否存在 null 元素。</summary>
         private static bool ContainsNull(IReadOnlyList<BattleUnit> units)
         {

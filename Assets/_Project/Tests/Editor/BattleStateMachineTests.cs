@@ -68,6 +68,27 @@ namespace NarrativeEchoes.Combat.Tests
             return new List<BattleUnit>(units);
         }
 
+        /// <summary>
+        /// 把一场战斗推进到胜利：玩家先手，并在自己回合内打死敌人。
+        /// 速度差保证玩家在第一位，避免用例依赖队列具体排序细节。
+        /// </summary>
+        private void PlayToVictory(BattleUnit player, BattleUnit enemy)
+        {
+            _battle.StartBattle(Team(player), Team(enemy));
+            _battle.BeginNextTurn();
+            enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
+            _battle.CompleteCurrentTurn();
+        }
+
+        /// <summary>把一场战斗推进到失败：玩家先手，但在自己回合内被打死。</summary>
+        private void PlayToDefeat(BattleUnit player, BattleUnit enemy)
+        {
+            _battle.StartBattle(Team(player), Team(enemy));
+            _battle.BeginNextTurn();
+            player.Stats.TakeDamage(player.Stats.MaxHP);
+            _battle.CompleteCurrentTurn();
+        }
+
         [Test]
         public void StartBattle_ValidTeams_ReturnsTrue()
         {
@@ -557,6 +578,94 @@ namespace NarrativeEchoes.Combat.Tests
                 Team(MakeUnit("Enemy", 8)));
 
             Assert.IsTrue(restarted);
+            Assert.AreEqual(2, _battle.TurnOrder.Count);
+        }
+
+        [Test]
+        public void ExitBattle_FromVictory_ReturnsTrueAndEntersNone()
+        {
+            PlayToVictory(MakeUnit("Player", 20), MakeUnit("Enemy", 8));
+            Assert.AreEqual(BattleState.Victory, _battle.CurrentState);
+
+            Assert.IsTrue(_battle.ExitBattle());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        [Test]
+        public void ExitBattle_FromDefeat_ReturnsTrueAndEntersNone()
+        {
+            PlayToDefeat(MakeUnit("Player", 20), MakeUnit("Enemy", 8));
+            Assert.AreEqual(BattleState.Defeat, _battle.CurrentState);
+
+            Assert.IsTrue(_battle.ExitBattle());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>
+        /// 三个列表是刻意保留的：退出后战报类界面仍要能读到参战单位与行动顺序。
+        /// 这里连顺序一起断言，避免「保留」被实现成「保留但清空」。
+        /// </summary>
+        [Test]
+        public void ExitBattle_KeepsUnitListsAndTurnOrder()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            BattleUnit enemy = MakeUnit("Enemy", 8);
+            PlayToVictory(player, enemy);
+
+            _battle.ExitBattle();
+
+            Assert.AreEqual(2, _battle.TurnOrder.Count);
+            Assert.AreSame(player, _battle.TurnOrder[0]);
+            Assert.AreSame(enemy, _battle.TurnOrder[1]);
+        }
+
+        /// <summary>中途退出（逃跑）尚未定义，不能被当成正常退出而把战斗弄成半死状态。</summary>
+        [Test]
+        public void ExitBattle_DuringPlayerTurn_ReturnsFalseAndKeepsState()
+        {
+            BattleUnit player = MakeUnit("Player", 20);
+            _battle.StartBattle(Team(player), Team(MakeUnit("Enemy", 8)));
+            _battle.BeginNextTurn();
+            Assert.AreEqual(BattleState.PlayerTurn, _battle.CurrentState);
+
+            Assert.IsFalse(_battle.ExitBattle());
+            Assert.AreEqual(BattleState.PlayerTurn, _battle.CurrentState);
+            Assert.AreSame(player, _battle.CurrentUnit);
+        }
+
+        [Test]
+        public void ExitBattle_WithoutBattle_ReturnsFalse()
+        {
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+
+            Assert.IsFalse(_battle.ExitBattle());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>重复退出：第二次已在 None，没有可退出的战斗，必须返回 false。</summary>
+        [Test]
+        public void ExitBattle_Twice_SecondCallReturnsFalse()
+        {
+            PlayToVictory(MakeUnit("Player", 20), MakeUnit("Enemy", 8));
+
+            Assert.IsTrue(_battle.ExitBattle());
+            Assert.IsFalse(_battle.ExitBattle());
+            Assert.AreEqual(BattleState.None, _battle.CurrentState);
+        }
+
+        /// <summary>退出后必须能直接开下一场：这是 Day 18 BattleController 串多场战斗的前提。</summary>
+        [Test]
+        public void ExitBattle_ThenStartBattle_Succeeds()
+        {
+            PlayToVictory(MakeUnit("Player", 20), MakeUnit("Enemy", 8));
+            _battle.ExitBattle();
+
+            bool restarted = _battle.StartBattle(
+                Team(MakeUnit("Player2", 10)),
+                Team(MakeUnit("Enemy2", 8)));
+
+            Assert.IsTrue(restarted);
+            Assert.AreEqual(BattleState.TurnStarting, _battle.CurrentState);
             Assert.AreEqual(2, _battle.TurnOrder.Count);
         }
     }
