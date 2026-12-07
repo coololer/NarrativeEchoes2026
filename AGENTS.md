@@ -132,7 +132,7 @@ Assets/
 | Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算 / 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
 | BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（串起状态机与结算）/ 敌人基础 AI（**待落地 W3D18–20**） | P3 |
-| SkillData | Runtime/Combat/ | **最小技能配置模型**：仅 `SkillId` 与数值字段，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗 | P3 |
+| SkillData | Runtime/Combat/ | **最小技能配置模型**：仅 `SkillId` 与数值字段，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗（**待创建，W3 内**） | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
 | NarrativeGraphWindow / GraphSaveUtility | Editor/NarrativeGraph/ | 叙事编辑器 | P6 |
