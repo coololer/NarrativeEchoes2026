@@ -183,8 +183,12 @@ Assets/
 
 | 文档 | 位置 | 用途 |
 |---|---|---|
-| 开发计划表（6 页 xlsx） | 桌面 `叙事回响_NarrativeEchoes_开发计划.xlsx` | 101 条任务、需求对照、技术架构、工程规范、交付清单 |
+| 开发计划表（6 页 xlsx） | 桌面 `叙事回响_NarrativeEchoes_开发计划.xlsx` | 101 条任务、需求对照、技术架构、工程规范、交付清单；**第三、四周开发计划以本表为准，不另设 docx** |
 | 第一周开发计划 | 桌面 `叙事回响_第一阶段_第一周开发计划.docx` | Day 1–7 的每日知识点 / 操作 / 代码 / 验收 |
+| 第二周开发计划 | 桌面 `叙事回响_第二周开发计划_角色属性与背包V1.docx` | Day 8–14 的每日知识点 / 操作 / 代码 / 验收 |
+| 第二周复盘 | 仓库 `docs/Week2_Retro.md` | Day 8–14 实际结果与 P2 四条裁定理由（计划见上表第二周 docx） |
+| 第三周计划与复盘 | 仓库 `docs/Week3_Retro.md` | P3 回合制战斗 Day 15–21 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
+| 第四周计划与复盘 | 仓库 `docs/Week4_Retro.md` | P4 任务系统 Day 22–28 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
 | 本文件 | Unity 工程根目录 `AGENTS.md` | AI 协作契约，冲突时以此为准 |
 
 **已裁定的差异（不必再问）**：
@@ -202,7 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
-| 2026-12-07 | 1.5 | 阶段切到 **P3 进行中（Day 16）**；§7 类速查拆出「战斗基础 5 类（已完成）」与 `DamageInfo` / `IDamageable` / `StatModifier` / `BattleController` / `EnemyAI`（标注落地周次），新增 `SkillData` 最小配置模型条目并声明不实现战斗效果；§9 补 P3 当周约束与 2 条待办（重复 `UnitId` / 跨阵营重复单位、终态缺 `ExitBattle`）；单测 62 → 117 例 |
+| 2026-12-07 | 1.5 | 阶段切到 **P3 进行中（Day 16）**；§7 类速查拆出「战斗基础 5 类（已完成）」与 `DamageInfo` / `IDamageable` / `StatModifier` / `BattleController` / `EnemyAI`（标注落地周次），新增 `SkillData` 最小配置模型条目并声明不实现战斗效果；§9 补 P3 当周约束与 2 条待办（重复 `UnitId` / 跨阵营重复单位、终态缺 `ExitBattle`）；§11 参考文档表补第二周 docx 与 `docs/Week2/3/4_Retro.md` 三份，并注明第三、四周计划以 xlsx 为准、不另设 docx；单测 62 → 117 例 |
 | 2026-12-06 | 1.4 | 属性事件补 `OwnerId`（`CharacterStatsData.CharacterId` 驱动）；背包面板改格位化网格（`InventorySlotView` + 场景模板，未绑定时降级为文字列表）；单测 59 → 62 例 |
 | 2026-12-06 | 1.3 | 背包改为格子容器（`List<InventorySlot>`：20 格上限 + 单格上限 + 跨格堆叠）；类速查 `InventoryItem` → `InventorySlot`；补「`Add` 返回实际入包数」「容量不足接受部分入包」两条裁定；单测 43 → 59 例 |
 | 2026-12-03 | 1.2 | 阶段切到 P2；类速查补 CharacterStatsData / CharacterStatsController / Inventory / InventoryItem / InventoryManager / ItemData / 三个 UI；补第二周 4 条裁定（EventBus 不重写、类名、UseConsumable、事件归属）；补 §9 三条铁律 |
