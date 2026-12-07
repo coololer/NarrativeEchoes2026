@@ -6,7 +6,7 @@ namespace NarrativeEchoes.Character
     /// 角色运行时属性。纯 C# 对象，不依赖 Unity，
     /// 可以被单独单元测试，也可以被直接序列化进存档。
     /// </summary>
-    public class CharacterStats
+    public class CharacterStats : IDamageable
     {
         /// <summary>参数为「当前值, 上限」。</summary>
         public event Action<int, int> HealthChanged;
@@ -64,6 +64,16 @@ namespace NarrativeEchoes.Character
             HealthChanged?.Invoke(CurrentHP, MaxHP);
             //全局事件
             EventBus.Raise(new HealthChangedEvent(OwnerId, CurrentHP, MaxHP));
+        }
+
+        /// <summary>
+        /// 统一伤害入口：通过 IDamageable 承伤。
+        /// 第一版 DamageType 不参与计算，直接转交给 TakeDamage(int)，
+        /// 使「血量钳制在 0 以上」「非正数忽略」「一次扣血一次通知」只有一份实现。
+        /// </summary>
+        public void TakeDamage(in DamageInfo damageInfo)
+        {
+            TakeDamage(damageInfo.Amount);
         }
 
         /// <summary>
