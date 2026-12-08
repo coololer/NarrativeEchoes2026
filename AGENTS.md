@@ -124,7 +124,7 @@ Assets/
 | StateMachine\<T> | Runtime/Core/ | 通用状态机（战斗、任务复用） | P1 |
 | CharacterStats / CharacterStatsData / CharacterStatsController | Runtime/Character/ | 属性核心（属性唯一修改入口）/ SO 配置 / Unity 桥接（惰性创建 Stats） | P2 |
 | DamageInfo / DamageType / IDamageable | Runtime/Character/ | 统一伤害入口：伤害数据 `readonly struct` / 伤害类型 / `TakeDamage(in DamageInfo)`——**已完成 W3D16** | P3 |
-| StatModifier | Runtime/Character/ | 属性修正通道，Buff / 装备 / 叙事共用一套（**待落地 W3D17**） | P3 |
+| StatModifier / StatType / ModifierType | Runtime/Character/ | 属性修正通道，Buff / 装备 / 叙事共用一套（已完成 W3D17） | P3 |
 | PlayerMovement / CameraFollow | Runtime/Character/ | 移动与第三人称相机 | P1 |
 | IInteractable / NPCInteractable / ItemPickup | Runtime/Interaction/ | 交互接口与实现 | P1 |
 | InteractionDetector | Runtime/Interaction/ | 范围检测 + E 键触发 | P1 |
@@ -155,8 +155,8 @@ Assets/
 ## 9. 当前阶段（开发者每周更新）
 
 - 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 17）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口）——合计 **137 例 EditMode 单测**（P2 62 + 战斗与状态机 65 + DamageInfo 10）
-- P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 走 D17，不提前
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统）——合计 **152 例 EditMode 单测**（P2 62 + 战斗与状态机 65 + DamageInfo 10 + StatModifier 15）
+- P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
   2. 同对象内部状态变化用 C# `event`，跨系统通知才上 `EventBus`
@@ -170,6 +170,7 @@ Assets/
   6. 字体资产 `NotoSansSC SDF.asset` 是 **Dynamic** 模式（`m_AtlasPopulationMode: 1`），Play 时会把烘焙字形写回磁盘，每次约 1840 行；仓库里保留的是字形表为空的 6.4 KB 版本。已在本机对该文件设置 `git update-index --skip-worktree`，本地烘焙不再污染 `git status`。**要修改字体设置（图集尺寸 / 回退列表 / 采样字号）必须先 `git update-index --no-skip-worktree`**，改完提交再重新设置，否则改动不会进入版本库
 - 已关闭待办（W3D17）：`StartBattle` 已校验重复 `UnitId` 与「同一 `BattleUnit` 出现在两阵营」；`ExitBattle()` 已补，仅允许从 `Victory` / `Defeat` 回到 `None`，参战名单与行动顺序**刻意保留**供战报读取
 - 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节；`Add` 返回**实际入包数**（计划 7.4 表格按「剩余未放入数」表述，以本文件为准）；容量不足时**接受能放下的部分**，不整体拒绝
+- 属性修正四条裁定（W3D17）：① 公式 `(基础值 + 加法修正和) × (1 + 乘法百分点和)`，乘法修正的 `Value` 是**百分点**（10 = +10%），多个乘法**先求和再乘一次**；② 取整 `MidpointRounding.AwayFromZero`，27.5 → 28、22.5 → 23；③ 结果**钳到 0**，负属性不进战斗公式；④ `StatType` 只开 Attack / Defense / Speed，HP / MP 上限与 Willpower / Luck 本期不参与修正
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
@@ -205,6 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-08 | 1.8 | W3D17：新增 `StatModifier` / `StatType` / `ModifierType`，`CharacterStats` 改为「基础值 + 修正集合」计算最终属性，提供 `AddModifier` / `RemoveModifier`（同 ID 去重、空 ID 与 null 拒绝、移除不存在返回 false）；明确取整 `AwayFromZero`、结果钳 0、乘法百分点先求和四条裁定；`CharacterStats` 引 `UnityEngine` 仅为 `[SerializeReference]`；单测 137 → 152 例（新增 `StatModifierTests` 15） |
 | 2026-12-08 | 1.7 | W3D17：`StartBattle` 增单位身份唯一性校验（同实例 / 同 `UnitId`，含跨阵营，`HasDuplicateUnit` + 两份名单共用 `HashSet`）；新增 `ExitBattle()`，仅从 `Victory` / `Defeat` 回到 `None`，三个列表保留供战报；§9 阶段标 Day 17、关闭 2 条待办；单测 130 → 137 例（`BattleStateMachineTests` 34 → 41） |
 | 2026-12-07 | 1.6 | W3D16 收口：`CombatResolver.ApplyBasicAttack` 改经 `IDamageable` 提交伤害（`new DamageInfo(attacker.UnitId, damage, DamageType.Physical)`），`CharacterStats.TakeDamage(int)` 保持唯一实现；`CombatResolverTests` 补事件总线隔离与 3 例（一次攻击一次通知 + `OwnerId` 归属、三连击三次通知、攻击不成立不发通知）；§7 `DamageInfo` / `DamageType` / `IDamageable` 与 §9 同步标为已完成；单测 117 → 130 例（战斗与状态机 55 → 58，新增 DamageInfo 10） |
 | 2026-12-07 | 1.5 | 阶段切到 **P3 进行中（Day 16）**；§7 类速查拆出「战斗基础 5 类（已完成）」与 `DamageInfo` / `IDamageable` / `StatModifier` / `BattleController` / `EnemyAI`（标注落地周次），新增 `SkillData` 最小配置模型条目并声明不实现战斗效果；§9 补 P3 当周约束与 2 条待办（重复 `UnitId` / 跨阵营重复单位、终态缺 `ExitBattle`）；§11 参考文档表补第二周 docx 与 `docs/Week2/3/4_Retro.md` 三份，并注明第三、四周计划以 xlsx 为准、不另设 docx；单测 62 → 117 例 |
