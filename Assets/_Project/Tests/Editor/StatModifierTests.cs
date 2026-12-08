@@ -39,12 +39,17 @@ namespace NarrativeEchoes.Character.Tests
             _created.Clear();
         }
 
-        /// <summary>造一份只关心三项可修正属性的配置，其余字段用默认值。</summary>
+        /// <summary>
+        /// 造一份只关心三项可修正属性的配置，其余字段用默认值。
+        /// CharacterId 必须填：留空会触发 CharacterStatsData.OnValidate 的警告，
+        /// 污染测试输出（本类不测事件，但配置仍应是一份合法资产）。
+        /// </summary>
         private CharacterStatsData MakeData(int attack, int defense, int speed)
         {
             CharacterStatsData data =
                 ScriptableObject.CreateInstance<CharacterStatsData>();
             SerializedObject serialized = new SerializedObject(data);
+            serialized.FindProperty("_characterId").stringValue = "TestCharacter";
             serialized.FindProperty("_attack").intValue = attack;
             serialized.FindProperty("_defense").intValue = defense;
             serialized.FindProperty("_speed").intValue = speed;
