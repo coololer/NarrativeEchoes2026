@@ -1,10 +1,14 @@
 using NarrativeEchoes.Core;
 using System;
+using System.Collections.Generic;
+using UnityEngine;
 namespace NarrativeEchoes.Character
 {
     /// <summary>
-    /// 角色运行时属性。纯 C# 对象，不依赖 Unity，
+    /// 角色运行时属性。纯 C# 对象，不继承 MonoBehaviour、不需要挂场景，
     /// 可以被单独单元测试，也可以被直接序列化进存档。
+    /// 引 UnityEngine 只为 [SerializeReference] 标注：修正集合要保留多态能力，
+    /// 将来派生不同修正类型时存档结构不必改。
     /// </summary>
     public class CharacterStats : IDamageable
     {
@@ -16,11 +20,32 @@ namespace NarrativeEchoes.Character
         public int CurrentHP { get; private set; }
         public int MaxMP { get; private set; }
         public int CurrentMP { get; private set; }
-        public int Attack { get; private set; }
-        public int Defense { get; private set; }
-        public int Speed { get; private set; }
+
+        /// <summary>攻击力最终值：（基础值 + 加法修正和）×(1 + 乘法修正百分点和)。</summary>
+        public int Attack => CalculateStat(_baseAttack, StatType.Attack);
+
+        /// <summary>防御力最终值，计算规则同 <see cref="Attack"/>。</summary>
+        public int Defense => CalculateStat(_baseDefense, StatType.Defense);
+
+        /// <summary>速度最终值，计算规则同 <see cref="Attack"/>。</summary>
+        public int Speed => CalculateStat(_baseSpeed, StatType.Speed);
+
+        /// <summary>意志：当前没有修正通道，直接是配置值。</summary>
         public int Willpower { get; private set; }
+
+        /// <summary>幸运：当前没有修正通道，直接是配置值。</summary>
         public int Luck { get; private set; }
+
+        // 基础值只在构造时写入，之后不再变化；
+        // 修正只影响最终值的计算，绝不回写配置资产。
+        private readonly int _baseAttack;
+        private readonly int _baseDefense;
+        private readonly int _baseSpeed;
+
+        // 修正集合。只由 AddModifier / RemoveModifier 维护，
+        // 标 [SerializeReference] 是为派生修正类型与存档预留多态位。
+        [SerializeReference] private List<StatModifier> _modifiers =
+            new List<StatModifier>();
 
         public bool IsDead => CurrentHP <= 0;
 
@@ -45,11 +70,118 @@ namespace NarrativeEchoes.Character
             CurrentHP = MaxHP;
             CurrentMP = MaxMP;
 
-            Attack = Math.Max (0,data.Attack);
-            Defense = Math.Max(0, data.Defense);
-            Speed = Math.Max(0, data.Speed);
+            // 基础值单独留存，最终值由修正实时算出
+            _baseAttack = Math.Max(0, data.Attack);
+            _baseDefense = Math.Max(0, data.Defense);
+            _baseSpeed = Math.Max(0, data.Speed);
+
+            // 意志与幸运暂无修正通道，直接取配置值
             Willpower = Math.Max(0, data.Willpower);
             Luck = Math.Max(0, data.Luck);
+        }
+
+        /// <summary>
+        /// 添加一条属性修正。同一 ID 只允许存在一条：
+        /// 重复添加返回 false 而不是叠加，避免同一个 Buff 被重复挂上时数值翻倍。
+        /// </summary>
+        public bool AddModifier(StatModifier modifier)
+        {
+            if (modifier == null)
+            {
+                return false;
+            }
+
+            // 空 ID 既无法查重也无法精确移除，视为非法输入
+            if (string.IsNullOrEmpty(modifier.ModifierId))
+            {
+                return false;
+            }
+
+            if (ContainsModifier(modifier.ModifierId))
+            {
+                return false;
+            }
+
+            _modifiers.Add(modifier);
+            return true;
+        }
+
+        /// <summary>
+        /// 按 ID 移除一条修正，属性随之回到添加前的值。
+        /// 移除不存在的 ID 返回 false，集合保持不变。
+        /// </summary>
+        public bool RemoveModifier(string modifierId)
+        {
+            if (string.IsNullOrEmpty(modifierId))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _modifiers.Count; i++)
+            {
+                StatModifier modifier = _modifiers[i];
+                if (modifier != null && modifier.ModifierId == modifierId)
+                {
+                    _modifiers.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>指定 ID 的修正是否已经存在。</summary>
+        private bool ContainsModifier(string modifierId)
+        {
+            for (int i = 0; i < _modifiers.Count; i++)
+            {
+                StatModifier modifier = _modifiers[i];
+                if (modifier != null && modifier.ModifierId == modifierId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 计算某项属性的最终值：先累加全部加法修正，再乘「1 + 百分点和」。
+        /// 取整固定在实现里：四舍五入且中点远离零（27.5 → 28）。
+        /// 用整数百分点而不是 1.1 这类小数，避免二进制误差把 27.5 算成 27.4999…。
+        /// 结果为负时钳到 0：负攻击会让伤害公式出现负值，止步在属性层比传给下游更安全。
+        /// </summary>
+        private int CalculateStat(int baseValue, StatType statType)
+        {
+            int additive = 0;
+            int percent = 0;
+
+            for (int i = 0; i < _modifiers.Count; i++)
+            {
+                StatModifier modifier = _modifiers[i];
+                if (modifier == null || modifier.StatType != statType)
+                {
+                    continue;
+                }
+
+                if (modifier.ModifierType == ModifierType.Additive)
+                {
+                    additive += modifier.Value;
+                }
+                else
+                {
+                    percent += modifier.Value;
+                }
+            }
+
+            if (additive == 0 && percent == 0)
+            {
+                return baseValue;
+            }
+
+            double raw = (baseValue + additive) * (100 + percent) / 100.0;
+            int result = (int)Math.Round(raw, MidpointRounding.AwayFromZero);
+            return Math.Max(0, result);
         }
         /// <summary>
         /// 受到伤害
