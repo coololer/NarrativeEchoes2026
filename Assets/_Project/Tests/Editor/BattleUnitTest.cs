@@ -1,5 +1,6 @@
 using NarrativeEchoes.Character;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace NarrativeEchoes.Combat.Tests
@@ -15,8 +16,12 @@ namespace NarrativeEchoes.Combat.Tests
         [SetUp]
         public void SetUp()
         {
-            // 用默认值构造：CharacterStatsData 字段初始化为 HP 100 / MP 50
+            // 用默认值构造：CharacterStatsData 字段初始化为 HP 100 / MP 50。
+            // 只补 CharacterId：留空会触发 OnValidate 警告，污染测试输出。
             _data = ScriptableObject.CreateInstance<CharacterStatsData>();
+            SerializedObject serialized = new SerializedObject(_data);
+            serialized.FindProperty("_characterId").stringValue = "Player";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         [TearDown]

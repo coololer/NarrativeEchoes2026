@@ -47,6 +47,8 @@ namespace NarrativeEchoes.Combat.Tests
             CharacterStatsData data =
                 ScriptableObject.CreateInstance<CharacterStatsData>();
             SerializedObject serialized = new SerializedObject(data);
+            // 填 ID 避免 OnValidate 警告；取 unitId 与真实用法一致
+            serialized.FindProperty("_characterId").stringValue = unitId;
             serialized.FindProperty("_speed").intValue = speed;
             serialized.FindProperty("_maxHP").intValue = maxHP;
             serialized.ApplyModifiedPropertiesWithoutUndo();

@@ -69,6 +69,8 @@ namespace NarrativeEchoes.Inventory.Tests
             CharacterStatsData data =
                 ScriptableObject.CreateInstance<CharacterStatsData>();
             SerializedObject so = new SerializedObject(data);
+            // 填 ID 避免 OnValidate 警告；本文件只涉及单角色
+            so.FindProperty("_characterId").stringValue = "Player";
             so.FindProperty("_maxHP").intValue = maxHP;
             so.FindProperty("_maxMP").intValue = maxMP;
             so.ApplyModifiedPropertiesWithoutUndo();
