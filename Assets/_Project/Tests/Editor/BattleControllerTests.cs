@@ -1,0 +1,297 @@
+using System.Collections.Generic;
+using NarrativeEchoes.Character;
+using NarrativeEchoes.Core;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace NarrativeEchoes.Combat.Tests
+{
+    /// <summary>
+    /// BattleController 的流程测试：起点是合法队伍，终点是战斗结果事件。
+    /// 断言只看结果（HP、状态、事件），不检查它内部怎么调状态机——
+    /// 那些细节已由 BattleStateMachineTests 覆盖，重复断言只会让改实现时更难改。
+    /// </summary>
+    public class BattleControllerTests
+    {
+        private readonly List<CharacterStatsData> _created =
+            new List<CharacterStatsData>();
+
+        private BattleController _controller;
+
+        private int _startedCount;
+        private int _startedPlayers;
+        private int _startedEnemies;
+        private int _endedCount;
+        private bool _lastIsVictory;
+
+        [SetUp]
+        public void SetUp()
+        {
+            EventBus.ClearAll();
+
+            _startedCount = 0;
+            _startedPlayers = 0;
+            _startedEnemies = 0;
+            _endedCount = 0;
+            _lastIsVictory = false;
+
+            // 用方法引用而非 lambda：EventBus 要求可退订
+            EventBus.Subscribe<BattleStartedEvent>(OnBattleStarted);
+            EventBus.Subscribe<BattleEndedEvent>(OnBattleEnded);
+
+            _controller = new BattleController();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            EventBus.Unsubscribe<BattleStartedEvent>(OnBattleStarted);
+            EventBus.Unsubscribe<BattleEndedEvent>(OnBattleEnded);
+            EventBus.ClearAll();
+
+            for (int i = 0; i < _created.Count; i++)
+            {
+                if (_created[i] != null)
+                {
+                    Object.DestroyImmediate(_created[i]);
+                }
+            }
+
+            _created.Clear();
+        }
+
+        private void OnBattleStarted(BattleStartedEvent evt)
+        {
+            _startedCount++;
+            _startedPlayers = evt.PlayerCount;
+            _startedEnemies = evt.EnemyCount;
+        }
+
+        private void OnBattleEnded(BattleEndedEvent evt)
+        {
+            _endedCount++;
+            _lastIsVictory = evt.IsVictory;
+        }
+
+        /// <summary>按指定数值造一个满血单位，CharacterId 取 unitId 与真实用法一致。</summary>
+        private BattleUnit MakeUnit(
+            string unitId, int attack, int defense, int speed, int maxHP = 100)
+        {
+            CharacterStatsData data =
+                ScriptableObject.CreateInstance<CharacterStatsData>();
+            SerializedObject serialized = new SerializedObject(data);
+            serialized.FindProperty("_characterId").stringValue = unitId;
+            serialized.FindProperty("_attack").intValue = attack;
+            serialized.FindProperty("_defense").intValue = defense;
+            serialized.FindProperty("_speed").intValue = speed;
+            serialized.FindProperty("_maxHP").intValue = maxHP;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            _created.Add(data);
+
+            return new BattleUnit(unitId, unitId, new CharacterStats(data));
+        }
+
+        private List<BattleUnit> Team(params BattleUnit[] units)
+        {
+            return new List<BattleUnit>(units);
+        }
+
+        [Test]
+        public void StartBattle_ValidTeams_ReturnsTrueAndEntersPlayerTurn()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+
+            bool started = _controller.StartBattle(
+                Team(player),
+                Team(MakeUnit("Enemy", 10, 10, 8)));
+
+            Assert.IsTrue(started);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.AreSame(player, _controller.CurrentUnit);
+        }
+
+        [Test]
+        public void StartBattle_EmptyTeam_ReturnsFalse()
+        {
+            bool started = _controller.StartBattle(
+                Team(),
+                Team(MakeUnit("Enemy", 10, 10, 8)));
+
+            Assert.IsFalse(started);
+            Assert.AreEqual(BattleState.None, _controller.CurrentState);
+            Assert.AreEqual(0, _startedCount);
+        }
+
+        /// <summary>重复开始既不能重启战斗，也不能再发一次开始事件。</summary>
+        [Test]
+        public void StartBattle_SecondTime_ReturnsFalseAndKeepsRunning()
+        {
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(MakeUnit("Enemy", 10, 10, 8)));
+
+            bool startedAgain = _controller.StartBattle(
+                Team(MakeUnit("Player2", 20, 10, 20)),
+                Team(MakeUnit("Enemy2", 10, 10, 8)));
+
+            Assert.IsFalse(startedAgain);
+            Assert.AreEqual(1, _startedCount);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+        }
+
+        [Test]
+        public void StartBattle_RaisesStartedEventWithTeamCounts()
+        {
+            _controller.StartBattle(
+                Team(MakeUnit("P1", 20, 10, 20), MakeUnit("P2", 18, 10, 12)),
+                Team(MakeUnit("E1", 10, 10, 8)));
+
+            Assert.AreEqual(1, _startedCount);
+            Assert.AreEqual(2, _startedPlayers);
+            Assert.AreEqual(1, _startedEnemies);
+        }
+
+        [Test]
+        public void RequestAttack_OnPlayerTurn_ReducesEnemyHP()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            bool attacked = _controller.RequestAttack(enemy);
+
+            Assert.IsTrue(attacked);
+            // 攻击 20 - 防御 10 = 10
+            Assert.AreEqual(90, enemy.Stats.CurrentHP);
+        }
+
+        /// <summary>一次请求只结算一次伤害：重复结算会让伤害翻倍而不易察觉。</summary>
+        [Test]
+        public void RequestAttack_AppliesDamageExactlyOnce()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            _controller.RequestAttack(enemy);
+
+            Assert.AreEqual(10, enemy.Stats.MaxHP - enemy.Stats.CurrentHP);
+        }
+
+        [Test]
+        public void RequestAttack_AdvancesToNextUnit()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            _controller.RequestAttack(enemy);
+
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            Assert.AreSame(enemy, _controller.CurrentUnit);
+        }
+
+        [Test]
+        public void RequestAttack_AgainstOwnTeam_ReturnsFalseAndKeepsHP()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            _controller.StartBattle(Team(player), Team(enemy));
+
+            bool attacked = _controller.RequestAttack(player);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(100, player.Stats.CurrentHP);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+        }
+
+        [Test]
+        public void RequestAttack_AgainstDeadTarget_ReturnsFalse()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+            enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
+
+            bool attacked = _controller.RequestAttack(enemy);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+        }
+
+        [Test]
+        public void RequestAttack_KillingAllEnemies_RaisesVictoryEvent()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8, maxHP: 1);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            _controller.RequestAttack(enemy);
+
+            Assert.AreEqual(BattleState.Victory, _controller.CurrentState);
+            Assert.IsTrue(_controller.IsBattleOver);
+            Assert.AreEqual(1, _endedCount);
+            Assert.IsTrue(_lastIsVictory);
+        }
+
+        [Test]
+        public void RequestAttack_AfterBattleOver_ReturnsFalseAndDoesNotRaiseAgain()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8, maxHP: 1);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+            _controller.RequestAttack(enemy);
+
+            bool attacked = _controller.RequestAttack(enemy);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(1, _endedCount);
+        }
+
+        /// <summary>
+        /// 失败判定发生在敌人回合结束时：玩家被打死后由 EndCurrentTurn 结算。
+        /// 这条同时验证「事件只在进入终态时发一次」。
+        /// </summary>
+        [Test]
+        public void EndCurrentTurn_AfterPlayerDied_RaisesDefeatEvent()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+            BattleUnit enemy = MakeUnit("Enemy", 5, 0, 8);
+            _controller.StartBattle(Team(player), Team(enemy));
+
+            // 玩家攻击一次，回合推进到敌人
+            _controller.RequestAttack(enemy);
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+
+            player.Stats.TakeDamage(player.Stats.MaxHP);
+            bool ended = _controller.EndCurrentTurn();
+
+            Assert.IsTrue(ended);
+            Assert.AreEqual(BattleState.Defeat, _controller.CurrentState);
+            Assert.AreEqual(1, _endedCount);
+            Assert.IsFalse(_lastIsVictory);
+        }
+
+        [Test]
+        public void RequestAttack_WhenEnemyActsFirst_ReturnsFalse()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 20);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 8)),
+                Team(enemy));
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+
+            bool attacked = _controller.RequestAttack(enemy);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+        }
+    }
+}

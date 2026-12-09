@@ -25,6 +25,15 @@ namespace NarrativeEchoes.Combat
         /// </summary>
         public IReadOnlyList<BattleUnit> TurnOrder => _turnOrder;
 
+        /// <summary>
+        /// 玩家队伍只读视图。供上层的流程协调器判定阵营，
+        /// 不提供增删入口——名单只能由 StartBattle 建立。
+        /// </summary>
+        public IReadOnlyList<BattleUnit> PlayerUnits => _playerUnits;
+
+        /// <summary>敌方队伍只读视图，用途同 <see cref="PlayerUnits"/>。</summary>
+        public IReadOnlyList<BattleUnit> EnemyUnits => _enemyUnits;
+
         public BattleStateMachine()
         {
             _stateMachine = new StateMachine<BattleState>();
