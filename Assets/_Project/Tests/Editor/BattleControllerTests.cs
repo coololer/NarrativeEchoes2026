@@ -1,7 +1,7 @@
-using System.Collections.Generic;
 using NarrativeEchoes.Character;
 using NarrativeEchoes.Core;
 using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -332,6 +332,100 @@ namespace NarrativeEchoes.Combat.Tests
             Assert.AreEqual(100, player.Stats.CurrentHP);
             Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
             Assert.AreSame(enemy, _controller.CurrentUnit);
+        }
+        [Test]
+        public void RequestEnemyAttack_OnEnemyTurn_ReducesPlayerHPAndAdvancesTurn()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+            BattleUnit enemy = MakeUnit("Enemy", 15, 5, 8);
+            _controller.StartBattle(Team(player), Team(enemy));
+            //玩家速度高 开局先行动
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            bool playerAttacked = _controller.RequestAttack(enemy);
+            Assert.IsTrue(playerAttacked);
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            Assert.AreSame(enemy, _controller.CurrentUnit);
+            //现在轮到敌人攻击玩家
+            bool enemyAttacked = _controller.RequestEnemyAttack(player);
+            Assert.IsTrue(enemyAttacked);
+            Assert.AreEqual(95, player.Stats.CurrentHP);
+
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.AreSame(player, _controller.CurrentUnit);
+        }
+        [Test]
+        public void RequestEnemyAttack_AgainstUnrelatedUnit_ReturnsFalseAndKeepsHP()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 8);
+            BattleUnit enemy = MakeUnit("Enemy", 15, 5, 20);
+            BattleUnit outsider = MakeUnit("Outsider", 10, 5, 5);
+            _controller.StartBattle(Team(player), Team(enemy));
+            //速度高 开局先行动
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            bool attacked = _controller.RequestEnemyAttack(outsider);
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(100, outsider.Stats.CurrentHP);
+            Assert.AreEqual(100, player.Stats.CurrentHP);
+
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            Assert.AreSame(enemy, _controller.CurrentUnit);
+        }
+
+        [Test]
+        public void RequestEnemyAttack_KillsPlayer_EntersDefeatAndRaisesBattleEndedEvent()
+        {
+            BattleUnit player = MakeUnit("Player", 
+                attack:20,
+                defense:0,
+                speed:5,
+                maxHP:5);
+            BattleUnit enemy = MakeUnit("Enemy",
+                attack: 10,
+                defense: 0,
+                speed: 20);
+            _controller.StartBattle(Team(player), Team(enemy));
+            //速度高 开局先行动
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            bool attacked = _controller.RequestEnemyAttack(player);
+            Assert.IsTrue(attacked);
+            //玩家HP应归零
+            Assert.AreEqual(0, player.Stats.CurrentHP);
+            Assert.IsFalse(player.IsAlive);
+
+            //战斗进入失败
+            Assert.AreEqual(BattleState.Defeat, _controller.CurrentState);
+            Assert.IsTrue(_controller.IsBattleOver);
+            //发布战斗结束事件 结果为失败
+            Assert.AreEqual(1, _endedCount);
+            Assert.IsFalse(_lastIsVictory);
+        }
+        [Test]
+        public void RequestEnemyAttack_AgainstDeadPlayer_ReturnsFalseAndKeepsTurn()
+        {
+            BattleUnit player = MakeUnit("Player",
+                attack: 20,
+                defense: 0,
+                speed: 5);
+            BattleUnit enemy = MakeUnit("Enemy",
+                attack: 10,
+                defense: 0,
+                speed: 20);
+            _controller.StartBattle(Team(player), Team(enemy));
+            //速度高 开局先行动
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            //模拟玩家在敌人行动前死亡
+            player.Stats.TakeDamage(100);
+            Assert.IsFalse(player.IsAlive);
+
+            bool attacked = _controller.RequestEnemyAttack(player);
+            Assert.IsFalse(attacked);
+            //玩家HP应不变
+            Assert.AreEqual(0, player.Stats.CurrentHP);
+
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            Assert.AreSame(enemy, _controller.CurrentUnit);
+            //非法攻击
+            Assert.AreEqual(0, _endedCount);
         }
     }
 }

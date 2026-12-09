@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7fd2a3ce1b3fd247afd616489f8febe, type: 3}
   m_Name: EnemyStats
   m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsData
-  _characterId: Enemy
-  _maxHP: 80
-  _maxMP: 50
-  _attack: 12
-  _defense: 10
-  _speed: 12
-  _willpower: 10
-  _luck: 5
+  _characterId: ManualEnemy
+  _maxHP: 5
+  _maxMP: 0
+  _attack: 5
+  _defense: 0
+  _speed: 5
+  _willpower: 0
+  _luck: 0

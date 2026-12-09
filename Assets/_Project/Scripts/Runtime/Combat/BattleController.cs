@@ -20,6 +20,8 @@ namespace NarrativeEchoes.Combat
 
         /// <summary>本轮行动顺序的只读视图。</summary>
         public IReadOnlyList<BattleUnit> TurnOrder => _stateMachine.TurnOrder;
+        /// <summary>本场战斗的玩家名单 只读提供敌人目标选择。</summary>
+        public IReadOnlyList<BattleUnit> PlayerUnits => _stateMachine.PlayerUnits;
 
         /// <summary>战斗是否已分出结果。终态下不再接受任何行动请求。</summary>
         public bool IsBattleOver =>
@@ -60,7 +62,31 @@ namespace NarrativeEchoes.Combat
         /// </summary>
         public bool RequestAttack(BattleUnit target)
         {
-            if (CurrentState != BattleState.PlayerTurn)
+            return ExecuteBasicAttack(BattleState.PlayerTurn, target, false);
+        }
+
+        /// <summary>
+        /// 敌人普通攻击请求。只有「敌人回合」、且目标是我方存活单位时才会执行。
+        /// 与玩家攻击共用同一套校验与结算，仅「要求的回合」与「目标阵营」相反。
+        /// </summary>
+        public bool RequestEnemyAttack(BattleUnit target)
+        {
+            return ExecuteBasicAttack(BattleState.EnemyTurn, target, true);
+        }
+
+        /// <summary>
+        /// 普通攻击的统一入口：回合归属、攻击者存活、目标存活、目标阵营依次校验，
+        /// 全部通过才结算。失败路径不写任何字段，因此不需要回滚代码。
+        /// </summary>
+        /// <param name="requiredState">本次行动必须处于的回合状态。</param>
+        /// <param name="target">被攻击的单位。</param>
+        /// <param name="targetMustBePlayer">目标是否必须属于我方名单（否则必须属于敌方名单）。</param>
+        private bool ExecuteBasicAttack(
+            BattleState requiredState,
+            BattleUnit target,
+            bool targetMustBePlayer)
+        {
+            if (CurrentState != requiredState)
             {
                 return false;
             }
@@ -77,8 +103,11 @@ namespace NarrativeEchoes.Combat
             }
 
             // 阵营只认状态机保存的名单：既能排除「不在本场战斗中的单位」，
-            // 也能排除误选友军。目标是否属于本方由名单归属唯一决定。
-            if (!IsEnemyUnit(target))
+            // 也能排除误选本方单位。目标归属由名单唯一决定。
+            IReadOnlyList<BattleUnit> expectedSide = targetMustBePlayer
+                ? _stateMachine.PlayerUnits
+                : _stateMachine.EnemyUnits;
+            if (!ContainsUnit(expectedSide, target))
             {
                 return false;
             }
@@ -90,7 +119,6 @@ namespace NarrativeEchoes.Combat
             EndCurrentTurn();
             return true;
         }
-
         /// <summary>
         /// 结束当前行动者的回合：判胜负，未分胜负则推进到下一个存活单位。
         /// 进入终态时发布 <see cref="BattleEndedEvent"/>；
@@ -114,13 +142,14 @@ namespace NarrativeEchoes.Combat
             return true;
         }
 
-        /// <summary>目标是否在敌方名单中。用循环而非 LINQ：与项目内其他判定保持一致。</summary>
-        private bool IsEnemyUnit(BattleUnit target)
+        /// <summary>目标是否在给定名单中。用循环而非 LINQ：与项目内其他判定保持一致。</summary>
+        private static bool ContainsUnit(
+            IReadOnlyList<BattleUnit> units,
+            BattleUnit target)
         {
-            IReadOnlyList<BattleUnit> enemies = _stateMachine.EnemyUnits;
-            for (int i = 0; i < enemies.Count; i++)
+            for (int i = 0; i < units.Count; i++)
             {
-                if (enemies[i] == target)
+                if (units[i] == target)
                 {
                     return true;
                 }

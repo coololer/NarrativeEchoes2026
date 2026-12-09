@@ -26,6 +26,7 @@ namespace NarrativeEchoes.UI
         [SerializeField]
         private Button _attackButton;
         private BattleController _battlerController;
+        private EnemyAI _enemyAI;
         private BattleUnit _playerUnit;
         private BattleUnit _enemyUnit;
         private BattleUnit _selectedTarget;
@@ -78,6 +79,7 @@ namespace NarrativeEchoes.UI
         public void InitializeBattle()
         {
             _battlerController = new BattleController();
+            _enemyAI = new EnemyAI(_battlerController);
             _playerUnit = new BattleUnit(
                 _playerUnitId,
                 _playerDisplayName,
@@ -97,6 +99,7 @@ namespace NarrativeEchoes.UI
                 return;
             }
             _selectedTarget = _enemyUnit;
+            RunEnemyTurnIfNeeded();
             RefreshBattleStatus();
         }
         private void RefreshBattleStatus()
@@ -151,6 +154,12 @@ namespace NarrativeEchoes.UI
             _selectedTarget = _enemyUnit;
             RefreshBattleStatus();
         }
+        private void RunEnemyTurnIfNeeded()
+        {
+            if (_battlerController == null || _enemyAI == null) return;
+            if (_battlerController.CurrentState != BattleState.EnemyTurn) return;
+            _enemyAI.ExecuteTurn();
+         }
         private void OnAttackButtonClicked()
         {
             if (_battlerController == null || _battlerController.IsBattleOver) return;
@@ -170,6 +179,7 @@ namespace NarrativeEchoes.UI
                 _statusText.text = "攻击请求失败";
                 return;
             }
+            RunEnemyTurnIfNeeded();
             RefreshBattleStatus();
         }
     }
