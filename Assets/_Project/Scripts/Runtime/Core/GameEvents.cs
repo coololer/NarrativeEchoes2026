@@ -156,4 +156,28 @@ namespace NarrativeEchoes.Core
             MaxMP = maxMP;
         }
     }
+    /// <summary>
+    /// 一场战斗成功开始
+    /// </summary>
+    public readonly struct BattleStartedEvent
+    {
+        public readonly int PlayerCount;
+        public readonly int EnemyCount;
+        public BattleStartedEvent(int playerCount, int enemyCount)
+        {
+            PlayerCount = playerCount;
+            EnemyCount = enemyCount;
+        }
+    }
+    /// <summary>
+    ///一次战斗胜利或者失败终态
+    /// </summary>
+    public readonly struct BattleEndedEvent
+    {
+        public readonly bool IsVictory;
+        public BattleEndedEvent(bool isVictory)
+        {
+            IsVictory = isVictory;
+        }
+    }
 }

@@ -23,6 +23,6 @@ namespace NarrativeEchoes.Quest
         public string QuestName => _questName;
         public string Description => _description;
         public string TargetItemId => _targetItemId;
-        public int RequiredAmount => _requiredAmount;
+        public int RequiredAmount =>Mathf.Max (1,_requiredAmount);
     }
 }

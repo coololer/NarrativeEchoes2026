@@ -19,4 +19,5 @@ MonoBehaviour:
   _maxStack: 1
   _healAmount: 0
   _manaAmount: 0
-  _tags: []
+  _tags:
+  - QuestItem
