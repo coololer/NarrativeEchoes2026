@@ -131,7 +131,7 @@ Assets/
 | InteractionUI / PickupMessageUI / DialogueUI / CharacterStatsUI / InventoryUI / InventorySlotView | Runtime/UI/ | 全部 UI 订阅者（只读数据，不改数据） | P2 |
 | Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算（伤害经 `IDamageable` 提交，固定 Physical）/ 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
-| BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（串起状态机与结算）/ 敌人基础 AI（**待落地 W3D18–20**） | P3 |
+| BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（串起状态机与结算，已完成 W3D18）/ 敌人基础 AI（**待落地 W3D20**） | P3 |
 | SkillData | Runtime/Combat/ | **最小技能配置模型**：仅 `SkillId` 与数值字段，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗（**待创建，W3 内**） | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
@@ -155,7 +155,7 @@ Assets/
 ## 9. 当前阶段（开发者每周更新）
 
 - 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 17）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统）——合计 **156 例 EditMode 单测**（P2 62 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15）
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`）——合计 **169 例 EditMode 单测**（P2 62 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 13）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
@@ -206,6 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-09 | 1.9 | W3D18：新增 `BattleController`（`StartBattle` / `RequestAttack` / `EndCurrentTurn` + `IsBattleOver`），只做流程协调，伤害仍走 `CombatResolver`；`BattleStateMachine` 补 `PlayerUnits` / `EnemyUnits` 只读视图供判阵营；`GameEvents` 增 `BattleStartedEvent`（参战人数）与 `BattleEndedEvent`（`IsVictory`）；§7 `BattleController` 标为已完成；单测 156 → 169 例（`BattleControllerTests` 13） |
 | 2026-12-08 | 1.8 | W3D17：新增 `StatModifier` / `StatType` / `ModifierType`，`CharacterStats` 改为「基础值 + 修正集合」计算最终属性，提供 `AddModifier` / `RemoveModifier`（同 ID 去重、空 ID 与 null 拒绝、移除不存在返回 false）；明确取整 `AwayFromZero`、结果钳 0、乘法百分点先求和四条裁定；`CharacterStats` 引 `UnityEngine` 仅为 `[SerializeReference]`；单测 141 → 156 例（新增 `StatModifierTests` 15） |
 | 2026-12-08 | 1.7 | W3D17：`StartBattle` 增单位身份唯一性校验（同实例 / 同 `UnitId`，含跨阵营，`HasDuplicateUnit` + 两份名单共用 `HashSet`）；新增 `ExitBattle()`，仅从 `Victory` / `Defeat` 回到 `None`，三个列表保留供战报；§9 阶段标 Day 17、关闭 2 条待办；单测 130 → 141 例（`BattleStateMachineTests` 30 → 41：+4 唯一性校验、+7 `ExitBattle`） |
 | 2026-12-07 | 1.6 | W3D16 收口：`CombatResolver.ApplyBasicAttack` 改经 `IDamageable` 提交伤害（`new DamageInfo(attacker.UnitId, damage, DamageType.Physical)`），`CharacterStats.TakeDamage(int)` 保持唯一实现；`CombatResolverTests` 补事件总线隔离与 3 例（一次攻击一次通知 + `OwnerId` 归属、三连击三次通知、攻击不成立不发通知）；§7 `DamageInfo` / `DamageType` / `IDamageable` 与 §9 同步标为已完成；单测 117 → 130 例（战斗与状态机 55 → 58，新增 DamageInfo 10） |
