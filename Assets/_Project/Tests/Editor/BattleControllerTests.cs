@@ -209,19 +209,39 @@ namespace NarrativeEchoes.Combat.Tests
             Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
         }
 
+        /// <summary>非参战单位不能当目标：阵营只认名单，不靠「不在我方」反推敌方。</summary>
+        [Test]
+        public void RequestAttack_AgainstUnrelatedUnit_ReturnsFalseAndKeepsHP()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
+            BattleUnit outsider = MakeUnit("Outsider", 10, 10, 8);
+            _controller.StartBattle(Team(player), Team(enemy));
+
+            bool attacked = _controller.RequestAttack(outsider);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(100, outsider.Stats.CurrentHP);
+            Assert.AreEqual(100, enemy.Stats.CurrentHP);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.AreSame(player, _controller.CurrentUnit);
+        }
+
         [Test]
         public void RequestAttack_AgainstDeadTarget_ReturnsFalse()
         {
             BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8);
-            _controller.StartBattle(
-                Team(MakeUnit("Player", 20, 10, 20)),
-                Team(enemy));
+            BattleUnit player = MakeUnit("Player", 20, 10, 20);
+            _controller.StartBattle(Team(player), Team(enemy));
             enemy.Stats.TakeDamage(enemy.Stats.MaxHP);
 
             bool attacked = _controller.RequestAttack(enemy);
 
             Assert.IsFalse(attacked);
+            // 尸体不会被再扣一次，行动权也仍留在玩家身上
+            Assert.AreEqual(0, enemy.Stats.CurrentHP);
             Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.AreSame(player, _controller.CurrentUnit);
         }
 
         [Test]
@@ -292,6 +312,26 @@ namespace NarrativeEchoes.Combat.Tests
 
             Assert.IsFalse(attacked);
             Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+        }
+
+        /// <summary>
+        /// 敌人回合请求「攻击玩家」也被拒：回合归属先于目标合法性。
+        /// 目标换成我方存活单位，排除「因为目标不合法才失败」的解释。
+        /// </summary>
+        [Test]
+        public void RequestAttack_WhenEnemyTurn_AgainstPlayer_ReturnsFalseAndKeepsPlayerHP()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 10, 8);
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 20);
+            _controller.StartBattle(Team(player), Team(enemy));
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+
+            bool attacked = _controller.RequestAttack(player);
+
+            Assert.IsFalse(attacked);
+            Assert.AreEqual(100, player.Stats.CurrentHP);
+            Assert.AreEqual(BattleState.EnemyTurn, _controller.CurrentState);
+            Assert.AreSame(enemy, _controller.CurrentUnit);
         }
     }
 }
