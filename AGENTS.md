@@ -132,7 +132,7 @@ Assets/
 | Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算（伤害经 `IDamageable` 提交，固定 Physical）/ 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
 | BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（串起状态机与结算，已完成 W3D18）/ 敌人基础 AI（决策与执行分离，已完成 W3D20） | P3 |
-| SkillData | Runtime/Combat/ | **最小技能配置模型**：仅 `SkillId` 与数值字段，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗（**待创建，W3 内**） | P3 |
+| SkillData | Runtime/Combat/ | **最小技能配置模型**（已完成 W3D21）：`SkillId` / `DisplayName` / `Power` 三字段，零方法，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗 | P3 |
 | QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
 | NarrativeGraphWindow / GraphSaveUtility | Editor/NarrativeGraph/ | 叙事编辑器 | P6 |
@@ -154,8 +154,8 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 20）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口）——合计 **180 例 EditMode 单测**（P2 62 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 19 + EnemyAI 5）
+- 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 21）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为））——合计 **180 例 EditMode 单测**（P2 62 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 19 + EnemyAI 5；`SkillData` 为纯数据容器，不新增用例）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
@@ -206,6 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-10 | 1.12 | W3D21：新增最小技能配置模型 `SkillData`（`SkillId` / `DisplayName` / `Power` 三字段，无方法、不引用属性与战斗类型，因此不承担任何执行职责；空 ID / 空显示名仅 `OnValidate` 告警，`Power` 用 `[Min(0)]`）；示例资产 `Data/Skills/Skill_BasicSlash`（`skill_basic_slash` / 基础斩击 / 10）；顺带清理 `TestPlayground` 中 Day18 遗留的 `BattleManualTest` 空对象；补完 Day20 遗留的 3 项 `SkillData` 验收；不新增单测（纯数据容器无分支），基线保持 180 例 |
 | 2026-12-09 | 1.11 | W3D20：新增 `EnemyAI`（敌人回合按名单顺序选首个存活玩家，只决策不结算）；`BattleController` 增 `PlayerUnits` 只读视图与 `RequestEnemyAttack`，与 `RequestAttack` 收敛为私有 `ExecuteBasicAttack` 共用四步校验，阵营判定合并为 `ContainsUnit`；`BattleInputPresenter` 在开局与攻击后驱动敌人回合；测试 171 → 180 例（`EnemyAITests` 5 + `BattleControllerTests` 13 → 19）；`SkillData` 仍未创建，Day 21 前补齐 |
 | 2026-12-09 | 1.10 | W3D19：新增 `BattleInputPresenter`（uGUI 按钮选目标并发 `RequestAttack`，非玩家回合 / 战斗结束自动置灰）；`BattleControllerTests` 补 2 例（非参战单位被拒、敌人回合攻玩家被拒）并补强死亡目标用例，13 → 15 例；删除临时验收工具 `BattleManualTestDriver`（已被表现层取代、无任何引用）；单测 169 → 171 例 |
 | 2026-12-09 | 1.9 | W3D18：新增 `BattleController`（`StartBattle` / `RequestAttack` / `EndCurrentTurn` + `IsBattleOver`），只做流程协调，伤害仍走 `CombatResolver`；`BattleStateMachine` 补 `PlayerUnits` / `EnemyUnits` 只读视图供判阵营；`GameEvents` 增 `BattleStartedEvent`（参战人数）与 `BattleEndedEvent`（`IsVictory`）；§7 `BattleController` 标为已完成；单测 156 → 169 例（`BattleControllerTests` 13） |
