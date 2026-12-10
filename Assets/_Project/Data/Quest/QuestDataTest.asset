@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2d3344ea1830b241a7704e10e535a69, type: 3}
+  m_Name: QuestDataTest
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestData
+  _questId: quest_help_village
+  _questTitle: "\u5E2E\u52A9\u6751\u5E84"
+  _description: "\u6751\u5E84\u9644\u4EF6\u51FA\u73B0\u4E86\u5371\u9669\u7684\u9B54\u7269"
+  _allowRepeat: 0
+  _objectives:
+  - ObjectiveId: kill_enemy
+    ObjectiveType: 0
+    TargetId: Enemy
+    RequiredAmount: 3
+    Description: "\u51FB\u8D25\u53F2\u83B1\u59C6"
+  - ObjectiveId: collect_potion
+    ObjectiveType: 1
+    TargetId: HealthPotion
+    RequiredAmount: 2
+    Description: "\u751F\u547D\u836F\u6C34"
+  - ObjectiveId: talk_chief
+    ObjectiveType: 2
+    TargetId: Chief
+    RequiredAmount: 1
+    Description: "\u548C\u6751\u957F\u4EA4\u8C08"
+  _itemRewards: []

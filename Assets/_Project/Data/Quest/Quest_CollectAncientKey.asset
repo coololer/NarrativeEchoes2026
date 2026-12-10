@@ -13,7 +13,13 @@ MonoBehaviour:
   m_Name: Quest_CollectAncientKey
   m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestData
   _questId: CollectAncientKey
-  _questName: "\u9057\u8FF9\u63A2\u7D22"
+  _questTitle: "\u6536\u96C6\u94A5\u5319"
   _description: "\u6536\u96C6\u4E09\u628A\u53E4\u65E7\u94A5\u5319"
-  _targetItemId: AncientKey
-  _requiredAmount: 3
+  _allowRepeat: 0
+  _objectives:
+  - ObjectiveId: collect_ancient_key
+    ObjectiveType: 1
+    TargetId: AncientKey
+    RequiredAmount: 3
+    Description: "\u6536\u96C6\u4E09\u628A\u53E4\u65E7\u94A5\u5319"
+  _itemRewards: []
