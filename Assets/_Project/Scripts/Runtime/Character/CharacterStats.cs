@@ -255,5 +255,32 @@ namespace NarrativeEchoes.Character
             ManaChanged?.Invoke(CurrentMP, MaxMP);
             EventBus.Raise(new ManaChangedEvent(OwnerId, CurrentMP, MaxMP));
         }
+
+        /// <summary>
+        /// 把当前生命与法力恢复到上限。
+        /// 用于重开战斗这类「回到初始状态」的场合：Heal / RestoreMana 对已死亡单位无效，
+        /// 只有这里能把阵亡单位拉回可战斗状态。属性修正集合不受影响，仍需单独清理。
+        /// </summary>
+        public void ResetToFull()
+        {
+            bool healthChanged = CurrentHP != MaxHP;
+            bool manaChanged = CurrentMP != MaxMP;
+
+            CurrentHP = MaxHP;
+            CurrentMP = MaxMP;
+
+            // 已经是满状态时一条通知都不发，避免重开战斗时 UI 收到无意义的刷新
+            if (healthChanged)
+            {
+                HealthChanged?.Invoke(CurrentHP, MaxHP);
+                EventBus.Raise(new HealthChangedEvent(OwnerId, CurrentHP, MaxHP));
+            }
+
+            if (manaChanged)
+            {
+                ManaChanged?.Invoke(CurrentMP, MaxMP);
+                EventBus.Raise(new ManaChangedEvent(OwnerId, CurrentMP, MaxMP));
+            }
+        }
     }
 }

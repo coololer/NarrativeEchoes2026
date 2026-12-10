@@ -142,6 +142,16 @@ namespace NarrativeEchoes.Combat
             return true;
         }
 
+        /// <summary>
+        /// 退出已结束的战斗，把状态推回 None，使同一实例可以再开一场。
+        /// 只能从 Victory / Defeat 退出；参战名单与行动顺序会保留，供结算与战报读取。
+        /// 重开前的状态恢复（满血、清 Buff）不在这里做，那是调用方与属性层的职责。
+        /// </summary>
+        public bool ExitBattle()
+        {
+            return _stateMachine.ExitBattle();
+        }
+
         /// <summary>目标是否在给定名单中。用循环而非 LINQ：与项目内其他判定保持一致。</summary>
         private static bool ContainsUnit(
             IReadOnlyList<BattleUnit> units,

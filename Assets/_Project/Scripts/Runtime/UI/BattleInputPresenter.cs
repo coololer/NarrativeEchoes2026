@@ -25,6 +25,9 @@ namespace NarrativeEchoes.UI
         private Button _targetButton;
         [SerializeField]
         private Button _attackButton;
+        [Tooltip("战斗结束后可用：退出当前战斗并把双方恢复到满状态后重开")]
+        [SerializeField]
+        private Button _restartButton;
         private BattleController _battlerController;
         private EnemyAI _enemyAI;
         private BattleUnit _playerUnit;
@@ -78,8 +81,13 @@ namespace NarrativeEchoes.UI
 
         public void InitializeBattle()
         {
-            _battlerController = new BattleController();
-            _enemyAI = new EnemyAI(_battlerController);
+            // 只在首次创建：重开先走 ExitBattle 回到 None 再复用同一实例，
+            // 这样「退出」在重开路径上真实生效，而不是丢弃旧对象绕过状态。
+            if (_battlerController == null)
+            {
+                _battlerController = new BattleController();
+                _enemyAI = new EnemyAI(_battlerController);
+            }
             _playerUnit = new BattleUnit(
                 _playerUnitId,
                 _playerDisplayName,
@@ -111,15 +119,28 @@ namespace NarrativeEchoes.UI
             string targetName = _selectedTarget != null ?
                 _selectedTarget.DisplayName
                  : "无";
+            // 终态时补一行中文结果：状态枚举名本身不足以让人一眼确认胜负
+            string resultLine = string.Empty;
+            if (_battlerController.IsBattleOver)
+            {
+                resultLine = _battlerController.CurrentState == BattleState.Victory
+                    ? "\n战斗结果：胜利"
+                    : "\n战斗结果：失败";
+            }
             _statusText.text =
                 $"战斗状态：{_battlerController.CurrentState}\n" +
                 $"当前行动者：{currentUnitName}\n" +
-                $"当前目标：{targetName}";
+                $"当前目标：{targetName}" +
+                resultLine;
             _attackButton.interactable =
                 _battlerController.CurrentState == BattleState.PlayerTurn
                 && _selectedTarget != null &&
                 _selectedTarget.IsAlive &&
                 !_battlerController.IsBattleOver;
+            if (_restartButton != null)
+            {
+                _restartButton.interactable = _battlerController.IsBattleOver;
+            }
         }
         private void OnEnable()
         {
@@ -131,6 +152,10 @@ namespace NarrativeEchoes.UI
             {
                 _attackButton.onClick.AddListener(OnAttackButtonClicked);
             }
+            if (_restartButton != null)
+            {
+                _restartButton.onClick.AddListener(OnRestartButtonClicked);
+            }
         }
         private void OnDisable()
         {
@@ -141,6 +166,10 @@ namespace NarrativeEchoes.UI
             if (_attackButton != null)
             {
                 _attackButton.onClick.RemoveListener(OnAttackButtonClicked);
+            }
+            if (_restartButton != null)
+            {
+                _restartButton.onClick.RemoveListener(OnRestartButtonClicked);
             }
         }
         private void OnTargetButtonClicked()
@@ -181,6 +210,29 @@ namespace NarrativeEchoes.UI
             }
             RunEnemyTurnIfNeeded();
             RefreshBattleStatus();
+        }
+        /// <summary>
+        /// 重开战斗：只在终态可用。先经退出协议回到 None，再把双方恢复满状态，
+        /// 否则阵亡方会让 StartBattle 的「双方至少一人存活」校验失败。
+        /// </summary>
+        private void OnRestartButtonClicked()
+        {
+            if (_battlerController == null) return;
+            if (!_battlerController.IsBattleOver) return;
+            if (!_battlerController.ExitBattle())
+            {
+                _statusText.text = "退出战斗失败";
+                return;
+            }
+            if (_playerStatsController != null && _playerStatsController.Stats != null)
+            {
+                _playerStatsController.Stats.ResetToFull();
+            }
+            if (_enemyStatsController != null && _enemyStatsController.Stats != null)
+            {
+                _enemyStatsController.Stats.ResetToFull();
+            }
+            InitializeBattle();
         }
     }
 }

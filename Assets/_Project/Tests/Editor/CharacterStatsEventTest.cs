@@ -96,5 +96,58 @@ namespace NarrativeEchoes.Character.Tests
                 UnityEngine.Object.DestroyImmediate(blank);
             }
         }
+
+        /// <summary>重开战斗依赖它：满血满蓝各发一条通知，让 UI 与新一场战斗对齐。</summary>
+        [Test]
+        public void ResetToFull_FromDamaged_RestoresHPAndRaisesOnce()
+        {
+            CharacterStats stats = new CharacterStats(_data);
+            stats.TakeDamage(40);
+            stats.UseMana(20);
+
+            int receivedCount = 0;
+            Action<HealthChangedEvent> handler = evt => receivedCount++;
+            EventBus.Subscribe(handler);
+
+            stats.ResetToFull();
+
+            EventBus.Unsubscribe(handler);
+            Assert.AreEqual(1, receivedCount);
+            Assert.AreEqual(stats.MaxHP, stats.CurrentHP);
+            Assert.AreEqual(stats.MaxMP, stats.CurrentMP);
+        }
+
+        /// <summary>已经满状态时不应发通知：重开战斗不该触发一轮无意义的 UI 刷新。</summary>
+        [Test]
+        public void ResetToFull_WhenAlreadyFull_RaisesNoEvent()
+        {
+            CharacterStats stats = new CharacterStats(_data);
+
+            int receivedCount = 0;
+            Action<HealthChangedEvent> handler = evt => receivedCount++;
+            EventBus.Subscribe(handler);
+
+            stats.ResetToFull();
+
+            EventBus.Unsubscribe(handler);
+            Assert.AreEqual(0, receivedCount);
+        }
+
+        /// <summary>
+        /// 阵亡复活是 ResetToFull 存在的主要理由：Heal 对 IsDead 的单位直接返回，
+        /// 若这里也用 Heal，重开战斗会在 StartBattle 的存活校验上失败。
+        /// </summary>
+        [Test]
+        public void ResetToFull_FromDead_RevivesAndIsDeadBecomesFalse()
+        {
+            CharacterStats stats = new CharacterStats(_data);
+            stats.TakeDamage(stats.MaxHP);
+            Assert.IsTrue(stats.IsDead);
+
+            stats.ResetToFull();
+
+            Assert.IsFalse(stats.IsDead);
+            Assert.AreEqual(stats.MaxHP, stats.CurrentHP);
+        }
     }
 }

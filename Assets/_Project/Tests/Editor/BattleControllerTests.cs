@@ -427,5 +427,58 @@ namespace NarrativeEchoes.Combat.Tests
             //非法攻击
             Assert.AreEqual(0, _endedCount);
         }
+
+        /// <summary>终态退出把状态推回 None，列表保留供战报读取，但 CurrentUnit 已空。</summary>
+        [Test]
+        public void ExitBattle_AfterVictory_ReturnsTrueAndEntersNone()
+        {
+            BattleUnit player = MakeUnit("Player", 30, 10, 20);
+            BattleUnit enemy = MakeUnit("Enemy", 5, 0, 8, maxHP: 10);
+            _controller.StartBattle(Team(player), Team(enemy));
+            _controller.RequestAttack(enemy);
+            Assert.AreEqual(BattleState.Victory, _controller.CurrentState);
+
+            bool exited = _controller.ExitBattle();
+
+            Assert.IsTrue(exited);
+            Assert.AreEqual(BattleState.None, _controller.CurrentState);
+            Assert.IsNull(_controller.CurrentUnit);
+            Assert.AreEqual(2, _controller.TurnOrder.Count);
+        }
+
+        /// <summary>战斗进行中退出没有业务定义（逃跑未设计），必须拒绝且不动状态。</summary>
+        [Test]
+        public void ExitBattle_DuringBattle_ReturnsFalseAndKeepsState()
+        {
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(MakeUnit("Enemy", 10, 10, 8)));
+
+            bool exited = _controller.ExitBattle();
+
+            Assert.IsFalse(exited);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.IsNotNull(_controller.CurrentUnit);
+        }
+
+        /// <summary>重开按钮的实际路径：退出后同一实例能再开一场，且开始事件会再发一次。</summary>
+        [Test]
+        public void ExitBattle_ThenStartBattle_Succeeds()
+        {
+            BattleUnit firstEnemy = MakeUnit("Enemy", 5, 0, 8, maxHP: 10);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 30, 10, 20)),
+                Team(firstEnemy));
+            _controller.RequestAttack(firstEnemy);
+            _controller.ExitBattle();
+
+            bool restarted = _controller.StartBattle(
+                Team(MakeUnit("Player", 30, 10, 20)),
+                Team(MakeUnit("Enemy", 5, 0, 8, maxHP: 10)));
+
+            Assert.IsTrue(restarted);
+            Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
+            Assert.AreEqual(2, _startedCount);
+        }
     }
 }

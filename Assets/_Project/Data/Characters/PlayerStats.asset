@@ -15,8 +15,8 @@ MonoBehaviour:
   _characterId: Player
   _maxHP: 100
   _maxMP: 50
-  _attack: 15
-  _defense: 10
-  _speed: 12
+  _attack: 30
+  _defense: 0
+  _speed: 20
   _willpower: 10
   _luck: 5
