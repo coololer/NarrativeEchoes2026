@@ -183,12 +183,14 @@ Assets/
 
 | 文档 | 位置 | 用途 |
 |---|---|---|
-| 开发计划表（6 页 xlsx） | 桌面 `叙事回响_NarrativeEchoes_开发计划.xlsx` | 101 条任务、需求对照、技术架构、工程规范、交付清单；**第三、四周开发计划以本表为准，不另设 docx** |
+| 开发计划表（6 页 xlsx） | 桌面 `叙事回响_NarrativeEchoes_开发计划.xlsx` | 101 条任务、需求对照、技术架构、工程规范、交付清单；**只作总纲参考，周计划一律以仓库 `docs/Week*_Retro.md` 为准** |
 | 第一周开发计划 | 桌面 `叙事回响_第一阶段_第一周开发计划.docx` | Day 1–7 的每日知识点 / 操作 / 代码 / 验收 |
 | 第二周开发计划 | 桌面 `叙事回响_第二周开发计划_角色属性与背包V1.docx` | Day 8–14 的每日知识点 / 操作 / 代码 / 验收 |
 | 第二周复盘 | 仓库 `docs/Week2_Retro.md` | Day 8–14 实际结果与 P2 四条裁定理由（计划见上表第二周 docx） |
 | 第三周计划与复盘 | 仓库 `docs/Week3_Retro.md` | P3 回合制战斗 Day 15–21 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
+| 第三周计划（阅读副本） | 桌面 `叙事回响_第三周开发计划_回合制战斗V1.docx` | `docs/Week3_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 第四周计划与复盘 | 仓库 `docs/Week4_Retro.md` | P4 任务系统 Day 22–28 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
+| 第四周计划（阅读副本） | 桌面 `叙事回响_第四周开发计划_任务系统V1.docx` | `docs/Week4_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 本文件 | Unity 工程根目录 `AGENTS.md` | AI 协作契约，冲突时以此为准 |
 
 **已裁定的差异（不必再问）**：
@@ -201,6 +203,7 @@ Assets/
 6. 物品配置类名 `ItemData`（不是 `ItemDataSO`）；拾取用现有 `ItemPickup`（不新建 `WorldItemPickup`）；属性配置类名 `CharacterStatsData`（不是 `CharacterBaseData`）。
 7. 使用消耗品统一为 `InventoryManager.UseConsumable`（不写 `UseHealthPotion`），同时处理回血与回蓝。
 8. 事件定义一律集中在 `Core/GameEvents.cs`，业务模块的命名空间不放事件结构体。
+9. **周计划唯一事实源是仓库 `docs/Week*_Retro.md`**（第三周起）。桌面同名 docx 仅为阅读副本，冲突时以仓库 Markdown 为准；改计划只改仓库文件，桌面副本按需重新导出，AI 不主动导出。
 
 ## 12. 变更记录
 
