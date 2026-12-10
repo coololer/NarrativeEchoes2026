@@ -1038,6 +1038,8 @@ Victory / Defeat
 14. Windows Build 运行正常。
 15. 原有移动、交互、对话、属性和背包功能没有回归。
 
+**验收结论（2026-12-10）：15 条全部达成。** 186 例 EditMode 单测全通过；`TestPlayground` 手动走完探索、交互对话、拾取入包、消耗品使用与战斗全流程（含 Victory / Defeat / 终态禁用 / 重新开始）；`File → Build Profiles → Windows` 构建版实机运行正常，输入、中文显示与战斗均无回归。P3 回合制战斗 V1 收尾。
+
 ## 八、第四周衔接说明
 
 第三周只负责战斗系统。第四周才开始任务系统：
@@ -1081,25 +1083,25 @@ Quest UI
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增运行时代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| 手动整合测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 天（Day 15–21，2026-12-07 ~ 2026-12-10 实际两天跑完） |
+| 新增运行时代码 | `Assets/_Project/Scripts` 42 个文件，+1564 / −9 行，全部落在 `Runtime/`；`Editor/` 本周无改动 |
+| 新增测试数量 | 124 例（62 → 186），`Assets/_Project/Tests/Editor` 增量 +2364 行，现 14 个测试文件 |
+| 测试通过数量 | 186 / 186（EditMode 全量 Run All） |
+| 手动整合测试 | 探索 → 交互对话 → 拾取入包 → 消耗品使用；战斗全流程（胜利、失败、终态禁用按钮、重新开始）；Windows Build 版实机运行 |
+| 发现的主要 Bug | ① `Heal(MaxHP)` 对已阵亡单位直接返回，重开时打不回来；② `RequestAttack` / `RequestEnemyAttack` 各写一份四步校验，重复 35 行；③ `EnemyAITests` 类名与文件名不一致、方法名 `Agains` 拼写错误；④ 9 处测试造数漏填 `CharacterId`，触发 `OnValidate` 警告刷屏；⑤ 属性取整默认走银行家舍入，27.5 得 27；⑥ 用户提交 `d4e3fea` 只含事件与 Quest，`BattleController` 缺失；⑦ 已推送提交被 amend 后分支分叉、信息拼接带字面 `\n`；⑧ `Skill_BasicSlash.asset` 三字段为空 |
+| 解决方式 | ① 新增 `ResetToFull()` 逐字段赋值，`Heal` 保持原语义；② 收敛为私有 `ExecuteBasicAttack(requiredState, target, targetMustBePlayer)`；③ 文件改名并同步 meta、修正方法名；④ 逐文件补 `CharacterId`，全工程 9 处造数点复查；⑤ 指定 `MidpointRounding.AwayFromZero`；⑥ 补写 183 行协调器；⑦ `git reset --mixed` 后拆成 feat + docs 两条重推；⑧ Inspector 补值保存并复查已写盘 |
+| 未完成任务 | 无。§七 的 15 条完成标准全部达成，含第 14 条 Windows Build 验收 |
+| 技术债 | ① `ItemRemovedEvent.RemaingAmount` 字段名拼写错误，改名需同步存档字段与迁移；② `CharacterStats.OwnerId` 取自配置资产，多个敌人复用同一 `CharacterStatsData` 时 ID 重名；③ 序列化字段普遍缺 `[FormerlySerializedAs]`；④ 背包格位无图标，靠底色 + 名称 + 数量表达；⑤ 字体资产走本地 `skip-worktree` 烘焙方案；⑥ `SkillData.Power` 尚未被 `CombatResolver` 消费（技能释放不在本周范围）；⑦ `EnemyAI` 只会普攻，无技能选择与站位概念 |
+| Git 提交记录 | 33 条，区间 `eeae07e..eb3bef1`（feat 17 / test 4 / docs 12），已推送 `origin/main` |
 
 ### 每日记录
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 15（2026-12-07） | 待填写 | 待填写 | 待填写 |
-| Day 16（2026-12-08） | DamageInfo / IDamageable / DamageType 与 10 例单测，已提交 `2e919ee` | 127 例全通过 | 基线 117 → 127 |
-| Day 17 | 待填写 | 待填写 | 待填写 |
-| Day 18 | 待填写 | 待填写 | 待填写 |
-| Day 19 | 待填写 | 待填写 | 待填写 |
-| Day 20 | 待填写 | 待填写 | 待填写 |
-| Day 21 | 待填写 | 待填写 | 待填写 |
+| Day 15（2026-12-07） | `StateMachine<T>`（7 例）、`BattleState` 枚举与 `BattleUnit`、`TurnOrderService` 速度降序同速稳定、`CombatResolver` 普攻结算（8 例）、`BattleStateMachine` 骨架（20 例）、回合结算与胜负判定 | 117 例全通过 | 基线 62 → 117，本周起点 |
+| Day 16（2026-12-08） | `DamageInfo` / `IDamageable` / `DamageType` 与 10 例单测，已提交 `2e919ee`；收口时 `CombatResolver.ApplyBasicAttack` 改经 `IDamageable` 提交伤害并补 3 例 | 127 例全通过，当日收口后 130 例 | 基线 117 → 130，伤害入口收敛为唯一实现 |
+| Day 17（2026-12-08） | `StatModifier` / `StatType` / `ModifierType`（15 例），`CharacterStats` 改为「基础值 + 修正集合」；`StartBattle` 补单位身份唯一性校验（`BattleStateMachineTests` 30 → 41）；新增 `ExitBattle()`；补齐 9 处造数的 `CharacterId` 消除 `OnValidate` 警告 | 156 例全通过 | 基线 130 → 141 → 156；裁定取整 `AwayFromZero`、结果钳 0、乘法百分点先求和 |
+| Day 18（2026-12-09） | 新增 `BattleController` 协调器与 `BattleStartedEvent` / `BattleEndedEvent`；`BattleStateMachine` 补 `PlayerUnits` / `EnemyUnits` 只读视图；临时 `BattleManualTestDriver` 手动验收四条（HP 归零、进 Victory、按钮禁用、终态拒绝攻击） | 169 例全通过 | 基线 156 → 169；驱动工具当日验收后删除 |
+| Day 19（2026-12-09） | 新增 `BattleInputPresenter`（按钮选目标、非玩家回合与战斗结束自动置灰）；补 5 个边界场景（打死亡目标、打非参战单位、敌人回合请求、战斗后请求、一次攻击一次伤害） | 171 例全通过 | 基线 169 → 171；断言对象区分「玩家回合拒绝」与「终态拒绝」 |
+| Day 20（2026-12-09） | 新增 `EnemyAI`（按名单序选首个存活玩家，只决策不结算）与 `BattleController.RequestEnemyAttack`，与 `RequestAttack` 收敛为 `ExecuteBasicAttack`；`EnemyAITests` 5 例（含多玩家择目标、全员阵亡不死循环） | 180 例全通过 | 基线 171 → 180；三处代码瑕疵同批修完 |
+| Day 21（2026-12-10） | 新增 `SkillData` 最小配置模型与示例资产 `Skill_BasicSlash`；补战斗重开链路（`CharacterStats.ResetToFull`、`BattleController.ExitBattle` 透传、`RestartButton` 仅终态可点、终态中文结果提示）；`EnemyStats` 改正式 ID `Enemy`，`PlayerStats` 数值入库 | 186 例全通过；Windows Build 实机验收通过 | 基线 180 → 186；P3 回合制战斗 V1 收官 |

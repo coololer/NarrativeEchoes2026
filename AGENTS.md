@@ -154,7 +154,7 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P3 回合制战斗 V1 —— 进行中（Day 21）**，计划见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
+- 当前阶段：**P3 回合制战斗 V1 —— 已完成并验收（2026-12-10）**，计划与复盘见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；下一阶段为 P4 任务系统（Day 22–28）
 - 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））——合计 **186 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5；`SkillData` 为纯数据容器，不新增用例）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
@@ -206,6 +206,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-10 | 1.14 | **W3D21 收官验收**：§7 完成标准 15 条全部达成；186 例 EditMode 单测全通过；`TestPlayground` 手动走完探索 / 交互对话 / 拾取入包 / 消耗品使用 / 战斗全流程（Victory、Defeat、终态禁用、重新开始）；`File → Build Profiles → Windows` 构建版实机运行正常（输入、中文、战斗均无回归）。`docs/Week3_Retro.md` §七补验收结论、§十补齐周汇总与 Day 15–21 每日记录（本周 33 条提交、脚本 +1564 / −9、测试 62 → 186）；§9 阶段标为 **P3 已完成**，下周进 P4 |
 | 2026-12-10 | 1.13 | W3D21 收尾：补战斗重开链路 —— `CharacterStats.ResetToFull`（逐字段赋值而非 `Heal`，因为 `Heal` 对 `IsDead` 单位直接返回，复活只能绕过它；已满状态不发通知）、`BattleController.ExitBattle` 透传（仅从 Victory / Defeat 回到 None，列表保留供战报）、`BattleInputPresenter` 复用同一 `BattleController` 实例并新增 `RestartButton`（仅终态可点）、终态补「战斗结果：胜利 / 失败」中文提示；`EnemyStats` 的 `CharacterId` 由 `ManualEnemy` 改为 `Enemy`，`PlayerStats` 数值同步入库；测试 180 → 186 例（`CharacterStatsEventTests` 3 → 6、`BattleControllerTests` 19 → 22）；`SkillData` 与 `Quest` 未动 |
 | 2026-12-10 | 1.12 | W3D21：新增最小技能配置模型 `SkillData`（`SkillId` / `DisplayName` / `Power` 三字段，无方法、不引用属性与战斗类型，因此不承担任何执行职责；空 ID / 空显示名仅 `OnValidate` 告警，`Power` 用 `[Min(0)]`）；示例资产 `Data/Skills/Skill_BasicSlash`（`skill_basic_slash` / 基础斩击 / 10）；顺带清理 `TestPlayground` 中 Day18 遗留的 `BattleManualTest` 空对象；补完 Day20 遗留的 3 项 `SkillData` 验收；不新增单测（纯数据容器无分支），基线保持 180 例 |
 | 2026-12-09 | 1.11 | W3D20：新增 `EnemyAI`（敌人回合按名单顺序选首个存活玩家，只决策不结算）；`BattleController` 增 `PlayerUnits` 只读视图与 `RequestEnemyAttack`，与 `RequestAttack` 收敛为私有 `ExecuteBasicAttack` 共用四步校验，阵营判定合并为 `ContainsUnit`；`BattleInputPresenter` 在开局与攻击后驱动敌人回合；测试 171 → 180 例（`EnemyAITests` 5 + `BattleControllerTests` 13 → 19）；`SkillData` 仍未创建，Day 21 前补齐 |
