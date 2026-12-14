@@ -5,8 +5,7 @@ namespace NarrativeEchoes.Quest
 {
     /// <summary>
     /// 一个任务的运行时状态：当前状态 + 各目标进度。组合而非继承——
-    /// 任务只负责把「哪几个目标」组织起来，单个目标的进度规则归 QuestObjectiveRuntime。
-    /// 状态推进只走本类的方法；QuestData 只读，任何路径都不回写。
+    /// 保存玩家当前做到哪一步（运行时）
     /// </summary>
     public class QuestRuntime
     {
@@ -98,6 +97,28 @@ namespace NarrativeEchoes.Quest
                 State = QuestState.ReadyToTurnIn;
             }
             return applied;
+        }
+
+        /// <summary>
+        /// 提交任务：ReadyToTurnIn → Completed。其它状态返回 false，由调用方转成具体的失败原因。
+        /// 奖励发放不在这里，Day 26 由 QuestManager 在转移成功后处理。
+        /// </summary>
+        public bool Complete()
+        {
+            if (State != QuestState.ReadyToTurnIn) return false;
+            State = QuestState.Completed;
+            return true;
+        }
+
+        /// <summary>
+        /// 任务失败：InProgress → Failed。待提交状态不允许判失败——
+        /// 目标都已完成却判失败，会让玩家已付出的进度无声作废。
+        /// </summary>
+        public bool Fail()
+        {
+            if (State != QuestState.InProgress) return false;
+            State = QuestState.Failed;
+            return true;
         }
 
         /// <summary>

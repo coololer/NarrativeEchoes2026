@@ -318,5 +318,50 @@ namespace NarrativeEchoes.Quest.Tests
             Assert.AreEqual(requiredBefore, data.GetObjectiveAt(0).RequiredAmount, "配置要求不得被进度改写");
             Assert.AreEqual(descriptionBefore, data.GetObjectiveAt(0).Description);
         }
+
+        // ---------- 状态转移（W4D24 打开 Completed / Failed） ----------
+
+        [Test]
+        public void Complete_FromReadyToTurnIn_ReturnsTrue()
+        {
+            QuestData data = MakeData(
+                "quest_complete_ok",
+                Objective("collect_potion", QuestObjectiveType.CollectItem, "HealthPotion", 1));
+
+            QuestRuntime runtime = StartedRuntime(data);
+            runtime.AddProgress("collect_potion", 1);
+
+            Assert.AreEqual(QuestState.ReadyToTurnIn, runtime.State);
+            Assert.IsTrue(runtime.Complete());
+            Assert.AreEqual(QuestState.Completed, runtime.State);
+        }
+
+        [Test]
+        public void Complete_FromInProgress_ReturnsFalse()
+        {
+            QuestData data = MakeData(
+                "quest_complete_too_early",
+                Objective("collect_potion", QuestObjectiveType.CollectItem, "HealthPotion", 3));
+
+            QuestRuntime runtime = StartedRuntime(data);
+
+            Assert.IsFalse(runtime.Complete(), "目标未完成时不得提交");
+            Assert.AreEqual(QuestState.InProgress, runtime.State);
+        }
+
+        [Test]
+        public void Fail_FromReadyToTurnIn_ReturnsFalse()
+        {
+            QuestData data = MakeData(
+                "quest_fail_too_late",
+                Objective("collect_potion", QuestObjectiveType.CollectItem, "HealthPotion", 1));
+
+            QuestRuntime runtime = StartedRuntime(data);
+            runtime.AddProgress("collect_potion", 1);
+
+            Assert.AreEqual(QuestState.ReadyToTurnIn, runtime.State);
+            Assert.IsFalse(runtime.Fail(), "目标已完成却判失败会让玩家进度作废");
+            Assert.AreEqual(QuestState.ReadyToTurnIn, runtime.State);
+        }
     }
 }
