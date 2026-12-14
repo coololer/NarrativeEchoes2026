@@ -29,5 +29,12 @@ namespace NarrativeEchoes.Quest
 
         /// <summary>当前状态不允许该操作，例如待提交的任务不能判失败。</summary>
         InvalidTransition,
+
+        /// <summary>
+        /// 奖励未全部到账（背包放不下、未配置背包管理器等），任务停在 ReadyToTurnIn。
+        /// 玩家腾出空间后重新提交即可，已发部分不会重复发放；
+        /// 剩余量查询 QuestRuntime.Rewards 里各条的 RemainingAmount。
+        /// </summary>
+        RewardNotGranted,
     }
 }

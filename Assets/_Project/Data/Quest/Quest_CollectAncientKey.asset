@@ -22,4 +22,6 @@ MonoBehaviour:
     TargetId: AncientKey
     RequiredAmount: 3
     Description: "\u6536\u96C6\u4E09\u628A\u53E4\u65E7\u94A5\u5319"
-  _itemRewards: []
+  _itemRewards:
+  - ItemId: ManaPotion
+    Amount: 1

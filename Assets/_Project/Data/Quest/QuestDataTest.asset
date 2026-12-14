@@ -32,4 +32,6 @@ MonoBehaviour:
     TargetId: Chief
     RequiredAmount: 1
     Description: "\u548C\u6751\u957F\u4EA4\u8C081\u6B21"
-  _itemRewards: []
+  _itemRewards:
+  - ItemId: ManaPotion
+    Amount: 1

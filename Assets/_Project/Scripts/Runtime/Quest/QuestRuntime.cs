@@ -10,6 +10,7 @@ namespace NarrativeEchoes.Quest
     public class QuestRuntime
     {
         private readonly List<QuestObjectiveRuntime> _objectives = new List<QuestObjectiveRuntime>();
+        private readonly List<QuestRewardRuntime> _rewards = new List<QuestRewardRuntime>();
 
         /// <summary>该运行时对应的任务配置，构造后不再替换。</summary>
         public QuestData Data { get; }
@@ -20,6 +21,9 @@ namespace NarrativeEchoes.Quest
         /// <summary>各目标运行时，顺序与 QuestData.Objectives 一致（跳过空条目）。</summary>
         public IReadOnlyList<QuestObjectiveRuntime> Objectives => _objectives;
 
+        /// <summary>各奖励运行时，顺序与 QuestData.ItemRewards 一致（跳过空条目）。</summary>
+        public IReadOnlyList<QuestRewardRuntime> Rewards => _rewards;
+
         /// <param name="data">任务配置。为空说明调用方没有校验，直接失败而非容忍。</param>
         public QuestRuntime(QuestData data)
         {
@@ -27,6 +31,7 @@ namespace NarrativeEchoes.Quest
             Data = data;
             State = QuestState.Available;
             BuildObjectives(data);
+            BuildRewards(data);
         }
 
         /// <summary>
@@ -53,6 +58,33 @@ namespace NarrativeEchoes.Quest
             for (int i = 0; i < _objectives.Count; i++)
             {
                 if (_objectives[i].Data.ObjectiveId == objectiveId) return _objectives[i];
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 奖励是否已全部到账。没有奖励的任务返回 true——与「没有目标返回 false」刻意相反：
+        /// 空目标属配置错误（永远做不完），空奖励只是「不需要给东西」。
+        /// </summary>
+        public bool AreAllRewardsGranted
+        {
+            get
+            {
+                for (int i = 0; i < _rewards.Count; i++)
+                {
+                    if (!_rewards[i].IsGranted) return false;
+                }
+                return true;
+            }
+        }
+
+        /// <summary>按物品 ID 取奖励运行时，找不到返回 null。</summary>
+        public QuestRewardRuntime FindReward(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return null;
+            for (int i = 0; i < _rewards.Count; i++)
+            {
+                if (_rewards[i].Data.ItemId == itemId) return _rewards[i];
             }
             return null;
         }
@@ -100,12 +132,16 @@ namespace NarrativeEchoes.Quest
         }
 
         /// <summary>
-        /// 提交任务：ReadyToTurnIn → Completed。其它状态返回 false，由调用方转成具体的失败原因。
-        /// 奖励发放不在这里，Day 26 由 QuestManager 在转移成功后处理。
+        /// 提交任务：ReadyToTurnIn → Completed。其它状态、或奖励尚未全部到账时返回 false。
+        /// 奖励前置条件放在这里而不是调用方，是为了让「完成」只有一处定义——
+        /// 否则绕过 QuestManager 直接调用就能造出「已完成但奖励没发」的任务。
+        /// 发放本身在 QuestManager，这里只读发放结果。
         /// </summary>
         public bool Complete()
         {
             if (State != QuestState.ReadyToTurnIn) return false;
+            if (!AreAllRewardsGranted) return false;
+
             State = QuestState.Completed;
             return true;
         }
@@ -135,6 +171,25 @@ namespace NarrativeEchoes.Quest
                 QuestObjectiveData objective = configs[i];
                 if (objective == null) continue;
                 _objectives.Add(new QuestObjectiveRuntime(objective));
+            }
+        }
+
+        /// <summary>
+        /// 由配置生成奖励运行时。ItemId 为空的条目直接跳过：
+        /// 背包不认空 ID，留着它会让任务永远凑不齐奖励、卡在待提交。
+        /// 这类错误已由 QuestData.OnValidate 在编辑期提示。
+        /// </summary>
+        private void BuildRewards(QuestData data)
+        {
+            IReadOnlyList<QuestItemRewardData> configs = data.ItemRewards;
+            if (configs == null) return;
+
+            for (int i = 0; i < configs.Count; i++)
+            {
+                QuestItemRewardData reward = configs[i];
+                if (reward == null) continue;
+                if (string.IsNullOrWhiteSpace(reward.ItemId)) continue;
+                _rewards.Add(new QuestRewardRuntime(reward));
             }
         }
     }

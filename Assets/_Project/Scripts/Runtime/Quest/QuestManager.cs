@@ -1,4 +1,5 @@
 using NarrativeEchoes.Core;
+using NarrativeEchoes.Inventory;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace NarrativeEchoes.Quest
 {
     /// <summary>
     /// 任务系统的 Unity 入口：持有配置表与运行时表，负责任务的生命周期与状态校验。
-    /// 只处理任务规则，不碰背包 / 战斗 / 对话的内部实现；奖励发放留到 Day 26。
+    /// 只处理任务规则，不碰背包 / 战斗 / 对话的内部实现；奖励发放通过 InventoryManager 的公开接口完成。
     /// </summary>
     public class QuestManager : MonoBehaviour
     {
@@ -16,6 +17,10 @@ namespace NarrativeEchoes.Quest
         [SerializeField]
         [Tooltip("参与运行的任务配置清单。Awake 时逐个注册，重复或无效项会被跳过并告警。")]
         private List<QuestData> _questDatabase = new List<QuestData>();
+
+        [SerializeField]
+        [Tooltip("任务奖励的发放通道。留空时有奖励的任务无法提交，会返回 RewardNotGranted 而不是静默丢奖。")]
+        private InventoryManager _inventoryManager;
 
         /// <summary>全部运行时任务（含已完成 / 已失败），供 UI 遍历；外部只读。</summary>
         public IReadOnlyCollection<QuestRuntime> Quests => _quests.Values;
@@ -136,8 +141,10 @@ namespace NarrativeEchoes.Quest
         }
 
         /// <summary>
-        /// 提交任务：仅 ReadyToTurnIn 可提交，转入 Completed。
-        /// 奖励发放留到 Day 26，这里只做状态转移，避免两处各写一份。
+        /// 提交任务：仅 ReadyToTurnIn 可提交，先发放奖励，全部到账后转入 Completed。
+        /// 背包放不下时任务留在 ReadyToTurnIn 并返回 RewardNotGranted——
+        /// 「已完成」与「奖励到账」必须同时成立，不允许出现完成后奖励静默丢失。
+        /// 重复提交走状态校验，已 Completed 会返回 AlreadyCompleted，因此不会重复发奖。
         /// </summary>
         public QuestOperationResult TurnInQuest(string questId)
         {
@@ -162,6 +169,17 @@ namespace NarrativeEchoes.Quest
                 default:
                     // InProgress / Available / Locked：目标没做完，不能提交
                     return QuestOperationResult.NotCompleted;
+            }
+
+            // 发放与状态转移的顺序：先发后完成。状态已在上面锁定为 ReadyToTurnIn，
+            // 因此下面的 Complete 不会因状态变化失败，奖励不会出现「发了但没完成」。
+            GrantRewards(runtime);
+
+            if (!runtime.AreAllRewardsGranted)
+            {
+                Debug.LogWarning(
+                    $"[quest]奖励未发完，任务仍待提交：{runtime.Data.Title}（{DescribePending(runtime)}）");
+                return QuestOperationResult.RewardNotGranted;
             }
 
             if (!runtime.Complete()) return QuestOperationResult.NotCompleted;
@@ -199,6 +217,56 @@ namespace NarrativeEchoes.Quest
 
             Debug.Log($"[quest]任务失败：{runtime.Data.Title}");
             return QuestOperationResult.Success;
+        }
+
+        /// <summary>
+        /// 发放奖励：逐条调用背包的公开接口，按实际入包数量记账，未发完的留到下次提交。
+        /// 不复制背包的容量与堆叠规则——AddItem 的返回值就是唯一事实，
+        /// 它返回实际入包数而不是剩余数，若把返回值当剩余量会算反。
+        /// </summary>
+        private void GrantRewards(QuestRuntime runtime)
+        {
+            IReadOnlyList<QuestRewardRuntime> rewards = runtime.Rewards;
+            if (rewards.Count == 0) return;
+
+            if (_inventoryManager == null)
+            {
+                // 用 Warning 而非 Error：这是场景漏配，不是代码异常，且已通过返回值
+                // RewardNotGranted 明确告知调用方；Error 还会让覆盖该路径的 EditMode 测试整条判红
+                Debug.LogWarning(
+                    $"[quest]未配置 InventoryManager，奖励无法发放：{runtime.Data.Title}");
+                return;
+            }
+
+            for (int i = 0; i < rewards.Count; i++)
+            {
+                QuestRewardRuntime reward = rewards[i];
+                int remaining = reward.RemainingAmount;
+                if (remaining <= 0) continue;
+
+                int granted = _inventoryManager.AddItem(reward.Data.ItemId, remaining);
+                if (granted <= 0) continue;
+
+                reward.AddGranted(granted);
+                Debug.Log($"[quest]奖励 {reward.Data.ItemId} ×{granted}，" +
+                    $"还差 {reward.RemainingAmount}");
+            }
+        }
+
+        /// <summary>把未发放的条目拼成一句日志，只在提交失败路径调用。</summary>
+        private static string DescribePending(QuestRuntime runtime)
+        {
+            string pending = string.Empty;
+            IReadOnlyList<QuestRewardRuntime> rewards = runtime.Rewards;
+
+            for (int i = 0; i < rewards.Count; i++)
+            {
+                if (rewards[i].IsGranted) continue;
+                if (pending.Length > 0) pending += "，";
+                pending += rewards[i].Data.ItemId + " 还差 " + rewards[i].RemainingAmount;
+            }
+
+            return pending;
         }
 
         /// <summary>敌人被击败：推进 KillEnemy 目标。一次事件只算一次击杀。</summary>
