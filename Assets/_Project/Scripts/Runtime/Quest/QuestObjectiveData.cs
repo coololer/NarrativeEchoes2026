@@ -4,9 +4,7 @@ using UnityEngine;
 namespace NarrativeEchoes.Quest
 {
     /// <summary>
-    /// 单个任务目标的静态配置，只描述「要做什么」。玩家做到哪一步由运行时对象另存，
-    /// 运行期绝不写回这里——写回等于把「要求收集 3 个」改成「要求收集 2 个」。
-    /// 字段公开且用 PascalCase，是为了让 Unity 序列化与将来的存档共用同一份定义。
+    /// 描述单个任务目标的静态配置，类型 目标ID 要求数量 显示描述
     /// 纯 C# 对象，不是 MonoBehaviour：目标配置只是数据，不需要挂在场景里。
     /// </summary>
     [Serializable]

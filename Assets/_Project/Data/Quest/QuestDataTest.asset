@@ -21,15 +21,15 @@ MonoBehaviour:
     ObjectiveType: 0
     TargetId: Enemy
     RequiredAmount: 3
-    Description: "\u51FB\u8D25\u53F2\u83B1\u59C6"
+    Description: "\u51FB\u8D253\u53EA\u53F2\u83B1\u59C6"
   - ObjectiveId: collect_potion
     ObjectiveType: 1
     TargetId: HealthPotion
     RequiredAmount: 2
-    Description: "\u751F\u547D\u836F\u6C34"
+    Description: "\u6536\u96C62\u74F6\u751F\u547D\u836F\u6C34"
   - ObjectiveId: talk_chief
     ObjectiveType: 2
     TargetId: Chief
     RequiredAmount: 1
-    Description: "\u548C\u6751\u957F\u4EA4\u8C08"
+    Description: "\u548C\u6751\u957F\u4EA4\u8C081\u6B21"
   _itemRewards: []
