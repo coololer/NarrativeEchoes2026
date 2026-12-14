@@ -95,12 +95,19 @@ namespace NarrativeEchoes.Core
         /// <summary>说话人显示名。</summary>
         public readonly string Speaker;
 
+        /// <summary>
+        /// 这次对话所属 NPC 的稳定 ID。UI 自己不认识 NPC，
+        /// 只能靠它把身份带到结束事件，任务系统据此匹配 TalkToNPC 目标。
+        /// </summary>
+        public readonly string NpcId;
+
         /// <summary>对话内容，按行存放，UI 逐行推进。</summary>
         public readonly string[] Lines;
 
-        public DialogueRequestedEvent(string speaker, string[] lines)
+        public DialogueRequestedEvent(string speaker, string npcId, string[] lines)
         {
             Speaker = speaker;
+            NpcId = npcId;
             Lines = lines;
         }
     }
@@ -114,9 +121,18 @@ namespace NarrativeEchoes.Core
 
     /// <summary>
     /// 对话结束。订阅方恢复输入。
+    /// 只在玩家真正读完一段对话时发布，因此 NpcId 可作为「这段对话完成了」的依据；
+    /// 不带 NPC 身份的对话（将来的旁白等）其 NpcId 为空串，不代表任何 NPC。
     /// </summary>
     public readonly struct DialogueClosedEvent
     {
+        /// <summary>刚结束的这段对话所属 NPC 的稳定 ID，无身份时为空串。</summary>
+        public readonly string NpcId;
+
+        public DialogueClosedEvent(string npcId)
+        {
+            NpcId = npcId ?? string.Empty;
+        }
     }
 
     /// <summary>
@@ -178,6 +194,29 @@ namespace NarrativeEchoes.Core
         public BattleEndedEvent(bool isVictory)
         {
             IsVictory = isVictory;
+        }
+    }
+
+    /// <summary>
+    /// 一名敌方单位被击败。由 BattleController 在伤害结算后判定并发布，
+    /// 一次攻击造成的「存活 → 死亡」转移只对应一次事件；玩家阵亡不发布此事件，
+    /// 整场失败由 <see cref="BattleEndedEvent"/> 表达。
+    /// </summary>
+    public readonly struct EnemyKilledEvent
+    {
+        /// <summary>
+        /// 被击败敌人的稳定 ID，取自 BattleUnit.UnitId（战斗域身份，源自 BattleInputPresenter 配置），
+        /// 任务目标的 TargetId 按它匹配。注意不是 CharacterStats.OwnerId——两者可能不同。
+        /// </summary>
+        public readonly string EnemyId;
+
+        /// <summary>显示名，供日志与 UI 直接使用，避免反查配置。</summary>
+        public readonly string DisplayName;
+
+        public EnemyKilledEvent(string enemyId, string displayName)
+        {
+            EnemyId = enemyId ?? string.Empty;
+            DisplayName = displayName ?? string.Empty;
         }
     }
 }

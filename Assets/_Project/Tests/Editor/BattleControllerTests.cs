@@ -24,6 +24,8 @@ namespace NarrativeEchoes.Combat.Tests
         private int _startedEnemies;
         private int _endedCount;
         private bool _lastIsVictory;
+        private int _killedCount;
+        private string _lastKilledId;
 
         [SetUp]
         public void SetUp()
@@ -35,10 +37,13 @@ namespace NarrativeEchoes.Combat.Tests
             _startedEnemies = 0;
             _endedCount = 0;
             _lastIsVictory = false;
+            _killedCount = 0;
+            _lastKilledId = null;
 
             // 用方法引用而非 lambda：EventBus 要求可退订
             EventBus.Subscribe<BattleStartedEvent>(OnBattleStarted);
             EventBus.Subscribe<BattleEndedEvent>(OnBattleEnded);
+            EventBus.Subscribe<EnemyKilledEvent>(OnEnemyKilled);
 
             _controller = new BattleController();
         }
@@ -48,6 +53,7 @@ namespace NarrativeEchoes.Combat.Tests
         {
             EventBus.Unsubscribe<BattleStartedEvent>(OnBattleStarted);
             EventBus.Unsubscribe<BattleEndedEvent>(OnBattleEnded);
+            EventBus.Unsubscribe<EnemyKilledEvent>(OnEnemyKilled);
             EventBus.ClearAll();
 
             for (int i = 0; i < _created.Count; i++)
@@ -72,6 +78,12 @@ namespace NarrativeEchoes.Combat.Tests
         {
             _endedCount++;
             _lastIsVictory = evt.IsVictory;
+        }
+
+        private void OnEnemyKilled(EnemyKilledEvent evt)
+        {
+            _killedCount++;
+            _lastKilledId = evt.EnemyId;
         }
 
         /// <summary>按指定数值造一个满血单位，CharacterId 取 unitId 与真实用法一致。</summary>
@@ -479,6 +491,53 @@ namespace NarrativeEchoes.Combat.Tests
             Assert.IsTrue(restarted);
             Assert.AreEqual(BattleState.PlayerTurn, _controller.CurrentState);
             Assert.AreEqual(2, _startedCount);
+        }
+
+        // ---------- 击杀事件：任务系统推进 KillEnemy 目标的唯一发布源 ----------
+
+        /// <summary>敌人被一击打死：只发一次击杀事件，并带上稳定 ID 供任务匹配。</summary>
+        [Test]
+        public void RequestAttack_KillsEnemy_RaisesEnemyKilledEventOnce()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8, maxHP: 10);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            _controller.RequestAttack(enemy);
+
+            Assert.IsFalse(enemy.IsAlive);
+            Assert.AreEqual(1, _killedCount, "一次击杀只能发一次事件");
+            Assert.AreEqual("Enemy", _lastKilledId, "必须携带稳定 ID，任务按它匹配");
+        }
+
+        /// <summary>未致死伤害不能发击杀事件，否则「击败 3 只」打三下就完成了。</summary>
+        [Test]
+        public void RequestAttack_NonLethalDamage_DoesNotRaiseEnemyKilledEvent()
+        {
+            BattleUnit enemy = MakeUnit("Enemy", 10, 10, 8, maxHP: 100);
+            _controller.StartBattle(
+                Team(MakeUnit("Player", 20, 10, 20)),
+                Team(enemy));
+
+            _controller.RequestAttack(enemy);
+
+            Assert.IsTrue(enemy.IsAlive);
+            Assert.AreEqual(0, _killedCount);
+        }
+
+        /// <summary>玩家被打死不发布击杀事件：那是失败，由 BattleEndedEvent 表达。</summary>
+        [Test]
+        public void RequestEnemyAttack_KillsPlayer_DoesNotRaiseEnemyKilledEvent()
+        {
+            BattleUnit player = MakeUnit("Player", 20, 0, 5, maxHP: 5);
+            BattleUnit enemy = MakeUnit("Enemy", 10, 0, 20);
+            _controller.StartBattle(Team(player), Team(enemy));
+
+            _controller.RequestEnemyAttack(player);
+
+            Assert.IsFalse(player.IsAlive);
+            Assert.AreEqual(0, _killedCount, "玩家阵亡不是击杀敌人");
         }
     }
 }

@@ -21,6 +21,7 @@ namespace NarrativeEchoes.UI
         private TMP_Text _contentText;
 
         private string[] _lines;
+        private string _npcId;
         private int _lineIndex;
         private bool _isOpen;
 
@@ -65,6 +66,9 @@ namespace NarrativeEchoes.UI
             }
 
             _lines = evt.Lines;
+            // NPC 身份只在 UI 里过一手：结束事件要用它回报「谁谈完了」，
+            // UI 自己不解释这个 ID 的含义
+            _npcId = evt.NpcId;
             _lineIndex = 0;
             _isOpen = true;
 
@@ -115,7 +119,9 @@ namespace NarrativeEchoes.UI
                 _dialoguePanel.SetActive(false);
             }
 
-            EventBus.Raise(new DialogueClosedEvent());
+            // 带上刚结束的 NPC 身份：任务系统的 TalkToNPC 目标靠它匹配
+            EventBus.Raise(new DialogueClosedEvent(_npcId));
+            _npcId = null;
         }
     }
 }

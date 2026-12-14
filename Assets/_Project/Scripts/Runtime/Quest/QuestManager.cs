@@ -35,13 +35,18 @@ namespace NarrativeEchoes.Quest
 
         private void OnEnable()
         {
-            EventBus.Subscribe<ItemAddedEvent>(OnItemAdded);
+            // 任务进度只由这三类已发生的游戏行为驱动，不轮询背包 / 战斗 / 对话
+            EventBus.Subscribe<EnemyKilledEvent>(OnEnemyKilled);
+            EventBus.Subscribe<ItemPickedUpEvent>(OnItemPickedUp);
+            EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
         }
 
         private void OnDisable()
         {
             // 与 OnEnable 成对：EditMode 测试与场景切换都会走到这里，漏退订会让已销毁对象继续收事件
-            EventBus.Unsubscribe<ItemAddedEvent>(OnItemAdded);
+            EventBus.Unsubscribe<EnemyKilledEvent>(OnEnemyKilled);
+            EventBus.Unsubscribe<ItemPickedUpEvent>(OnItemPickedUp);
+            EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
         }
 
         /// <summary>
@@ -196,13 +201,41 @@ namespace NarrativeEchoes.Quest
             return QuestOperationResult.Success;
         }
 
-        /// <summary>
-        /// 过渡实现：只处理物品增加事件与 CollectItem 目标，Day 25 补齐击杀 / 对话，
-        /// 并把「遍历全部目标 + 事件源过滤」收敛成统一入口。
-        /// </summary>
-        public void OnItemAdded(ItemAddedEvent evt)
+        /// <summary>敌人被击败：推进 KillEnemy 目标。一次事件只算一次击杀。</summary>
+        private void OnEnemyKilled(EnemyKilledEvent evt)
         {
-            if (evt.AddedAmount <= 0) return;
+            AdvanceObjectives(QuestObjectiveType.KillEnemy, evt.EnemyId, 1);
+        }
+
+        /// <summary>
+        /// 玩家拾取物品：推进 CollectItem 目标。刻意不用 ItemAddedEvent ——
+        /// 奖励发放同样会让背包增物，用它会让 A 任务的奖励推进 B 任务的收集目标。
+        /// </summary>
+        private void OnItemPickedUp(ItemPickedUpEvent evt)
+        {
+            AdvanceObjectives(QuestObjectiveType.CollectItem, evt.ItemId, evt.Amount);
+        }
+
+        /// <summary>
+        /// 对话结束：推进 TalkToNPC 目标。只在玩家真正读完一段对话时收到，
+        /// 打开对话或请求对话都不会推进。
+        /// </summary>
+        private void OnDialogueClosed(DialogueClosedEvent evt)
+        {
+            AdvanceObjectives(QuestObjectiveType.TalkToNPC, evt.NpcId, 1);
+        }
+
+        /// <summary>
+        /// 三类事件共用的推进入口：遍历进行中的任务，只对「目标类型 + TargetId」同时匹配的目标累加。
+        /// 只认 InProgress —— 已进入待提交 / 终态的任务不再接受进度，
+        /// 避免完成瞬间被后到的事件改写，也避免已完成目标重复累加。
+        /// </summary>
+        private void AdvanceObjectives(
+            QuestObjectiveType type,
+            string targetId,
+            int amount)
+        {
+            if (amount <= 0 || string.IsNullOrEmpty(targetId)) return;
 
             foreach (KeyValuePair<string, QuestRuntime> pair in _quests)
             {
@@ -212,10 +245,10 @@ namespace NarrativeEchoes.Quest
                 for (int i = 0; i < runtime.Objectives.Count; i++)
                 {
                     QuestObjectiveRuntime objective = runtime.Objectives[i];
-                    if (objective.Data.ObjectiveType != QuestObjectiveType.CollectItem) continue;
-                    if (objective.Data.TargetId != evt.ItemId) continue;
+                    if (objective.Data.ObjectiveType != type) continue;
+                    if (objective.Data.TargetId != targetId) continue;
 
-                    int applied = runtime.AddProgress(objective.Data.ObjectiveId, evt.AddedAmount);
+                    int applied = runtime.AddProgress(objective.Data.ObjectiveId, amount);
                     if (applied <= 0) continue;
 
                     Debug.Log($"[quest]{runtime.Data.Title} {objective.Data.ObjectiveId}:" +

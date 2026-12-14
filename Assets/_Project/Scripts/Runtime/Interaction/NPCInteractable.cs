@@ -9,6 +9,10 @@ namespace NarrativeEchoes.Interaction
     public class NPCInteractable : MonoBehaviour, IInteractable
     {
         [SerializeField]
+        [Tooltip("稳定 ID，任务等系统按它匹配，改名不影响。与 QuestObjectiveData.TargetId 保持一致。")]
+        private string _npcId = string.Empty;
+
+        [SerializeField]
         private string _npcName = "宝箱卫士";
 
         [SerializeField]
@@ -23,11 +27,20 @@ namespace NarrativeEchoes.Interaction
             _prompt = "与" + _npcName + "交谈";
         }
 
+        private void OnValidate()
+        {
+            if (string.IsNullOrWhiteSpace(_npcId))
+            {
+                Debug.LogWarning(
+                    $"[NPC 配置] {_npcName} 未填写 NpcId，TalkToNPC 目标无法匹配到它", this);
+            }
+        }
+
         public string InteractionPrompt => _prompt;
 
         public void Interact()
         {
-            EventBus.Raise(new DialogueRequestedEvent(_npcName, _dialogueLines));
+            EventBus.Raise(new DialogueRequestedEvent(_npcName, _npcId, _dialogueLines));
         }
     }
 }

@@ -115,6 +115,14 @@ namespace NarrativeEchoes.Combat
             // 伤害公式、扣血下限、事件通知都在既有模块里，此处不重复实现
             CombatResolver.ApplyBasicAttack(attacker, target);
 
+            // 击杀只在这里判一次：进入本方法时目标必然存活（上方已校验），
+            // 因此「结算后已成死亡」等价于本次攻击造成的存活 → 死亡转移，
+            // 一次击杀只发一次事件。玩家阵亡不发此事件，整场失败由 BattleEndedEvent 表达。
+            if (!targetMustBePlayer && !target.IsAlive)
+            {
+                EventBus.Raise(new EnemyKilledEvent(target.UnitId, target.DisplayName));
+            }
+
             // 一次攻击即一次行动：结算后立即推进
             EndCurrentTurn();
             return true;
