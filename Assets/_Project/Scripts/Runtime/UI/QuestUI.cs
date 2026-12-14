@@ -4,17 +4,18 @@ using NarrativeEchoes.Core;
 using NarrativeEchoes.Quest;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace NarrativeEchoes.UI
 {
     /// <summary>
-    /// 任务面板：列出已接取的任务与状态，显示当前任务的详情，并提供提交按钮。
+    /// 任务面板：列表默认只显示「名称 + 状态」，点选某一行之后才在下方展开详情。
     /// 只读数据、只转发命令——能否提交读 QuestRuntime.State，改状态一律调用 QuestManager，
     /// 本类不持有任何进度副本，刷新时整体重读。
     /// 刷新由 QuestChangedEvent 驱动，不在 Update 里轮询。
     /// </summary>
-    public class QuestUI : MonoBehaviour
+    public class QuestUI : MonoBehaviour, IPointerClickHandler
     {
         [Header("数据")]
         [SerializeField]
@@ -23,7 +24,7 @@ namespace NarrativeEchoes.UI
 
         [Header("视图")]
         [SerializeField]
-        [Tooltip("任务列表：一行一个任务，格式为「名称  状态」，行首 > 标记当前选中")]
+        [Tooltip("任务列表：一行一个任务，格式为「名称  状态」，行首 > 标记当前选中；点行选中")]
         private TMP_Text _listText;
 
         [SerializeField]
@@ -92,49 +93,22 @@ namespace NarrativeEchoes.UI
         }
 
         /// <summary>
-        /// 决定详情区显示哪个任务。优先保留玩家正在看的任务；它不存在了
-        /// 就按「待提交 → 进行中 → 任意」挑一个——待提交的才是此刻该操作的任务。
+        /// 决定详情区显示哪个任务。默认折叠：没有任何任务被点选时返回 null。
+        /// 选中项在多次刷新之间保持，任务进度变化不会把玩家正在看的任务换掉。
         /// </summary>
         private QuestRuntime ResolveSelection()
         {
-            IReadOnlyCollection<QuestRuntime> quests = _questManager.Quests;
-            if (quests == null || quests.Count == 0)
-            {
-                _selectedQuestId = string.Empty;
-                _lastMessage = string.Empty;
-                return null;
-            }
+            if (_questManager == null || string.IsNullOrEmpty(_selectedQuestId)) return null;
 
             QuestRuntime kept = _questManager.GetQuestRuntime(_selectedQuestId);
-            if (kept != null) return kept;
-
-            QuestRuntime ready = null;
-            QuestRuntime inProgress = null;
-            QuestRuntime any = null;
-
-            foreach (QuestRuntime runtime in quests)
+            if (kept == null)
             {
-                if (any == null) any = runtime;
-                if (inProgress == null && runtime.State == QuestState.InProgress)
-                    inProgress = runtime;
-
-                if (runtime.State == QuestState.ReadyToTurnIn)
-                {
-                    ready = runtime;
-                    break;
-                }
-            }
-
-            QuestRuntime fallback = ready != null ? ready : (inProgress != null ? inProgress : any);
-            string picked = fallback != null ? fallback.Data.QuestId : string.Empty;
-
-            if (picked != _selectedQuestId)
-            {
-                _selectedQuestId = picked;
+                // 选中的任务已不在表里（被移除或 ID 变更），退回折叠态而不是继续显示旧内容
+                _selectedQuestId = string.Empty;
                 _lastMessage = string.Empty;
             }
 
-            return fallback;
+            return kept;
         }
 
         private void RefreshList(QuestRuntime selected)
@@ -142,22 +116,70 @@ namespace NarrativeEchoes.UI
             if (_listText == null) return;
 
             _builder.Clear();
-            int lineCount = 0;
+            bool wroteAny = false;
 
             foreach (QuestRuntime runtime in _questManager.Quests)
             {
-                if (lineCount > 0) _builder.Append('\n');
+                if (wroteAny) _builder.Append('\n');
+                wroteAny = true;
+
+                // 整行包成 link：点击时用 TMP 的链接几何定位命中的行，直接拿到 questId。
+                // 列表是一个 TMP_Text 而不是逐行按钮，按行号反推会把换行与字体度量绑进代码。
+                _builder.Append("<link=\"").Append(runtime.Data.QuestId).Append("\">");
+
+                // "> " 是唯一的选中线索：详情区只显示一个任务，不给标记就分不清是哪一个
                 if (ReferenceEquals(runtime, selected)) _builder.Append("> ");
 
                 _builder.Append(runtime.Data.Title).Append("  ");
                 _builder.Append(DescribeState(runtime.State));
-                lineCount++;
+                _builder.Append("</link>");
             }
 
-            if (lineCount == 0)
+            if (!wroteAny)
                 _builder.Append("（暂无已接取的任务）");
 
             _listText.text = _builder.ToString();
+        }
+
+        /// <summary>
+        /// 点选列表中的任务行。命中哪一行的 link 就切换哪个任务：
+        /// 未展开的展开，已展开的收起。点空白处不改变当前状态。
+        /// </summary>
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            string questId = ResolveLinkAt(eventData.position, eventData.pressEventCamera);
+            SelectQuest(questId);
+        }
+
+        /// <summary>
+        /// 屏幕坐标处命中的任务 ID。Overlay 画布下 camera 为 null，
+        /// Screen Space - Camera 时由 PointerEventData 带上，两者都直接透传。
+        /// </summary>
+        private string ResolveLinkAt(Vector2 screenPosition, Camera camera)
+        {
+            if (_listText == null) return null;
+
+            int linkIndex = TMP_TextUtilities.FindIntersectingLink(_listText, screenPosition, camera);
+            if (linkIndex < 0) return null;
+
+            TMP_LinkInfo linkInfo = _listText.textInfo.linkInfo[linkIndex];
+            return linkInfo.GetLinkID();
+        }
+
+        /// <summary>
+        /// 点选任务：未展开则展开，已展开则收起。再点一次同一行等于折叠，
+        /// 否则面板只能被撑开、收不回去。供点击与测试调用。
+        /// </summary>
+        public void SelectQuest(string questId)
+        {
+            if (string.IsNullOrEmpty(questId)) return;
+
+            // 先确认任务真的存在，避免点了残留 link（列表与点击之间刚被刷新）时详情空转
+            if (_questManager == null || _questManager.GetQuestRuntime(questId) == null) return;
+
+            _selectedQuestId = questId == _selectedQuestId ? string.Empty : questId;
+            _lastMessage = string.Empty;
+            Refresh();
         }
 
         private void RefreshDetail(QuestRuntime selected)
@@ -166,7 +188,10 @@ namespace NarrativeEchoes.UI
 
             if (selected == null)
             {
-                _detailText.text = "（没有可显示的任务）";
+                // 折叠态要区分「还没接任务」和「接了但没点选」，否则玩家会以为界面坏了
+                _detailText.text = _questManager.Quests.Count == 0
+                    ? "（暂无已接取的任务）"
+                    : "点击上方任务名称查看详情";
                 return;
             }
 
@@ -188,7 +213,7 @@ namespace NarrativeEchoes.UI
                 for (int i = 0; i < objectives.Count; i++)
                 {
                     QuestObjectiveRuntime objective = objectives[i];
-                    _builder.Append(objective.IsCompleted ? "[已完成] " : "[进行中] ");
+                    _builder.Append(DescribeObjectiveState(objective)).Append(' ');
                     _builder.Append(objective.Data.Description).Append(' ');
                     _builder.Append(objective.CurrentAmount).Append(" / ");
                     _builder.Append(objective.RequiredAmount).Append('\n');
@@ -250,6 +275,18 @@ namespace NarrativeEchoes.UI
 
             Debug.Log($"[任务UI] 提交 {_selectedQuestId}：{result}");
             Refresh();
+        }
+
+        /// <summary>
+        /// 单个目标的进度标签。三态而不是「完成 / 未完成」两态：
+        /// 0/3 与 2/3 都算未完成，但前者还没动、后者已经在推进，
+        /// 合并成一种标签玩家就看不出哪个目标需要先去处理。
+        /// </summary>
+        private static string DescribeObjectiveState(QuestObjectiveRuntime objective)
+        {
+            if (objective == null) return "[未完成]";
+            if (objective.IsCompleted) return "[已完成]";
+            return objective.CurrentAmount > 0 ? "[进行中]" : "[未完成]";
         }
 
         /// <summary>任务状态的中文名。枚举名直接上屏对玩家没有意义，映射是表现层的职责。</summary>

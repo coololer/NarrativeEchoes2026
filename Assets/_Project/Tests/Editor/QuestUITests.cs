@@ -114,8 +114,71 @@ namespace NarrativeEchoes.Quest.Tests
         public void NoQuests_ShowsPlaceholderAndDisablesButton()
         {
             StringAssert.Contains("暂无已接取的任务", _listText.text);
-            StringAssert.Contains("没有可显示的任务", _detailText.text);
+            StringAssert.Contains("暂无已接取的任务", _detailText.text);
             Assert.IsFalse(_turnInButton.interactable, "没有任务时提交按钮不应可点");
+        }
+
+        /// <summary>
+        /// 接取本身不该展开详情：面板默认折叠，详情只在玩家点选任务后出现，
+        /// 否则一次接取就把面板撑满，列表反而看不清。
+        /// </summary>
+        [Test]
+        public void AcceptQuest_KeepsPanelCollapsed()
+        {
+            QuestData data = MakeQuest("quest_ui_collapsed", 1);
+            Assert.IsTrue(_questManager.RegisterQuest(data), "注册应成功");
+            Assert.AreEqual(
+                QuestOperationResult.Success,
+                _questManager.AcceptQuest(data.QuestId),
+                "接取应成功");
+
+            StringAssert.Contains("quest_ui_collapsed", _listText.text);
+            StringAssert.Contains("点击上方任务名称查看详情", _detailText.text);
+            Assert.IsFalse(_turnInButton.interactable, "未选中任务时按钮不应可点");
+        }
+
+        /// <summary>
+        /// 列表行必须带 link：列表是一个 TMP_Text 而不是逐行按钮，
+        /// 没有 link 就无从知道点的是哪个任务。
+        /// </summary>
+        [Test]
+        public void List_RowsCarryQuestIdLink()
+        {
+            AcceptQuest(MakeQuest("quest_ui_link", 1));
+
+            StringAssert.Contains("<link=\"quest_ui_link\">", _listText.text);
+        }
+
+        /// <summary>
+        /// 选中的任务不存在时不能悄悄换一个：详情要么保持原样，要么退回折叠，
+        /// 自动跳到别的任务会让玩家以为自己点错了。
+        /// </summary>
+        [Test]
+        public void SelectQuest_UnknownId_KeepsCurrentSelection()
+        {
+            AcceptQuest(MakeQuest("quest_ui_keep", 1));
+
+            _questUI.SelectQuest("quest_not_exists");
+
+            StringAssert.Contains("任务名称：quest_ui_keep", _detailText.text);
+        }
+
+        /// <summary>
+        /// 再点一次同一行应当收起详情，回到简约版；否则面板只能撑开、收不回去。
+        /// 收起后按钮也要跟着失效——此时没有任务被选中，提交无从谈起。
+        /// </summary>
+        [Test]
+        public void SelectQuest_SameQuestTogglesCollapsed()
+        {
+            AcceptQuest(MakeQuest("quest_ui_toggle", 1));
+            StringAssert.Contains("任务名称：quest_ui_toggle", _detailText.text);
+
+            _questUI.SelectQuest("quest_ui_toggle");
+
+            StringAssert.Contains("点击上方任务名称查看详情", _detailText.text);
+            StringAssert.Contains("quest_ui_toggle  进行中", _listText.text);
+            StringAssert.DoesNotContain("> quest_ui_toggle", _listText.text);
+            Assert.IsFalse(_turnInButton.interactable, "收起后按钮不应可点");
         }
 
         [Test]
@@ -154,6 +217,22 @@ namespace NarrativeEchoes.Quest.Tests
             StringAssert.Contains("待提交", _listText.text);
             StringAssert.Contains("任务状态：待提交", _detailText.text);
             StringAssert.Contains("[已完成]", _detailText.text);
+        }
+
+        /// <summary>
+        /// 详情区目标标签是三态而非两态：0/2 与 1/2 都未完成，
+        /// 但前者还没动、后者在推进，合并成一种标签就看不出该先去做哪个。
+        /// </summary>
+        [Test]
+        public void Detail_LabelsObjectiveByProgress()
+        {
+            AcceptQuest(MakeQuest("quest_ui_labels", 2));
+
+            StringAssert.Contains("[未完成] 击败敌人 0 / 2", _detailText.text);
+
+            EventBus.Raise(new EnemyKilledEvent("Enemy", "史莱姆"));
+
+            StringAssert.Contains("[进行中] 击败敌人 1 / 2", _detailText.text);
         }
 
         [Test]
@@ -312,6 +391,10 @@ namespace NarrativeEchoes.Quest.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>
+        /// 接取并选中，让详情展开。多数用例关心的都是展开后的内容，
+        /// 「接取后保持折叠」由 AcceptQuest_KeepsPanelCollapsed 单独锁定。
+        /// </summary>
         private void AcceptQuest(QuestData data)
         {
             Assert.IsTrue(_questManager.RegisterQuest(data), "注册应成功");
@@ -319,6 +402,8 @@ namespace NarrativeEchoes.Quest.Tests
                 QuestOperationResult.Success,
                 _questManager.AcceptQuest(data.QuestId),
                 "接取应成功");
+
+            _questUI.SelectQuest(data.QuestId);
         }
 
         /// <summary>通过真实事件把目标推满，避免绕过 QuestManager 直接改运行时。</summary>
