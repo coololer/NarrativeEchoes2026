@@ -219,4 +219,20 @@ namespace NarrativeEchoes.Core
             DisplayName = displayName ?? string.Empty;
         }
     }
+
+    /// <summary>
+    /// 任务数据发生变化，UI 收到后重新读取 QuestManager 并刷新。
+    /// 只带 QuestId、不带状态与进度：进度推进时状态可能不变（InProgress → InProgress），
+    /// 若只在状态变化时发布，UI 就看不到 2/3 → 3/3 这一步。订阅方一律重读，不缓存事件里的数据。
+    /// </summary>
+    public readonly struct QuestChangedEvent
+    {
+        /// <summary>发生变化的任务稳定 ID。</summary>
+        public readonly string QuestId;
+
+        public QuestChangedEvent(string questId)
+        {
+            QuestId = questId ?? string.Empty;
+        }
+    }
 }

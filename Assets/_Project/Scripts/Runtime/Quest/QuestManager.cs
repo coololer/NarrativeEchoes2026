@@ -8,11 +8,15 @@ namespace NarrativeEchoes.Quest
     /// <summary>
     /// 任务系统的 Unity 入口：持有配置表与运行时表，负责任务的生命周期与状态校验。
     /// 只处理任务规则，不碰背包 / 战斗 / 对话的内部实现；奖励发放通过 InventoryManager 的公开接口完成。
+    /// 每次任务数据变化都发布 QuestChangedEvent，UI 据此重读，不轮询。
     /// </summary>
     public class QuestManager : MonoBehaviour
     {
         private readonly Dictionary<string, QuestData> _configs = new Dictionary<string, QuestData>();
         private readonly Dictionary<string, QuestRuntime> _quests = new Dictionary<string, QuestRuntime>();
+
+        // 推进时收集被改动的任务 ID，用于遍历结束后统一发布，避免在 foreach 中改动 _quests
+        private readonly List<string> _changedQuests = new List<string>();
 
         [SerializeField]
         [Tooltip("参与运行的任务配置清单。Awake 时逐个注册，重复或无效项会被跳过并告警。")]
@@ -137,6 +141,7 @@ namespace NarrativeEchoes.Quest
 
             _quests[questId] = runtime;
             Debug.Log($"[quest]接取任务：{data.Title}");
+            EventBus.Raise(new QuestChangedEvent(questId));
             return QuestOperationResult.Success;
         }
 
@@ -179,12 +184,17 @@ namespace NarrativeEchoes.Quest
             {
                 Debug.LogWarning(
                     $"[quest]奖励未发完，任务仍待提交：{runtime.Data.Title}（{DescribePending(runtime)}）");
+
+                // 状态没变，但奖励账目变了（部分已发）：不通知的话 UI 仍显示「未发放」，
+                // 玩家腾出空间后再提交一次，界面上的已发数量就对不上了
+                EventBus.Raise(new QuestChangedEvent(questId));
                 return QuestOperationResult.RewardNotGranted;
             }
 
             if (!runtime.Complete()) return QuestOperationResult.NotCompleted;
 
             Debug.Log($"[quest]提交任务：{runtime.Data.Title}");
+            EventBus.Raise(new QuestChangedEvent(questId));
             return QuestOperationResult.Success;
         }
 
@@ -216,6 +226,7 @@ namespace NarrativeEchoes.Quest
             if (!runtime.Fail()) return QuestOperationResult.InvalidTransition;
 
             Debug.Log($"[quest]任务失败：{runtime.Data.Title}");
+            EventBus.Raise(new QuestChangedEvent(questId));
             return QuestOperationResult.Success;
         }
 
@@ -305,11 +316,16 @@ namespace NarrativeEchoes.Quest
         {
             if (amount <= 0 || string.IsNullOrEmpty(targetId)) return;
 
+            // 先把所有变化算完、再统一发通知：订阅方收到事件时读到的是完整状态，
+            // 也不会因为回调里接取任务而改动正在遍历的 _quests
+            _changedQuests.Clear();
+
             foreach (KeyValuePair<string, QuestRuntime> pair in _quests)
             {
                 QuestRuntime runtime = pair.Value;
                 if (runtime.State != QuestState.InProgress) continue;
 
+                bool changed = false;
                 for (int i = 0; i < runtime.Objectives.Count; i++)
                 {
                     QuestObjectiveRuntime objective = runtime.Objectives[i];
@@ -319,14 +335,25 @@ namespace NarrativeEchoes.Quest
                     int applied = runtime.AddProgress(objective.Data.ObjectiveId, amount);
                     if (applied <= 0) continue;
 
+                    changed = true;
                     Debug.Log($"[quest]{runtime.Data.Title} {objective.Data.ObjectiveId}:" +
                         $"{objective.CurrentAmount}/{objective.RequiredAmount}");
                 }
+
+                if (!changed) continue;
 
                 if (runtime.State == QuestState.ReadyToTurnIn)
                 {
                     Debug.Log($"[quest] 目标已全部完成，待提交 : {runtime.Data.Title}");
                 }
+
+                // 一次事件可能同时推进同一任务的多个目标，按任务粒度只记一次
+                _changedQuests.Add(runtime.Data.QuestId);
+            }
+
+            for (int i = 0; i < _changedQuests.Count; i++)
+            {
+                EventBus.Raise(new QuestChangedEvent(_changedQuests[i]));
             }
         }
     }
