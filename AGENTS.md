@@ -129,11 +129,13 @@ Assets/
 | IInteractable / NPCInteractable / ItemPickup | Runtime/Interaction/ | 交互接口与实现 | P1 |
 | InteractionDetector | Runtime/Interaction/ | 范围检测 + E 键触发 | P1 |
 | InteractionUI / PickupMessageUI / DialogueUI / CharacterStatsUI / InventoryUI / InventorySlotView | Runtime/UI/ | 全部 UI 订阅者（只读数据，不改数据） | P2 |
+| QuestUI | Runtime/UI/ | 任务列表与详情 + 提交按钮，收到 `QuestChangedEvent` 后整体重读，不缓存进度 | P4 |
 | Inventory / InventorySlot / InventoryManager / ItemData / ItemType | Runtime/Inventory/ | 背包：格子容器（容量 + 跨格堆叠）+ Unity 桥接 + 物品 SO 配置 | P2 |
 | BattleState / BattleUnit / TurnOrderService / CombatResolver / BattleStateMachine | Runtime/Combat/ | 战斗基础：状态枚举 / 战斗单位 / SPD 稳定排序 / 普攻结算（伤害经 `IDamageable` 提交，固定 Physical）/ 流程状态机（含 `StartBattle`、`BeginNextTurn`、`CompleteCurrentTurn`）——**已完成** | P3 |
 | BattleController / EnemyAI | Runtime/Combat/ | 战斗协调器（起战斗 / 攻击请求 / 推进回合 / 判胜负 / `ExitBattle` 终态退出，已完成 W3D18–21）/ 敌人基础 AI（决策与执行分离，已完成 W3D20） | P3 |
 | SkillData | Runtime/Combat/ | **最小技能配置模型**（已完成 W3D21）：`SkillId` / `DisplayName` / `Power` 三字段，零方法，供后续技能系统读取；**不实现**技能战斗效果、冷却与消耗 | P3 |
-| QuestManager / QuestData | Runtime/Quest/ | 任务（纯事件驱动） | P4 |
+| QuestData / QuestObjectiveData / QuestItemRewardData / QuestObjectiveType / QuestState / QuestOperationResult | Runtime/Quest/ | 任务配置 SO、目标与奖励切片、状态枚举与操作结果（配置期校验只告警与就地纠正） | P4 |
+| QuestManager / QuestRuntime / QuestObjectiveRuntime / QuestRewardRuntime | Runtime/Quest/ | 任务注册与生命周期（Unity 桥接）/ 运行时状态与完成判定 / 单目标进度 / 单条奖励记账 | P4 |
 | NarrativeExecutor / GameContext / ICondition / IStoryAction | Runtime/Narrative/ | 叙事运行时 | P5 |
 | NarrativeGraphWindow / GraphSaveUtility | Editor/NarrativeGraph/ | 叙事编辑器 | P6 |
 | SaveManager / SaveData | Runtime/Save/ | 存档 | P7 |
@@ -154,8 +156,8 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P3 回合制战斗 V1 —— 已完成并验收（2026-12-10）**，计划与复盘见 `docs/Week3_Retro.md`；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；下一阶段为 P4 任务系统（Day 22–28）
-- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））——合计 **186 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5；`SkillData` 为纯数据容器，不新增用例）
+- 当前阶段：**P4 任务系统 V1 —— 已完成并验收（2026-12-14）**，计划与复盘见 `docs/Week4_Retro.md`；P3 回合制战斗 V1 已完成（`docs/Week3_Retro.md`）、P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；下一阶段为 P5 叙事运行时
+- 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））；P4 已落地（`QuestObjectiveType` 四值、`QuestObjectiveData` / `QuestItemRewardData` / `QuestData` 配置与三段 `OnValidate` 就地纠正、`QuestState` 六态、`QuestRuntime` / `QuestObjectiveRuntime` / `QuestRewardRuntime` 运行时三件套、`QuestManager` 注册表与运行时表 + `AcceptQuest` / `TurnInQuest` / `FailQuest`、`QuestOperationResult` 八值、`EnemyKilledEvent` 与 `DialogueRequestedEvent.NpcId` / `DialogueClosedEvent.NpcId` / `QuestChangedEvent` 事件链路、`QuestUI` 任务列表与详情 + 提交按钮、两份任务配置资产迁至 `Data/Quest`）——合计 **267 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5 = 186 基线；P4 新增 81：`QuestRuntimeTests` 18 + `QuestManagerTests` 21 + 事件集成 11 + 击杀事件 3 + 奖励 8 + UI 9 + 配置校验 11）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
   1. 配置（SO）只读，运行时状态放纯 C# 对象，二者不混
@@ -171,6 +173,20 @@ Assets/
 - 已关闭待办（W3D17）：`StartBattle` 已校验重复 `UnitId` 与「同一 `BattleUnit` 出现在两阵营」；`ExitBattle()` 已补，仅允许从 `Victory` / `Defeat` 回到 `None`，参战名单与行动顺序**刻意保留**供战报读取
 - 裁定记录：移除请求量超过持有量时，**按持有量全部移除并返回实际移除数**（与《第二周开发计划》Day 13「一个都不删」相反），理由见 `docs/Week2_Retro.md` 第六节；`Add` 返回**实际入包数**（计划 7.4 表格按「剩余未放入数」表述，以本文件为准）；容量不足时**接受能放下的部分**，不整体拒绝
 - 属性修正四条裁定（W3D17）：① 公式 `(基础值 + 加法修正和) × (1 + 乘法百分点和)`，乘法修正的 `Value` 是**百分点**（10 = +10%），多个乘法**先求和再乘一次**；② 取整 `MidpointRounding.AwayFromZero`，27.5 → 28、22.5 → 23；③ 结果**钳到 0**，负属性不进战斗公式；④ `StatType` 只开 Attack / Defense / Speed，HP / MP 上限与 Willpower / Luck 本期不参与修正
+- P4 当周约束（已结束）：只新建 Week4 计划内的类。`ReachLocation` 目标类型仅占位、无检测逻辑；经验奖励按 Day 26 裁定本周不加字段；`QuestEntryView` 未创建（计划允许「确有需要时」才拆分）
+- P4 关键裁定：
+  1. 「任务已完成」⇔「奖励已到账」只定义在 `QuestRuntime.Complete` 一处，绕过 `QuestManager` 也造不出「完成了但没发奖」的任务
+  2. 收集目标订阅 `ItemPickedUpEvent`，**不订阅** `ItemAddedEvent`——奖励发放同样会让背包增物，用它会让 A 任务的奖励推进 B 任务的收集目标
+  3. 一次性击杀事件的唯一发布点在 `BattleController.ExecuteBasicAttack`：进入方法时目标必然存活，结算后目标已死等价于本次攻击造成的「存活 → 死亡」转移，一次击杀只发一次
+  4. 空目标**不算**完成（配置错误，永远做不完），空奖励**算**已满足（只是不需要给东西），两者刻意相反
+  5. 背包放不下时任务停在 `ReadyToTurnIn` 并返回 `RewardNotGranted`；已入包部分记在 `QuestRewardRuntime`，下次只补剩余，不重复发放
+  6. `QuestChangedEvent` 只带 `QuestId`、不带状态与进度：进度推进时状态可能不变（`InProgress → InProgress`），订阅方一律重读，不缓存事件里的数据
+- 测试约定（EditMode，重要）：本项目 `MonoBehaviour` 均无 `[ExecuteInEditMode]`，EditMode 测试不在 Play 循环内，`AddComponent` **不会**驱动 `Awake` / `OnEnable`；`SendMessage` 会被 `ShouldRunBehaviour()` 断言拦截并产生 error 日志，导致整条用例判红。凡「在 `OnEnable` 里建立订阅」的组件，其测试必须用反射直调方法本体，否则表现为「该推进的用例停在 0、只断言不推进的用例假绿」。`SaveManager` / `DialogueService` 的同类测试会复现此问题
+- P4 已知技术债：
+  1. `EnemyKilledEvent` 只在 `BattleController` 发布，战斗外伤害源（技能 / 持续伤害 / 陷阱）不会推进击杀目标；届时需把发布点下沉到 `CharacterStats` 的死亡转移处
+  2. `QuestUI` 详情区按「待提交 → 进行中 → 任意」自动选中，多任务并存时无手动切换
+  3. `QuestTestStarter` 与 `QuestUI` 职责重叠（前者在 `Start` 里自动接取），UI 支持接取后应移除
+  4. 漏配 `InventoryManager` 时用 `LogWarning` 而非 `LogError`：`LogError` 会让覆盖该路径的 EditMode 用例整条判红，且失败已由返回值 `RewardNotGranted` 表达
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
@@ -209,6 +225,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-14 | 1.15 | **W4D28 收官验收**：P4 完成标准 12 条全部达成；**267 例** EditMode 单测全通过（基线 186 → 267，本周 +81）；`TestPlayground` 端到端 Play 跑通（自动接取「帮助村庄」→ 对话 1/1 → 拾取生命药水 2/2 → 击败 3 只史莱姆 3/3 → 待提交 → 提交 → 获得魔力药水 ×1 → 已完成）；补 `QuestDataTests` 11 例覆盖配置期校验（此前只有离线手工断言，仓库内无防线）；`docs/Week4_Retro.md` §九补齐汇总、Day 22–28 每日记录、遗留技术债与 9 条提交记录；§9 标为 **P4 已完成**，并新增 P4 六条关键裁定、EditMode 生命周期测试约定与 4 条技术债；下周进 P5 叙事运行时 |
 | 2026-12-10 | 1.14 | **W3D21 收官验收**：§7 完成标准 15 条全部达成；186 例 EditMode 单测全通过；`TestPlayground` 手动走完探索 / 交互对话 / 拾取入包 / 消耗品使用 / 战斗全流程（Victory、Defeat、终态禁用、重新开始）；`File → Build Profiles → Windows` 构建版实机运行正常（输入、中文、战斗均无回归）。`docs/Week3_Retro.md` §七补验收结论、§十补齐周汇总与 Day 15–21 每日记录（本周 33 条提交、脚本 +1564 / −9、测试 62 → 186）；§9 阶段标为 **P3 已完成**，下周进 P4 |
 | 2026-12-10 | 1.13 | W3D21 收尾：补战斗重开链路 —— `CharacterStats.ResetToFull`（逐字段赋值而非 `Heal`，因为 `Heal` 对 `IsDead` 单位直接返回，复活只能绕过它；已满状态不发通知）、`BattleController.ExitBattle` 透传（仅从 Victory / Defeat 回到 None，列表保留供战报）、`BattleInputPresenter` 复用同一 `BattleController` 实例并新增 `RestartButton`（仅终态可点）、终态补「战斗结果：胜利 / 失败」中文提示；`EnemyStats` 的 `CharacterId` 由 `ManualEnemy` 改为 `Enemy`，`PlayerStats` 数值同步入库；测试 180 → 186 例（`CharacterStatsEventTests` 3 → 6、`BattleControllerTests` 19 → 22）；`SkillData` 与 `Quest` 未动 |
 | 2026-12-10 | 1.12 | W3D21：新增最小技能配置模型 `SkillData`（`SkillId` / `DisplayName` / `Power` 三字段，无方法、不引用属性与战斗类型，因此不承担任何执行职责；空 ID / 空显示名仅 `OnValidate` 告警，`Power` 用 `[Min(0)]`）；示例资产 `Data/Skills/Skill_BasicSlash`（`skill_basic_slash` / 基础斩击 / 10）；顺带清理 `TestPlayground` 中 Day18 遗留的 `BattleManualTest` 空对象；补完 Day20 遗留的 3 项 `SkillData` 验收；不新增单测（纯数据容器无分支），基线保持 180 例 |

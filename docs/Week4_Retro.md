@@ -1242,25 +1242,69 @@ Assets/_Project/Tests/Editor/
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增运行时代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| 任务端到端测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 天（Day 22–28 全部完成） |
+| 新增运行时代码 | 运行时 27 个文件变动、+1,335 / −90 行（含 .meta）；测试 11 个文件、+1,886 行 |
+| 新增测试数量 | 81 例（QuestRuntimeTests 18 + QuestManagerTests 21 + 事件集成 14 + 奖励 8 + UI 9 + 配置校验 11） |
+| 测试通过数量 | 267 例全绿（起点 186 → 267） |
+| 任务端到端测试 | Play 模式完整跑通：自动接取「帮助村庄」→ 对话 1/1 → 拾取生命药水 2/2 → 击败 3 只史莱姆 3/3 → 待提交 → 提交 → 获得魔力药水 ×1 → 已完成 |
+| 发现的主要 Bug | ① EditMode 下 `MonoBehaviour` 生命周期不驱动，事件订阅从未建立（9 例失败、2 例假绿）② 场景 `Enemy Unit Id` 与任务 `TargetId` 不一致，对话与拾取能推进而击杀不动 ③ 任务资产 `talk_chief` 的 `ObjectiveType` 误填为 `KillEnemy` ④ 漏配 `InventoryManager` 时用 `LogError`，让覆盖该路径的 EditMode 用例整条判红 ⑤ `Ctrl+S` 只保存场景，资产改动未落盘 |
+| 解决方式 | ① 测试以反射直调 `OnEnable` / `OnDisable` 方法本体（`SendMessage` 在 EditMode 会被 `ShouldRunBehaviour()` 断言拦截）② 对齐 `TargetId` 为 `Enemy` 并修正 `EnemyId` 的错误注释 ③ 改为 `TalkToNPC`（枚举值 2）④ 降为 `LogWarning`，失败由返回值 `RewardNotGranted` 表达 ⑤ 改用 `File → Save Project`，并以 mtime 核对 |
+| 未完成任务 | P4 范围内无。经验奖励按 Day 26 裁定本周不加字段；`QuestEntryView` 未创建（计划允许「确有需要时」才拆分） |
+| 技术债 | 见下方「遗留技术债」 |
+| Git 提交记录 | 9 次提交，见下方「Git 提交记录」 |
 
 ### 每日记录
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 22 | 待填写 | 待填写 | 待填写 |
-| Day 23 | 待填写 | 待填写 | 待填写 |
-| Day 24 | 待填写 | 待填写 | 待填写 |
-| Day 25 | 待填写 | 待填写 | 待填写 |
-| Day 26 | 待填写 | 待填写 | 待填写 |
-| Day 27 | 待填写 | 待填写 | 待填写 |
-| Day 28 | 待填写 | 待填写 | 待填写 |
+| Day 22 | `QuestObjectiveType` / `QuestObjectiveData` / `QuestItemRewardData` / `QuestData`（含三段 `OnValidate`）；两份任务资产迁至 `Data/Quest` 并保留 GUID | 186 例（未新增） | 配置校验当时只在离线断言里验证，仓库内测试留到 Day 28 补 `QuestDataTests` |
+| Day 23 | `QuestState` 六态、`QuestRuntime`、`QuestObjectiveRuntime`；删除三态单目标语义的 `QuestProgress` | 204 例（+18） | 「何时算完成」收敛到 `QuestRuntime.AddProgress` 一处 |
+| Day 24 | `QuestManager` 注册表与运行时表、`QuestOperationResult` 八值、`AcceptQuest` / `TurnInQuest` / `FailQuest` | 225 例（+21） | 结果枚举取代 `bool + out string`，可被测试逐条断言 |
+| Day 25 | 事件驱动进度：`EnemyKilledEvent`、`DialogueRequestedEvent` / `DialogueClosedEvent` 补 `NpcId`、收集订阅 `ItemPickedUpEvent` | 239 例（+14） | 收集不能用 `ItemAddedEvent`，否则 A 任务的奖励会推进 B 任务的收集目标；一次性击杀事件唯一发布点在 `ExecuteBasicAttack` |
+| Day 26 | `QuestRewardRuntime` 记账、先发后完成、`RewardNotGranted`、部分入包只补剩余 | 247 例（+8） | 「已完成 ⇔ 奖励已到账」只定义在 `QuestRuntime.Complete` 一处 |
+| Day 27 | `QuestUI`（列表 + 详情 + 提交按钮）、`QuestChangedEvent` 四处发布、推进按任务去重 | 256 例（+9） | 事件只带 ID 不带数据，UI 一律重读；只带 ID 才能覆盖「状态不变但进度变了」的 2/3 → 3/3 |
+| Day 28 | `QuestDataTests` 补 11 例配置校验；端到端 Play 验收；复盘与 `AGENTS.md` 更新 | 267 例（+11） | 造数改用反射写私有字段：`SerializedObject.ApplyModifiedProperties` 会自己触发 `OnValidate`，构造阶段的告警会变成未预期日志 |
+
+### 完成标准核对
+
+对照 §七 的 12 条判定 P4 任务系统 V1 完成：
+
+| # | 标准 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | 任务由 ScriptableObject 配置 | ✅ | `QuestData` + `QuestObjectiveData` / `QuestItemRewardData` 切片；两份资产在 `Data/Quest/` |
+| 2 | 运行时数据与配置分离 | ✅ | `QuestRuntime` 等为纯 C# 类；`AddProgress_DoesNotMutateQuestData` 锁住配置不被写入 |
+| 3 | 任务状态转换合法 | ✅ | `QuestState` 六态 + `QuestOperationResult` 八值；转移只在 `QuestRuntime` 的 `Start` / `AddProgress` / `Complete` / `Fail` 四处 |
+| 4 | 任务进度由 EventBus 驱动 | ✅ | 订阅 `EnemyKilledEvent` / `ItemPickedUpEvent` / `DialogueClosedEvent`，无轮询；`QuestEventIntegrationTests` 11 例 |
+| 5 | 至少支持击杀、收集、对话三种目标 | ✅ | 三类目标端到端均已跑通（Play 验证） |
+| 6 | 多任务可以同时推进 | ✅ | `MultipleQuests_AdvanceFromSameEvent` |
+| 7 | 奖励不会重复领取 | ✅ | `TurnIn_Repeated_DoesNotGrantTwice`；已 `Completed` 再提交返回 `AlreadyCompleted` |
+| 8 | 任务 UI 能实时展示进度 | ✅ | `QuestUI` 9 例 + Play 观测到 0/3 → 1/3 → 3/3、按钮由灰转亮 |
+| 9 | EditMode 测试全部通过 | ✅ | 267 例全绿（基线 186 + 本周 81） |
+| 10 | 完整任务流程能在 Play 模式运行 | ✅ | 接取 → 对话 → 拾取 → 击杀 → 待提交 → 提交 → 发奖 → 已完成 |
+| 11 | 原有 P2、P3 系统没有回归 | ✅ | 186 例基线（P2 62 + 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5）零回归 |
+| 12 | 复盘文档与 `AGENTS.md` 阶段状态完成更新 | ✅ | 本节 + §9 标为 P4 已完成 + §12 增 1.15 |
+
+### 遗留技术债
+
+1. **战斗外的伤害源不推进击杀目标**：`EnemyKilledEvent` 只在 `BattleController.ExecuteBasicAttack` 发布，将来的技能、持续伤害、陷阱若绕过该入口，击杀目标不会推进。届时需把发布点下沉到 `CharacterStats` 的死亡转移处。
+2. **详情区自动选中，无手动切换**：`QuestUI` 按「待提交 → 进行中 → 任意」挑一个任务显示，多任务并存时玩家无法主动切换。补列表条目点击即可，暂不影响验收。
+3. **`QuestTestStarter` 与 `QuestUI` 职责重叠**：前者在 `Start` 里按 ID 自动接取，等 UI 支持接取后应移除。
+4. **`ReachLocation` 仅占位**：枚举值 3 已定义，但没有任何检测逻辑，配置了也不会推进。
+5. **TMP 新建文本需手动指定中文字体**：默认 `LiberationSans` 不含中文，场景内文本必须设为 `NotoSansSC SDF`，否则显示为方块。
+
+### Git 提交记录
+
+| 提交 | 说明 |
+|---|---|
+| `c96f7e2` | docs: 周计划以仓库文档为唯一事实源 |
+| `6ef3b53` | feat: 创建任务配置数据模型（W4D22） |
+| `fa99290` | feat: 补充任务数据资产并迁至 Data/Quest（W4D22） |
+| `ed9c667` | feat: 创建任务运行时状态模型（W4D23） |
+| `f5b8105` | feat: 实现任务接取与状态管理（W4D24） |
+| `e5ea577` | feat: 接入事件驱动任务进度（W4D25） |
+| `eeae6b8` | chore: 对齐场景敌人 ID 与任务目标并补全验证场景 |
+| `e3d4424` | feat: 实现任务提交与奖励发放（W4D26） |
+| `77531fe` | feat: 添加任务列表与详情界面（W4D27） |
+
+> W4D26 与 W4D27 的代码在 Day 27 验收后一并提交，因此分两次落库：先以 Day 26 状态提交奖励发放，再恢复完整文件提交任务界面。
+
