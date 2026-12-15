@@ -156,7 +156,7 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P4 任务系统 V1 —— 已完成并验收（2026-12-14）**，计划与复盘见 `docs/Week4_Retro.md`；P3 回合制战斗 V1 已完成（`docs/Week3_Retro.md`）、P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；下一阶段为 P5 叙事运行时
+- 当前阶段：**P4 任务系统 V1 —— 已完成并验收（2026-12-14）**，计划与复盘见 `docs/Week4_Retro.md`；P5 数据驱动叙事运行时 V1 计划已入库（`docs/Week5_Retro.md`，Day 29 待开始）；P3 回合制战斗 V1 已完成（`docs/Week3_Retro.md`）、P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）
 - 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））；P4 已落地（`QuestObjectiveType` 四值、`QuestObjectiveData` / `QuestItemRewardData` / `QuestData` 配置与三段 `OnValidate` 就地纠正、`QuestState` 六态、`QuestRuntime` / `QuestObjectiveRuntime` / `QuestRewardRuntime` 运行时三件套、`QuestManager` 注册表与运行时表 + `AcceptQuest` / `TurnInQuest` / `FailQuest`、`QuestOperationResult` 八值、`EnemyKilledEvent` 与 `DialogueRequestedEvent.NpcId` / `DialogueClosedEvent.NpcId` / `QuestChangedEvent` 事件链路、`QuestUI` 任务列表与详情 + 提交按钮、两份任务配置资产迁至 `Data/Quest`）——合计 **267 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5 = 186 基线；P4 新增 81：`QuestRuntimeTests` 18 + `QuestManagerTests` 21 + 事件集成 11 + 击杀事件 3 + 奖励 8 + UI 9 + 配置校验 11）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 本周三条铁律：
@@ -207,6 +207,8 @@ Assets/
 | 第三周计划（阅读副本） | 桌面 `叙事回响_第三周开发计划_回合制战斗V1.docx` | `docs/Week3_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 第四周计划与复盘 | 仓库 `docs/Week4_Retro.md` | P4 任务系统 Day 22–28 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
 | 第四周计划（阅读副本） | 桌面 `叙事回响_第四周开发计划_任务系统V1.docx` | `docs/Week4_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
+| 第五周计划与复盘 | 仓库 `docs/Week5_Retro.md` | P5 叙事运行时 Day 29–35 每日任务、范围红线、完成标准；周末在同一文件补复盘 |
+| 第五周计划（阅读副本） | 桌面 `叙事回响_第五周开发计划_叙事运行时V1.docx` | `docs/Week5_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 本文件 | Unity 工程根目录 `AGENTS.md` | AI 协作契约，冲突时以此为准 |
 
 **已裁定的差异（不必再问）**：
@@ -225,6 +227,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-15 | 1.16 | **第五周计划入库**：新增 `docs/Week5_Retro.md`（P5 数据驱动叙事运行时 V1，Day 29–35 每日任务、七种节点、GameContext / ICondition / IStoryAction / NarrativeExecutor、范围红线 10 条、关键技术裁定 6 条、完成标准 33 项、复盘填写占位）；桌面生成阅读副本 `叙事回响_第五周开发计划_叙事运行时V1.docx`；§9 注明 P5 计划已入库、Day 29 待开始；未开始任何 P5 编码 |
 | 2026-12-14 | 1.15 | **W4D28 收官验收**：P4 完成标准 12 条全部达成；**267 例** EditMode 单测全通过（基线 186 → 267，本周 +81）；`TestPlayground` 端到端 Play 跑通（自动接取「帮助村庄」→ 对话 1/1 → 拾取生命药水 2/2 → 击败 3 只史莱姆 3/3 → 待提交 → 提交 → 获得魔力药水 ×1 → 已完成）；补 `QuestDataTests` 11 例覆盖配置期校验（此前只有离线手工断言，仓库内无防线）；`docs/Week4_Retro.md` §九补齐汇总、Day 22–28 每日记录、遗留技术债与 9 条提交记录；§9 标为 **P4 已完成**，并新增 P4 六条关键裁定、EditMode 生命周期测试约定与 4 条技术债；下周进 P5 叙事运行时 |
 | 2026-12-10 | 1.14 | **W3D21 收官验收**：§7 完成标准 15 条全部达成；186 例 EditMode 单测全通过；`TestPlayground` 手动走完探索 / 交互对话 / 拾取入包 / 消耗品使用 / 战斗全流程（Victory、Defeat、终态禁用、重新开始）；`File → Build Profiles → Windows` 构建版实机运行正常（输入、中文、战斗均无回归）。`docs/Week3_Retro.md` §七补验收结论、§十补齐周汇总与 Day 15–21 每日记录（本周 33 条提交、脚本 +1564 / −9、测试 62 → 186）；§9 阶段标为 **P3 已完成**，下周进 P4 |
 | 2026-12-10 | 1.13 | W3D21 收尾：补战斗重开链路 —— `CharacterStats.ResetToFull`（逐字段赋值而非 `Heal`，因为 `Heal` 对 `IsDead` 单位直接返回，复活只能绕过它；已满状态不发通知）、`BattleController.ExitBattle` 透传（仅从 Victory / Defeat 回到 None，列表保留供战报）、`BattleInputPresenter` 复用同一 `BattleController` 实例并新增 `RestartButton`（仅终态可点）、终态补「战斗结果：胜利 / 失败」中文提示；`EnemyStats` 的 `CharacterId` 由 `ManualEnemy` 改为 `Enemy`，`PlayerStats` 数值同步入库；测试 180 → 186 例（`CharacterStatsEventTests` 3 → 6、`BattleControllerTests` 19 → 22）；`SkillData` 与 `Quest` 未动 |
