@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 namespace NarrativeEchoes.Narrative
 {
     /// <summary>
@@ -11,6 +12,7 @@ namespace NarrativeEchoes.Narrative
         public string TrueNodeId;
         //条件不成立，进入的节点ID
         public string FalseNodeId;
-
+        [SerializeReference]
+        public ICondition Condition;
     }
 }
