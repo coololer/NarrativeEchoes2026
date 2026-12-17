@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using NarrativeEchoes.Character;
 using NarrativeEchoes.Quest;
-using NarrativeEchoes.Inventory;
+
 
 namespace NarrativeEchoes.Narrative.Tests
 {
