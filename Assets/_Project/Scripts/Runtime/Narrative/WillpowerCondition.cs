@@ -8,12 +8,12 @@ namespace NarrativeEchoes.Narrative
     [Serializable]
     public sealed class WillpowerCondition : ICondition
     {
-        public int MininumValue;
-        public bool Evalute(GameContext context)
+        public int MinimumValue;
+        public bool Evaluate(GameContext context)
         {
             return context != null &&
                 context.Stats != null &&
-                context.Stats.Willpower >= MininumValue;
+                context.Stats.Willpower >= MinimumValue;
         }
     }
 }

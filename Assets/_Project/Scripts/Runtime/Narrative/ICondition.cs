@@ -6,6 +6,6 @@ namespace NarrativeEchoes.Narrative
     public interface ICondition 
     {
         //根据游戏上下文判断条件是否成立
-        bool Evalute(GameContext context);
+        bool Evaluate(GameContext context);
     }
 }

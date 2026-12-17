@@ -11,7 +11,7 @@ namespace NarrativeEchoes.Narrative
     {
         public string QuestId;
         public QuestState RequiredState;
-        public bool Evalute(GameContext context)
+        public bool Evaluate(GameContext context)
         {
             return context != null &&
                 context.HasQuestState(QuestId, RequiredState);

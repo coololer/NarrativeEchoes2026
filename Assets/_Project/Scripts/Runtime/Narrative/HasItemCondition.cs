@@ -8,11 +8,11 @@ namespace NarrativeEchoes.Narrative
     public sealed class HasItemCondition : ICondition
     {
         public string ItemId;
-        public int Amout = 1;
-        public bool Evalute(GameContext context)
+        public int Amount = 1;
+        public bool Evaluate(GameContext context)
         {
             return context != null &&
-                context.HasItem(ItemId, Amout);
+                context.HasItem(ItemId, Amount);
         }
     }
 }

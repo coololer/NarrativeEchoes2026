@@ -1,6 +1,7 @@
 using NarrativeEchoes.Character;
 using NarrativeEchoes.Inventory;
 using NarrativeEchoes.Quest;
+using System.Collections.Generic;
 namespace NarrativeEchoes.Narrative
 {
     /// <summary>
@@ -11,6 +12,7 @@ namespace NarrativeEchoes.Narrative
         public CharacterStats Stats { get; }
         public InventoryManager Inventory { get; }
         public QuestManager Quests { get; }
+        private readonly Dictionary<string, int> _storyVariables = new Dictionary<string, int>();
         public GameContext(
             CharacterStats stats,
             InventoryManager inventory,
@@ -28,6 +30,18 @@ namespace NarrativeEchoes.Narrative
         {
             return Quests != null &&
                 Quests.TryGetQuestState(questId, out QuestState current) && current == state;
+        }
+
+        public void SetStoryVariable(string key,int value)
+        {
+            if (string.IsNullOrWhiteSpace(key)) return;
+            _storyVariables[key] = value;
+        }
+        public bool TryGetStoryVariable(string key ,out int value)
+        {
+            value = 0;
+            if (string.IsNullOrWhiteSpace(key)) return false;
+            return _storyVariables.TryGetValue(key, out value);
         }
     }
 }
