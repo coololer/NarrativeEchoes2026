@@ -111,6 +111,19 @@ namespace NarrativeEchoes.Core
             Lines = lines;
         }
     }
+    /// <summary>
+    ///请求启动一段数据驱动叙事
+    /// </summary>
+    public readonly struct NarrativeRequestedEvent
+    {
+        public readonly string NarrativeId;
+        public readonly string NpcId;
+        public NarrativeRequestedEvent(string narrativeId, string npcId)
+        {
+            NarrativeId = narrativeId;
+            NpcId = npcId??string.Empty;
+        }
+    }
 
     /// <summary>
     /// 对话开始显示。玩家控制、交互检测等系统订阅后应暂停接受输入。

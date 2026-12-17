@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using NarrativeEchoes.Character;
+using NarrativeEchoes.Inventory;
 using NarrativeEchoes.Quest;
 
 
@@ -16,9 +17,13 @@ namespace NarrativeEchoes.Narrative.Tests
     {
         private readonly List<CharacterStatsData> _createdStatsData = new List<CharacterStatsData>();
         private readonly List<QuestData> _createdQuestData = new List<QuestData>();
+        private readonly List<ItemData> _createdItemData = new List<ItemData>();
 
         private GameObject _managerObject;
         private QuestManager _questManager;
+
+        private GameObject _inventoryObject;
+        private InventoryManager _inventoryManager;
 
         private CharacterStats _stats;
         private GameContext _context;
@@ -33,13 +38,21 @@ namespace NarrativeEchoes.Narrative.Tests
             // 本测试直接使用公开的 RegisterQuest，不依赖 Inspector 配置表。
             _managerObject = new GameObject("NarrativeActionTests_QuestManager");
             _questManager = _managerObject.AddComponent<QuestManager>();
+            _inventoryManager = CreateInventory();
 
-            _context = new GameContext(_stats, null, _questManager);
+            _context = new GameContext(_stats, _inventoryManager, _questManager);
         }
 
         [TearDown]
         public void TearDown()
         {
+            if (_inventoryObject != null)
+            {
+                Object.DestroyImmediate(_inventoryObject);
+                _inventoryObject = null;
+                _inventoryManager = null;
+            }
+
             if (_managerObject != null)
             {
                 Object.DestroyImmediate(_managerObject);
@@ -64,6 +77,15 @@ namespace NarrativeEchoes.Narrative.Tests
                 }
             }
             _createdQuestData.Clear();
+
+            foreach (ItemData data in _createdItemData)
+            {
+                if (data != null)
+                {
+                    Object.DestroyImmediate(data);
+                }
+            }
+            _createdItemData.Clear();
         }
 
         // =====================================================
@@ -107,6 +129,29 @@ namespace NarrativeEchoes.Narrative.Tests
 
             _createdQuestData.Add(data);
             return data;
+        }
+
+        private InventoryManager CreateInventory()
+        {
+            ItemData item = ScriptableObject.CreateInstance<ItemData>();
+            SerializedObject itemSo = new SerializedObject(item);
+            itemSo.FindProperty("_itemId").stringValue = "old_badge";
+            itemSo.FindProperty("_maxStack").intValue = 99;
+            itemSo.ApplyModifiedPropertiesWithoutUndo();
+            _createdItemData.Add(item);
+
+            _inventoryObject = new GameObject("NarrativeActionTests_InventoryManager");
+            _inventoryObject.SetActive(false);
+
+            InventoryManager inventory = _inventoryObject.AddComponent<InventoryManager>();
+            SerializedObject so = new SerializedObject(inventory);
+            SerializedProperty catalog = so.FindProperty("_itemCatalog");
+            catalog.arraySize = 1;
+            catalog.GetArrayElementAtIndex(0).objectReferenceValue = item;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            _inventoryObject.SetActive(true);
+            return inventory;
         }
 
         // =====================================================
@@ -274,6 +319,64 @@ namespace NarrativeEchoes.Narrative.Tests
 
             // Assert：未注册的任务不能凭空创建运行时对象。
             Assert.IsNull(_questManager.GetQuestRuntime("quest_not_registered"));
+        }
+
+        // =====================================================
+        // 三、物品动作测试
+        // =====================================================
+
+        [Test]
+        public void RemoveItemAction_RemovesRequestedAmount()
+        {
+            // Arrange
+            Assert.AreEqual(3, _inventoryManager.AddItem("old_badge", 3));
+            var action = new RemoveItemAction { ItemId = "old_badge", Amount = 2 };
+
+            // Act：通过叙事动作移除 2 个物品。
+            action.Execute(_context);
+
+            // Assert：背包只剩 1 个。
+            Assert.AreEqual(1, _inventoryManager.GetItemCount("old_badge"));
+        }
+
+        [Test]
+        public void RemoveItemAction_RequestMoreThanOwned_RemovesOnlyOwnedAmount()
+        {
+            // Arrange
+            Assert.AreEqual(2, _inventoryManager.AddItem("old_badge", 2));
+            var action = new RemoveItemAction { ItemId = "old_badge", Amount = 5 };
+
+            // Act：请求移除 5 个，但只持有 2 个。
+            action.Execute(_context);
+
+            // Assert：按持有量全部移除，不会出现负数或残留。
+            Assert.AreEqual(0, _inventoryManager.GetItemCount("old_badge"));
+        }
+
+        [Test]
+        public void RemoveItemAction_InvalidArguments_DoNotChangeInventory()
+        {
+            // Arrange
+            Assert.AreEqual(2, _inventoryManager.AddItem("old_badge", 2));
+
+            // Act
+            new RemoveItemAction { ItemId = "old_badge", Amount = 0 }.Execute(_context);
+            new RemoveItemAction { ItemId = "old_badge", Amount = -1 }.Execute(_context);
+            new RemoveItemAction { ItemId = "  ", Amount = 1 }.Execute(_context);
+
+            // Assert
+            Assert.AreEqual(2, _inventoryManager.GetItemCount("old_badge"));
+        }
+
+        [Test]
+        public void RemoveItemAction_NullInventory_DoesNotThrow()
+        {
+            // Arrange
+            var contextWithoutInventory = new GameContext(_stats, null, _questManager);
+            var action = new RemoveItemAction { ItemId = "old_badge", Amount = 1 };
+
+            // Act & Assert
+            Assert.DoesNotThrow(() => action.Execute(contextWithoutInventory));
         }
     }
 }

@@ -43,5 +43,30 @@ namespace NarrativeEchoes.Narrative
             if (string.IsNullOrWhiteSpace(key)) return false;
             return _storyVariables.TryGetValue(key, out value);
         }
+
+        /// <summary>读取指定角色属性；角色属性上下文缺失时返回 false。</summary>
+        public bool TryGetAttribute(NarrativeAttribute attribute, out int value)
+        {
+            value = 0;
+            if (Stats == null) return false;
+
+            switch (attribute)
+            {
+                case NarrativeAttribute.Willpower:
+                    value = Stats.Willpower;
+                    return true;
+                case NarrativeAttribute.Attack:
+                    value = Stats.Attack;
+                    return true;
+                case NarrativeAttribute.Defense:
+                    value = Stats.Defense;
+                    return true;
+                case NarrativeAttribute.Speed:
+                    value = Stats.Speed;
+                    return true;
+                default:
+                    return false;
+            }
+        }
     }
 }

@@ -18,6 +18,9 @@ namespace NarrativeEchoes.Interaction
         [SerializeField]
         [TextArea(2, 5)]
         private string[] _dialogueLines = { "此门非你所能开启。", "若执意向前，先证明你的意志。" };
+        [SerializeField]
+        [Tooltip("填写后优先启动对应叙事图；留空则使用原来的固定对话。")]
+        private string _narrativeId = string.Empty;
 
         private string _prompt;
 
@@ -40,6 +43,11 @@ namespace NarrativeEchoes.Interaction
 
         public void Interact()
         {
+            if(!string.IsNullOrWhiteSpace(_narrativeId))
+            {
+                EventBus.Raise(new NarrativeRequestedEvent(_narrativeId, _npcId));
+                return;
+            }
             EventBus.Raise(new DialogueRequestedEvent(_npcName, _npcId, _dialogueLines));
         }
     }
