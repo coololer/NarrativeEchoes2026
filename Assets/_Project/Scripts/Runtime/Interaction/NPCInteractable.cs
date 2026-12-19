@@ -43,6 +43,7 @@ namespace NarrativeEchoes.Interaction
 
         public void Interact()
         {
+            Debug.Log($"NpcId：{_npcId}，narrativeId：{_narrativeId}");
             if(!string.IsNullOrWhiteSpace(_narrativeId))
             {
                 EventBus.Raise(new NarrativeRequestedEvent(_narrativeId, _npcId));

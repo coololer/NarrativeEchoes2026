@@ -124,6 +124,62 @@ namespace NarrativeEchoes.Core
             NpcId = npcId??string.Empty;
         }
     }
+    /// <summary>
+    ///叙事执行器进入DialogueNode后 通知UI展示当前节点
+    /// </summary>
+    public readonly struct NarrativeDialoguePresentedEvent
+    {
+        public readonly string Speaker;
+        public readonly string Text;
+        public readonly string NpcId;
+        public NarrativeDialoguePresentedEvent(
+            string speaker, string text, string npcid
+            )
+        {
+            Speaker = speaker ?? string.Empty;
+            Text = text ?? string.Empty;
+            NpcId = npcid ?? string.Empty;
+        }
+    }
+    /// <summary>
+    ///通知UI展示当前Choice节点的选项
+    /// </summary>
+    public readonly struct NarrativeChoicePresentedEvent
+    {
+        public readonly string[] OptionIds;
+        public readonly string[] DisplayTexts;
+        public NarrativeChoicePresentedEvent(
+            string[] optionIds, string[] displaytexts
+            )
+        {
+            OptionIds = optionIds ?? System.Array.Empty<string>();
+            DisplayTexts = displaytexts ?? System.Array.Empty<string>();
+        }
+    }
+    /// <summary>
+    /// 通知叙事系统 玩家选择了哪个选项
+    /// UI将玩家选择的optionId 返回给叙事系统
+    /// </summary>
+    public readonly struct NarrativeChoiceSelectedEvent
+    {
+        public readonly string OptionId;
+        public NarrativeChoiceSelectedEvent(string optionId)
+        {
+            OptionId = optionId ?? string.Empty;
+        }
+    }
+    /// <summary>
+    /// 玩家请求推进当前叙事对话
+    /// </summary>
+    public readonly struct NarrativeContinueRequestedEvent
+    {
+    }
+    /// <summary>
+    ///叙事正常结束 通知UI关闭叙事对话框
+    /// </summary>
+    public readonly struct NarrativeDialogueEndedEvent
+    {
+    }
 
     /// <summary>
     /// 对话开始显示。玩家控制、交互检测等系统订阅后应暂停接受输入。

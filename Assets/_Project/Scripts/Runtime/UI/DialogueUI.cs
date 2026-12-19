@@ -24,6 +24,7 @@ namespace NarrativeEchoes.UI
         private string _npcId;
         private int _lineIndex;
         private bool _isOpen;
+        private bool _isNarrativeDialogue;//区分当前对话属于哪个系统 true表示叙事对话
 
         private void Awake()
         {
@@ -37,11 +38,15 @@ namespace NarrativeEchoes.UI
         private void OnEnable()
         {
             EventBus.Subscribe<DialogueRequestedEvent>(OnDialogueRequested);
+            EventBus.Subscribe<NarrativeDialoguePresentedEvent>(OnNarrativeDialoguePresented);
+            EventBus.Subscribe<NarrativeDialogueEndedEvent>(OnNarrativeDialogueEnded);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<DialogueRequestedEvent>(OnDialogueRequested);
+            EventBus.Unsubscribe<NarrativeDialoguePresentedEvent>(OnNarrativeDialoguePresented);
+            EventBus.Unsubscribe<NarrativeDialogueEndedEvent>(OnNarrativeDialogueEnded);
         }
 
         private void Update()
@@ -66,6 +71,7 @@ namespace NarrativeEchoes.UI
             }
 
             _lines = evt.Lines;
+            _isNarrativeDialogue = false;
             // NPC 身份只在 UI 里过一手：结束事件要用它回报「谁谈完了」，
             // UI 自己不解释这个 ID 的含义
             _npcId = evt.NpcId;
@@ -87,9 +93,51 @@ namespace NarrativeEchoes.UI
             // 通知输入类系统让出控制权
             EventBus.Raise(new DialogueOpenedEvent());
         }
-
+        /// <summary>
+        /// 显示叙事系统发送过来的单个DialogueNode
+        /// </summary>
+        private void OnNarrativeDialoguePresented(NarrativeDialoguePresentedEvent evt)
+        {
+            _isNarrativeDialogue = true;
+            _isOpen = true;
+            _lines = null;
+            _lineIndex = 0;
+            _npcId = evt.NpcId;
+            if(_speakerText!=null)
+            {
+                _speakerText.text = evt.Speaker;
+            }
+            if (_contentText != null)
+            {
+                _contentText.text = evt.Text;
+            }
+            if (_dialoguePanel != null)
+            {
+                _dialoguePanel.SetActive(true);
+            }
+        }
+        /// <summary>
+        /// 叙事正常结束关闭对话框
+        /// </summary>
+        private void OnNarrativeDialogueEnded(NarrativeDialogueEndedEvent evt)
+        {
+            if (!_dialoguePanel) return;
+            _isNarrativeDialogue = false;
+            _isOpen = false;
+            _npcId = string.Empty;
+            if (_dialoguePanel != null)
+            {
+                _dialoguePanel.SetActive(false);
+            }
+        }
         private void Advance()
         {
+            //叙事对话 请求Presenter推进节点
+            if (_isNarrativeDialogue)
+            {
+                EventBus.Raise(new NarrativeContinueRequestedEvent());
+                return;
+            }
             _lineIndex++;
 
             if (_lineIndex < _lines.Length)

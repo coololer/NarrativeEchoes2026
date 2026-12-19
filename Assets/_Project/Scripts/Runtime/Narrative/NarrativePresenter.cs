@@ -26,7 +26,8 @@ namespace NarrativeEchoes.Narrative
         private NarrativeExecutor _executor;
         private string _activeNpcId = string.Empty;
         private bool _dialogueOpened;
-
+        //记录以及展示过的对话节点 避免重复发布展示时间
+        //private 
         /// <summary>当前叙事执行器，供后续 UI 层读取状态。</summary>
         public NarrativeExecutor Executor => _executor;
 
@@ -44,11 +45,16 @@ namespace NarrativeEchoes.Narrative
         private void OnEnable()
         {
             EventBus.Subscribe<NarrativeRequestedEvent>(OnNarrativeRequested);
+            EventBus.Subscribe<NarrativeContinueRequestedEvent>(OnNarrativeContinueRequested);
+            EventBus.Subscribe<NarrativeChoiceSelectedEvent>(OnNarrativeChoiceSeleted);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<NarrativeRequestedEvent>(OnNarrativeRequested);
+            EventBus.Unsubscribe<NarrativeContinueRequestedEvent>(OnNarrativeContinueRequested);
+            EventBus.Unsubscribe<NarrativeChoiceSelectedEvent>(OnNarrativeChoiceSeleted);
+
         }
 
         /// <summary>
@@ -93,6 +99,8 @@ namespace NarrativeEchoes.Narrative
         /// </summary>
         private void OnNarrativeRequested(NarrativeRequestedEvent evt)
         {
+            Debug.Log($"收到叙事请求   NpcId：{evt.NpcId}，narrativeId：{evt.NarrativeId}");
+
             if (string.IsNullOrWhiteSpace(evt.NarrativeId))
             {
                 Debug.LogWarning("[NarrativePresenter] NarrativeId 不能为空。", this);
@@ -104,6 +112,7 @@ namespace NarrativeEchoes.Narrative
                 Debug.LogWarning($"[NarrativePresenter] 找不到叙事图：{evt.NarrativeId}", this);
                 return;
             }
+            Debug.Log($"成功找到叙事图 ：{graph.name}");
 
             if (_statsController == null || _inventoryManager == null || _questManager == null)
             {
@@ -128,6 +137,7 @@ namespace NarrativeEchoes.Narrative
             _dialogueOpened = false;
 
             NarrativeExecutionResult result = _executor.StartNarrative(graph);
+            Debug.Log($"叙事启动结果 ：{result.IsSuccess}");
 
             if (!result.IsSuccess)
             {
@@ -138,9 +148,22 @@ namespace NarrativeEchoes.Narrative
             }
 
             OpenDialogueIfNeeded();
+            PresentCurrentDialogueIfNeeded();
+            PresentCurrentChoiceIfNeeded();
             CompleteDialogueIfNeeded();
         }
 
+        /// <summary>
+        /// 收到UI的继续请求后 推进当前叙事
+        /// </summary>
+        private void OnNarrativeContinueRequested(NarrativeContinueRequestedEvent evt)
+        {
+            NarrativeExecutionResult result = Continue();
+            if(!result.IsSuccess)
+            {
+                Debug.LogWarning($"[NarrativePresenter]推进叙事失败：{result.Message}");
+            }
+        }
         /// <summary>
         /// 将当前对话推进到下一个节点。
         /// </summary>
@@ -159,6 +182,8 @@ namespace NarrativeEchoes.Narrative
             }
 
             OpenDialogueIfNeeded();
+            PresentCurrentDialogueIfNeeded();
+            PresentCurrentChoiceIfNeeded();
             CompleteDialogueIfNeeded();
 
             return result;
@@ -182,9 +207,73 @@ namespace NarrativeEchoes.Narrative
             }
 
             OpenDialogueIfNeeded();
+            PresentCurrentDialogueIfNeeded();
+            PresentCurrentChoiceIfNeeded();
             CompleteDialogueIfNeeded();
 
             return result;
+        }
+        /// <summary>
+        /// 如果执行器正在等着对话 将当前DialogueNode发送给UI。
+        /// </summary>
+        private void PresentCurrentDialogueIfNeeded()
+        {
+            if (_executor == null || _executor.State != NarrativeExecutionState.WaitingForDialogue)
+            {
+                return;
+            }
+            DialogueNode dialogue = _executor.CurrentDialogue;
+            Debug.Log($"当前对话节点 ：{dialogue?.Speaker},Text= {dialogue?.Text}");
+
+            if (dialogue == null)
+            {
+                Debug.LogWarning("[]当前处于对话等待状态 但CurrentDialogue为空");
+                return;
+            }
+            EventBus.Raise(new NarrativeDialoguePresentedEvent
+                (
+                dialogue.Speaker, dialogue.Text, _activeNpcId));
+        }
+        /// <summary>
+        /// 将当前Choice节点的选项发送给UI。
+        /// </summary>
+        private void PresentCurrentChoiceIfNeeded()
+        {
+            if (_executor == null || _executor.State != NarrativeExecutionState.WaitingForChoice)
+            {
+                return;
+            }
+            ChoiceNode choice = _executor.CurrentChoice;
+            Debug.Log($"当前选择节点 ：{choice?.Options}");
+            var optionIds = new List<string>();
+            var displayTexts = new List<string>();
+            foreach (ChoiceOptionData option in choice.Options)
+            {
+                if (option == null || string.IsNullOrWhiteSpace(option.OptionId))
+                {
+                    Debug.LogWarning("无效选项");
+                    continue;
+                }
+                optionIds.Add(option.OptionId);
+                displayTexts.Add(option.DisplayText ?? string.Empty);
+            }
+
+            if (optionIds.Count == 0)
+            {
+                Debug.LogWarning("没有有效选项");
+                return;
+            }
+            EventBus.Raise(new NarrativeChoicePresentedEvent
+                (
+                optionIds.ToArray(),displayTexts.ToArray()));
+        }
+        private void OnNarrativeChoiceSeleted(NarrativeChoiceSelectedEvent evt)
+        {
+            NarrativeExecutionResult result = SelectChoice(evt.OptionId);
+            if (!result.IsSuccess)
+            {
+                Debug.LogWarning("选择选项失败");
+            }
         }
 
         /// <summary>
@@ -223,7 +312,7 @@ namespace NarrativeEchoes.Narrative
             {
                 return;
             }
-
+            EventBus.Raise(new NarrativeDialogueEndedEvent());
             EventBus.Raise(new DialogueClosedEvent(_activeNpcId));
 
             _dialogueOpened = false;
