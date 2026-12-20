@@ -2,7 +2,7 @@ using UnityEngine;
 using TMPro;
 using NarrativeEchoes.Core;
 using UnityEngine.UI;
-using System.Runtime.Serialization;
+using UnityEngine.InputSystem;
 using System.Collections.Generic;
 namespace NarrativeEchoes.UI
 {
@@ -60,8 +60,12 @@ namespace NarrativeEchoes.UI
                     label.text = displayText;
                 }
                 button.onClick.AddListener(() =>
-                { EventBus.Raise(new NarrativeChoiceSelectedEvent(optionId)); }
-                );
+                {
+                    // 先收起并清理自己再转发：若下一节点仍是 Choice，
+                    // Presenter 会在本次 Raise 内重新展示新选项，不能事后再隐藏
+                    Hide();
+                    EventBus.Raise(new NarrativeChoiceSelectedEvent(optionId));
+                });
                 _createdButtons.Add(button);
             }
             _choicePanel.SetActive(_createdButtons.Count > 0);
@@ -87,21 +91,34 @@ namespace NarrativeEchoes.UI
             {
                 if (button != null)
                 {
+                    // Destroy 延迟到帧末，先失活避免旧按钮在重建当帧残留显示
+                    button.gameObject.SetActive(false);
                     Destroy(button.gameObject);
                 }
             }
             _createdButtons.Clear();
         }
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
-        void Start()
-        {
 
+        private void Update()
+        {
+            // 选项显示期间对话框已收起，ESC 取消入口由本组件负责
+            if (_choicePanel == null || !_choicePanel.activeSelf || Keyboard.current == null)
+            {
+                return;
+            }
+
+            if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                CancelCurrentChoice();
+            }
         }
-
-        // Update is called once per frame
-        void Update()
+        /// <summary>
+        /// 取消当前选项：隐藏面板并通知叙事系统中止
+        /// </summary>
+        private void CancelCurrentChoice()
         {
-
+            Hide();
+            EventBus.Raise(new DialogueAbortedEvent());
         }
     }
 }

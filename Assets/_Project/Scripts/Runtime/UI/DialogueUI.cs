@@ -39,6 +39,7 @@ namespace NarrativeEchoes.UI
         {
             EventBus.Subscribe<DialogueRequestedEvent>(OnDialogueRequested);
             EventBus.Subscribe<NarrativeDialoguePresentedEvent>(OnNarrativeDialoguePresented);
+            EventBus.Subscribe<NarrativeChoicePresentedEvent>(OnNarrativeChoicePresented);
             EventBus.Subscribe<NarrativeDialogueEndedEvent>(OnNarrativeDialogueEnded);
         }
 
@@ -46,6 +47,7 @@ namespace NarrativeEchoes.UI
         {
             EventBus.Unsubscribe<DialogueRequestedEvent>(OnDialogueRequested);
             EventBus.Unsubscribe<NarrativeDialoguePresentedEvent>(OnNarrativeDialoguePresented);
+            EventBus.Unsubscribe<NarrativeChoicePresentedEvent>(OnNarrativeChoicePresented);
             EventBus.Unsubscribe<NarrativeDialogueEndedEvent>(OnNarrativeDialogueEnded);
         }
 
@@ -119,6 +121,21 @@ namespace NarrativeEchoes.UI
             if (_dialoguePanel != null)
             {
                 _dialoguePanel.SetActive(true);
+            }
+        }
+        /// <summary>
+        /// 叙事进入选项节点时收起对话框面板，避免选项与上一句对话同屏；
+        /// 不发布关闭事件，叙事输入锁与取消入口由 ChoiceUI 接管。
+        /// </summary>
+        private void OnNarrativeChoicePresented(NarrativeChoicePresentedEvent evt)
+        {
+            _isOpen = false;
+            _isNarrativeDialogue = false;
+            _lines = null;
+            _lineIndex = 0;
+            if (_dialoguePanel != null)
+            {
+                _dialoguePanel.SetActive(false);
             }
         }
         /// <summary>
