@@ -22,12 +22,14 @@ namespace NarrativeEchoes.Interaction
         {
             EventBus.Subscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
+            EventBus.Subscribe<DialogueAbortedEvent>(OnDialogueAborted);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
+            EventBus.Unsubscribe<DialogueAbortedEvent>(OnDialogueAborted);
         }
 
         private void OnDialogueOpened(DialogueOpenedEvent evt)
@@ -43,7 +45,11 @@ namespace NarrativeEchoes.Interaction
             _dialogueOpen = false;
             _currentTarget = null;
         }
-
+        private void OnDialogueAborted(DialogueAbortedEvent evt)
+        {
+            _dialogueOpen = false;
+            _currentTarget = null;
+        }
         // Update is called once per frame
         void Update()
         {

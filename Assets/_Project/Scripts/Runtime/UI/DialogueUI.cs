@@ -55,7 +55,12 @@ namespace NarrativeEchoes.UI
             {
                 return;
             }
-
+            // 用叙事对话按 ESC 退出
+            if (_isNarrativeDialogue&& Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                EventBus.Raise(new DialogueAbortedEvent());
+                return;
+            }
             // 用空格推进，与交互键 E 分开，避免同一帧内关闭后又被检测器立刻触发
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
@@ -121,7 +126,6 @@ namespace NarrativeEchoes.UI
         /// </summary>
         private void OnNarrativeDialogueEnded(NarrativeDialogueEndedEvent evt)
         {
-            if (!_dialoguePanel) return;
             _isNarrativeDialogue = false;
             _isOpen = false;
             _npcId = string.Empty;

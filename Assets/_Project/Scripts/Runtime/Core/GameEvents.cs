@@ -175,7 +175,8 @@ namespace NarrativeEchoes.Core
     {
     }
     /// <summary>
-    ///叙事正常结束 通知UI关闭叙事对话框
+    /// 叙事对话界面关闭：正常结束、玩家取消或执行失败都会发布，UI 收到后收起面板。
+    /// 不代表对话正常走完；是否需要推进任务请看 DialogueClosedEvent。
     /// </summary>
     public readonly struct NarrativeDialogueEndedEvent
     {
@@ -187,7 +188,14 @@ namespace NarrativeEchoes.Core
     public readonly struct DialogueOpenedEvent
     {
     }
+    /// <summary>
+    /// 对话被取消（玩家按 ESC）或异常中断（执行失败 / Presenter 被禁用）。
+    /// 订阅方恢复输入与交互检测；与 DialogueClosedEvent 互斥，收到本事件时不推进 TalkToNPC 任务。
+    /// </summary>
+    public readonly struct DialogueAbortedEvent
+    {
 
+    }
     /// <summary>
     /// 对话结束。订阅方恢复输入。
     /// 只在玩家真正读完一段对话时发布，因此 NpcId 可作为「这段对话完成了」的依据；

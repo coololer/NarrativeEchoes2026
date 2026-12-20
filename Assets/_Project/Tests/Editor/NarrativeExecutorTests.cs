@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using System;
+using System.Text.RegularExpressions;
+using UnityEngine.TestTools;
 
 namespace NarrativeEchoes.Narrative.Tests
 {
@@ -24,7 +27,7 @@ namespace NarrativeEchoes.Narrative.Tests
         {
             if (_graph != null)
             {
-                Object.DestroyImmediate(_graph);
+                UnityEngine.Object.DestroyImmediate(_graph);
             }
         }
 
@@ -338,6 +341,35 @@ namespace NarrativeEchoes.Narrative.Tests
             Assert.IsFalse(result.IsSuccess);
             Assert.AreEqual(NarrativeExecutionState.Completed, _executor.State);
         }
+        [Test]
+        public void EventNode_ActionThrows_ExecutorEntersFailedState()
+        {
+            // Arrange
+            SetGraph(
+                new StartNode { NodeId = "start", NextNodeId = "event" },
+                new EventNode { NodeId = "event",
+                Actions=new List<IStoryAction> { new ThrowingAction()},
+                NextNodeId="end"
+                },
+            new EndNode { NodeId = "end" });
+            // 动作异常由 Debug.LogException 记录，随后 Fail 输出一条警告日志
+            LogAssert.Expect(
+                LogType.Exception,
+                new Regex("Narrative test exception"));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("叙事执行发生异常"));
+
+            // Act
+            NarrativeExecutionResult result = _executor.StartNarrative(_graph);
+
+            // Assert
+            Assert.IsFalse(result.IsSuccess);
+            Assert.AreEqual(NarrativeExecutionState.Failed, _executor.State);
+            Assert.IsNull(_executor.CurrentDialogue);
+            Assert.IsNull(_executor.CurrentChoice);
+            Assert.IsNull(_executor.CurrentNodeId);
+        }
 
         private void SetGraph(params NarrativeNode[] nodes)
         {
@@ -368,6 +400,13 @@ namespace NarrativeEchoes.Narrative.Tests
             public void Execute(GameContext context)
             {
                 ExecutionCount++;
+            }
+        }
+        private sealed class ThrowingAction : IStoryAction
+        {
+            public void Execute(GameContext context)
+            {
+                throw new InvalidOperationException("Narrative test exception");
             }
         }
     }

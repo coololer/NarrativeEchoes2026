@@ -31,12 +31,14 @@ namespace NarrativeEchoes.Character
         {
             EventBus.Subscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
+            EventBus.Subscribe<DialogueAbortedEvent>(OnDialogueAborted);
         }
 
         private void OnDisable()
         {
             EventBus.Unsubscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
+            EventBus.Unsubscribe<DialogueAbortedEvent>(OnDialogueAborted);
         }
 
         private void OnDialogueOpened(DialogueOpenedEvent evt)
@@ -48,7 +50,10 @@ namespace NarrativeEchoes.Character
         {
             _inputLocked = false;
         }
-
+        private void OnDialogueAborted(DialogueAbortedEvent evt)
+        {
+            _inputLocked = false;
+        }
         // Update is called once per frame
         void Update()
         {

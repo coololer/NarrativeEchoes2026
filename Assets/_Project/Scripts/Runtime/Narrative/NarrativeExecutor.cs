@@ -151,88 +151,96 @@ namespace NarrativeEchoes.Narrative
 
         private NarrativeExecutionResult ExecuteFromCurrentNode()
         {
-            int executedSteps = 0;
-
-            while (State == NarrativeExecutionState.Running)
+            try
             {
-                if (executedSteps >= MaxAutoExecuteSteps)
-                {
-                    return Fail("自动执行节点超过步数上限，可能存在循环。");
-                }
+                int executedSteps = 0;
 
-                executedSteps++;
-
-                if (string.IsNullOrWhiteSpace(CurrentNodeId)
-
-                    || !_nodeLookup.TryGetValue(CurrentNodeId, out NarrativeNode node))
+                while (State == NarrativeExecutionState.Running)
                 {
-                    return Fail($"找不到节点：{CurrentNodeId}");
-                }
-
-                if (node is StartNode start)
-                {
-                    CurrentNodeId = start.NextNodeId;
-                }
-                else if (node is DialogueNode dialogue)
-                {
-                    CurrentDialogue = dialogue;
-                    State = NarrativeExecutionState.WaitingForDialogue;
-                }
-                else if (node is ChoiceNode choice)
-                {
-                    if (choice.Options == null || choice.Options.Count == 0)
+                    if (executedSteps >= MaxAutoExecuteSteps)
                     {
-                        return Fail("Choice 节点没有可用选项。");
+                        return Fail("自动执行节点超过步数上限，可能存在循环。");
                     }
 
-                    CurrentChoice = choice;
-                    State = NarrativeExecutionState.WaitingForChoice;
-                }
-                else if (node is ConditionNode condition)
-                {
-                    if (condition.Condition == null)
+                    executedSteps++;
+
+                    if (string.IsNullOrWhiteSpace(CurrentNodeId)
+
+                        || !_nodeLookup.TryGetValue(CurrentNodeId, out NarrativeNode node))
                     {
-                        return Fail("Condition 节点没有配置条件。");
+                        return Fail($"找不到节点：{CurrentNodeId}");
                     }
 
-                    CurrentNodeId = condition.Condition.Evaluate(_context)
-                        ? condition.TrueNodeId
-                        : condition.FalseNodeId;
-                }
-                else if (node is EventNode eventNode)
-                {
-                    if (eventNode.Actions != null)
+                    if (node is StartNode start)
                     {
-                        foreach (IStoryAction action in eventNode.Actions)
+                        CurrentNodeId = start.NextNodeId;
+                    }
+                    else if (node is DialogueNode dialogue)
+                    {
+                        CurrentDialogue = dialogue;
+                        State = NarrativeExecutionState.WaitingForDialogue;
+                    }
+                    else if (node is ChoiceNode choice)
+                    {
+                        if (choice.Options == null || choice.Options.Count == 0)
                         {
-                            if (action == null)
-                            {
-                                return Fail("Event 节点包含空动作。");
-                            }
-
-                            action.Execute(_context);
+                            return Fail("Choice 节点没有可用选项。");
                         }
+
+                        CurrentChoice = choice;
+                        State = NarrativeExecutionState.WaitingForChoice;
                     }
+                    else if (node is ConditionNode condition)
+                    {
+                        if (condition.Condition == null)
+                        {
+                            return Fail("Condition 节点没有配置条件。");
+                        }
 
-                    CurrentNodeId = eventNode.NextNodeId;
+                        CurrentNodeId = condition.Condition.Evaluate(_context)
+                            ? condition.TrueNodeId
+                            : condition.FalseNodeId;
+                    }
+                    else if (node is EventNode eventNode)
+                    {
+                        if (eventNode.Actions != null)
+                        {
+                            foreach (IStoryAction action in eventNode.Actions)
+                            {
+                                if (action == null)
+                                {
+                                    return Fail("Event 节点包含空动作。");
+                                }
+
+                                action.Execute(_context);
+                            }
+                        }
+
+                        CurrentNodeId = eventNode.NextNodeId;
+                    }
+                    else if (node is JumpNode jump)
+                    {
+                        CurrentNodeId = jump.TargetNodeId;
+                    }
+                    else if (node is EndNode)
+                    {
+                        ClearWaitingNodes();
+                        CurrentNodeId = null;
+                        State = NarrativeExecutionState.Completed;
+                    }
+                    else
+                    {
+                        return Fail($"不支持的节点类型：{node.GetType().Name}");
+                    }
                 }
-                else if (node is JumpNode jump)
-                {
-                    CurrentNodeId = jump.TargetNodeId;
-                }
-                else if (node is EndNode)
-                {
-                    ClearWaitingNodes();
-                    CurrentNodeId = null;
-                    State = NarrativeExecutionState.Completed;
-                }
-                else
-                {
-                    return Fail($"不支持的节点类型：{node.GetType().Name}");
-                }
+
+                return NarrativeExecutionResult.Success();
             }
-
-            return NarrativeExecutionResult.Success();
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                return Fail($"叙事执行发生异常：{exception.Message}");
+            }
         }
 
         private bool BuildNodeLookup()

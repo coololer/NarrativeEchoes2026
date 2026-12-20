@@ -47,6 +47,7 @@ namespace NarrativeEchoes.Narrative
             EventBus.Subscribe<NarrativeRequestedEvent>(OnNarrativeRequested);
             EventBus.Subscribe<NarrativeContinueRequestedEvent>(OnNarrativeContinueRequested);
             EventBus.Subscribe<NarrativeChoiceSelectedEvent>(OnNarrativeChoiceSeleted);
+            EventBus.Subscribe<DialogueAbortedEvent>(OnDialogueAborted);
         }
 
         private void OnDisable()
@@ -54,7 +55,23 @@ namespace NarrativeEchoes.Narrative
             EventBus.Unsubscribe<NarrativeRequestedEvent>(OnNarrativeRequested);
             EventBus.Unsubscribe<NarrativeContinueRequestedEvent>(OnNarrativeContinueRequested);
             EventBus.Unsubscribe<NarrativeChoiceSelectedEvent>(OnNarrativeChoiceSeleted);
+            EventBus.Unsubscribe<DialogueAbortedEvent>(OnDialogueAborted);
+            bool shouldNotify = _executor != null && _dialogueOpened;
+            if (shouldNotify)
+            {
+                _executor.StopNarrative();
+            }
+            _dialogueOpened = false;
+            _activeNpcId = string.Empty;
+            _executor = null;
 
+            if (shouldNotify)
+            {
+                //通知UI关闭叙事对话框
+                EventBus.Raise(new NarrativeDialogueEndedEvent());
+                //通知玩家控制和交互检测系统恢复 不能发布DialogueClosedEvent
+                EventBus.Raise(new DialogueAbortedEvent());
+            }
         }
 
         /// <summary>
@@ -99,7 +116,11 @@ namespace NarrativeEchoes.Narrative
         /// </summary>
         private void OnNarrativeRequested(NarrativeRequestedEvent evt)
         {
-            Debug.Log($"收到叙事请求   NpcId：{evt.NpcId}，narrativeId：{evt.NarrativeId}");
+            if (HasActiveNarrative())
+            {
+                Debug.LogWarning($"[NarrativePresenter] 当前已有叙事正在执行，忽略新的叙事请求：{evt.NarrativeId}", this);
+                return;
+            }
 
             if (string.IsNullOrWhiteSpace(evt.NarrativeId))
             {
@@ -112,7 +133,6 @@ namespace NarrativeEchoes.Narrative
                 Debug.LogWarning($"[NarrativePresenter] 找不到叙事图：{evt.NarrativeId}", this);
                 return;
             }
-            Debug.Log($"成功找到叙事图 ：{graph.name}");
 
             if (_statsController == null || _inventoryManager == null || _questManager == null)
             {
@@ -137,13 +157,10 @@ namespace NarrativeEchoes.Narrative
             _dialogueOpened = false;
 
             NarrativeExecutionResult result = _executor.StartNarrative(graph);
-            Debug.Log($"叙事启动结果 ：{result.IsSuccess}");
 
             if (!result.IsSuccess)
             {
-                Debug.LogWarning($"[NarrativePresenter] 启动叙事失败：{result.Message}", this);
-                _executor = null;
-                _activeNpcId = string.Empty;
+                HandleExecutionFailure(result.Message);
                 return;
             }
 
@@ -161,7 +178,7 @@ namespace NarrativeEchoes.Narrative
             NarrativeExecutionResult result = Continue();
             if(!result.IsSuccess)
             {
-                Debug.LogWarning($"[NarrativePresenter]推进叙事失败：{result.Message}");
+                Debug.LogWarning($"[NarrativePresenter] 推进叙事失败：{result.Message}", this);
             }
         }
         /// <summary>
@@ -178,6 +195,10 @@ namespace NarrativeEchoes.Narrative
 
             if (!result.IsSuccess)
             {
+                if (_executor != null && _executor.State == NarrativeExecutionState.Failed)
+                {
+                    HandleExecutionFailure(result.Message);
+                }
                 return result;
             }
 
@@ -203,6 +224,10 @@ namespace NarrativeEchoes.Narrative
 
             if (!result.IsSuccess)
             {
+                if (_executor != null && _executor.State == NarrativeExecutionState.Failed)
+                {
+                    HandleExecutionFailure(result.Message);
+                }
                 return result;
             }
 
@@ -223,11 +248,10 @@ namespace NarrativeEchoes.Narrative
                 return;
             }
             DialogueNode dialogue = _executor.CurrentDialogue;
-            Debug.Log($"当前对话节点 ：{dialogue?.Speaker},Text= {dialogue?.Text}");
 
             if (dialogue == null)
             {
-                Debug.LogWarning("[]当前处于对话等待状态 但CurrentDialogue为空");
+                Debug.LogWarning("[NarrativePresenter] 当前处于对话等待状态，但 CurrentDialogue 为空。", this);
                 return;
             }
             EventBus.Raise(new NarrativeDialoguePresentedEvent
@@ -244,14 +268,19 @@ namespace NarrativeEchoes.Narrative
                 return;
             }
             ChoiceNode choice = _executor.CurrentChoice;
-            Debug.Log($"当前选择节点 ：{choice?.Options}");
+            if (choice == null || choice.Options == null)
+            {
+                Debug.LogWarning("[NarrativePresenter] 当前处于选择等待状态，但 Choice 节点或其选项为空。", this);
+                return;
+            }
+
             var optionIds = new List<string>();
             var displayTexts = new List<string>();
             foreach (ChoiceOptionData option in choice.Options)
             {
                 if (option == null || string.IsNullOrWhiteSpace(option.OptionId))
                 {
-                    Debug.LogWarning("无效选项");
+                    Debug.LogWarning("[NarrativePresenter] Choice 节点包含无效选项，已忽略。", this);
                     continue;
                 }
                 optionIds.Add(option.OptionId);
@@ -260,7 +289,7 @@ namespace NarrativeEchoes.Narrative
 
             if (optionIds.Count == 0)
             {
-                Debug.LogWarning("没有有效选项");
+                Debug.LogWarning("[NarrativePresenter] Choice 节点没有有效选项。", this);
                 return;
             }
             EventBus.Raise(new NarrativeChoicePresentedEvent
@@ -272,8 +301,28 @@ namespace NarrativeEchoes.Narrative
             NarrativeExecutionResult result = SelectChoice(evt.OptionId);
             if (!result.IsSuccess)
             {
-                Debug.LogWarning("选择选项失败");
+                if (_executor != null && _executor.State == NarrativeExecutionState.Failed)
+                {
+                    HandleExecutionFailure(result.Message);
+                }
+                //Debug.LogWarning("选择选项失败");
             }
+        }
+        private void OnDialogueAborted(DialogueAbortedEvent evt )
+        {
+            if (!HasActiveNarrative())
+            {
+                return;
+            }
+
+            _executor.StopNarrative();
+            //先清空引用再发事件，避免自身再次进入取消路径
+            _dialogueOpened = false;
+            _activeNpcId = string.Empty;
+            _executor = null;
+
+            //通知UI收起叙事对话界面
+            EventBus.Raise(new NarrativeDialogueEndedEvent());
         }
 
         /// <summary>
@@ -306,18 +355,52 @@ namespace NarrativeEchoes.Narrative
         private void CompleteDialogueIfNeeded()
         {
             if (_executor == null
-
-                || !_dialogueOpened
                 || _executor.State != NarrativeExecutionState.Completed)
             {
                 return;
             }
-            EventBus.Raise(new NarrativeDialogueEndedEvent());
-            EventBus.Raise(new DialogueClosedEvent(_activeNpcId));
 
+            //无论是否打开过叙事界面，完成后都清掉执行器引用，避免残留 Completed 状态
+            bool shouldNotify = _dialogueOpened;
+            string npcId = _activeNpcId;
             _dialogueOpened = false;
             _activeNpcId = string.Empty;
             _executor = null;
+
+            if (!shouldNotify)
+            {
+                return;
+            }
+
+            EventBus.Raise(new NarrativeDialogueEndedEvent());
+            EventBus.Raise(new DialogueClosedEvent(npcId));
+        }
+        private void HandleExecutionFailure(string message)
+        {
+            Debug.LogError($"[NarrativePresenter] 叙事执行失败：{message}", this);
+
+            // 先清空执行器与标志再发事件，避免自身订阅的 DialogueAbortedEvent 再次进入 OnDialogueAborted
+            bool shouldNotify = _dialogueOpened;
+            _dialogueOpened = false;
+            _activeNpcId = string.Empty;
+            _executor = null;
+
+            //只有已经打开过叙事界面，才需要通知UI和输入系统清理
+            if (shouldNotify)
+            {
+                EventBus.Raise(new NarrativeDialogueEndedEvent());
+                //玩家恢复控制和交互
+                EventBus.Raise(new DialogueAbortedEvent());
+            }
+        }
+
+        /// <summary>当前是否有一段正在执行或等待玩家输入的叙事。</summary>
+        private bool HasActiveNarrative()
+        {
+            return _executor != null
+                && (_executor.State == NarrativeExecutionState.Running
+                    || _executor.State == NarrativeExecutionState.WaitingForDialogue
+                    || _executor.State == NarrativeExecutionState.WaitingForChoice);
         }
     }
 }
