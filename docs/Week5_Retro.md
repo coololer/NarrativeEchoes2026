@@ -1521,7 +1521,7 @@ P5 完成标准
 
 验收进度（开始开发后使用）
 
-0 / 33
+29 / 33 完全达成，4 项部分达成（节点连接关系校验、物品增加动作覆盖、剧情变量修改动作覆盖、动作失败结果），详见 §十一「完成标准核对」
 
 ### 1. 数据模型
 
@@ -1584,8 +1584,8 @@ P5 完成标准
 * P2：角色属性与背包 —— 完成；属性、物品、背包、消耗品。
 * P3：回合制战斗 —— 完成；战斗状态机、行动顺序、AI、伤害结算。
 * P4：任务系统 —— 完成；任务生命周期、事件进度、奖励、UI。
-* P5：叙事运行时 —— 本周计划；节点执行、条件判断、动作执行、分支对话。
-* P6：可视化叙事编辑器 —— GraphView 节点创建、连线、Inspector、校验工具。
+* P5：叙事运行时 —— 完成（2026-12-21）；节点执行、条件判断、动作执行、分支对话。
+* P6：可视化叙事编辑器 —— 下一步；GraphView 节点创建、连线、Inspector、校验工具。
 * P7：存档系统 —— 角色、背包、任务、剧情变量和历史记录。
 * P8：LLM 动态对话 —— 模型接入、上下文构造、流式输出、超时和本地降级。
 
@@ -1631,25 +1631,102 @@ P5 完成标准
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增运行时代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| 叙事端到端测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 天（Day 29–35 全部完成；Day 29 只做架构检查与设计，无代码提交） |
+| 新增运行时代码 | `Runtime/Narrative/` 33 个 `.cs`：节点 7（Start/Dialogue/Choice/Condition/Event/Jump/End）+ `NarrativeNode` + `ChoiceOptionData` + `NarrativeGraphData` + `GameContext` + `ICondition` + 条件 5（Attribute/HasItem/QuestState/StoryVariable/Composite）+ 枚举 3（`NarrativeAttribute`/`ComparisonOperator`/`CompositeOperator`）+ `IStoryAction` + 动作 8 + `NarrativeExecutor` + `NarrativeExecutionState` + `NarrativeExecutionResult` + `NarrativePresenter`；Editor 新增 `NarrativeGraphDataEditor`；UI 新增 `ChoiceUI`、改动 `DialogueUI`；改动 `GameEvents`、`NPCInteractable`、`PlayerMovement`、`InteractionDetector`、`TestPlayground.unity`、`ChoiceButtonPrefab.prefab`、`NG_Ruins_Guard.asset`。第五周 9 次提交共 96 个文件、+5,217 / −6 行（含 `.meta`） |
+| 新增测试数量 | 83 例（6 个测试文件）：`NarrativeGraphDataTests` 10 + `NarrativeConditionTests` 39 + `NarrativeActionTests` 12 + `NarrativeExecutorTests` 13 + `NarrativePresenterTests` 6 + `NarrativeChoiceUITests` 3 |
+| 测试通过数量 | 355 例 EditMode 全绿（起点 272 → 355；起点含 W4 收尾 `30de956` 新增的 `QuestUITests` 5 例） |
+| 叙事端到端测试 | 手动 Play：`TestPlayground` → `npc_ruins_guard` → `ruins_guard_secret`（`NG_Ruins_Guard.asset`）：Start → 对话 → 选项（调查遗迹 / 离开这里）→ 分支对话 → End；选项态 ESC 取消后输入与交互恢复、可再次触发。计划版四路线条件剧情（Willpower 10/20 × `encrypted_log` 有无）未在场景资产中搭建，Condition/Event 节点由 EditMode 测试覆盖 |
+| 发现的主要 Bug | ① `NarrativePresenter.PresentCurrentDialogueIfNeeded` 空判写反（`!= null`），NPC 对话不弹框 ② `CompleteDialogueIfNeeded` 发错事件（发了 `NarrativeDialoguePresentedEvent`，应为 `EndedEvent`）③ 失败收口事件重入：`NarrativeDialogueEndedEvent` 发两次、`Failed` 被 `OnDialogueAborted` 覆写为 `Cancelled` ④ 运行中重复 `NarrativeRequestedEvent` 替换执行器 ⑤ 动作抛异常时执行器停在 `Running` ⑥ 进入 Choice 时对话框不收起 ⑦ 点选后选项面板不隐藏，旧按钮延迟到帧末销毁造成当帧残留 ⑧ 选项态对话框已隐藏后 ESC 无入口 ⑨ `CompositeCondition` 缺 `using UnityEngine` 导致编译失败 ⑩ `NarrativeExecutorTests` 异常用例日志期望不符且多调一次 `StartNarrative` ⑪ EditMode 下 `QueueStateEvent + InputSystem.Update()` 注入 ESC 后 `wasPressedThisFrame` 恒为 false（测试环境限制，手动 Play 正常） |
+| 解决方式 | ① 改为 `_executor == null || State != WaitingForDialogue` 提前返回 ② 改发 `NarrativeDialogueEndedEvent` ③ 先记录 `shouldNotify` 并清空 `_executor`/`_dialogueOpened`/`_activeNpcId` 再发事件；`OnDialogueAborted` 加 `HasActiveNarrative()` 守卫；`OnDisable` 同样先清引用 ④ `OnNarrativeRequested` 以 `HasActiveNarrative()` 拦截 + `NarrativeExecutor.StartNarrative` 拒绝非终态启动 ⑤ 自动节点循环整体 `try/catch`，记日志后 `Fail`，保留 100 步上限 ⑥ `DialogueUI` 订阅 `NarrativeChoicePresentedEvent` 收起面板并重置状态，不解输入锁 ⑦ `ChoiceUI` 点选先 `Hide()` 再转发选择事件（避免 Choice→Choice 被误隐藏）；`ClearButtons` 先 `SetActive(false)` 再 `Destroy` ⑧ 提取 `CancelCurrentChoice()`，由 `ChoiceUI.Update` 在面板激活且键盘非空时检测 ESC 触发 ⑨ 补 using ⑩ 修日志期望并删掉多余调用 ⑪ 测试改为直调 `CancelCurrentChoice()`，并保留「未按 ESC 不取消、隐藏后不重复取消」的 `Update` 守卫断言，真实 ESC 交给手动 Play |
+| 未完成任务 | P5 计划内未闭环：① 选项条件（`ChoiceOptionData` 无 `Condition`）② `EndNode.EndingId` 未被消费 ③ `IStoryAction` 失败无结构化结果（`void` + 告警）④ 计划版四路线条件剧情资产未搭建（示例资产中 `node_end` 孤立、`end_a`/`end_b` 的 `EndingId` 为空）⑤ `AddItemAction` / `SetStoryVariableAction` 无专属 EditMode 用例 ⑥ `ValidateConfiguration()` 未接入编辑器/运行时自动调用，不查引用完整性、可达性。范围外按红线未做：GraphView 编辑器（P6）、存档（P7）、LLM（P8） |
+| 技术债 | 见下方「遗留技术债」 |
+| Git 提交记录 | 9 次提交，见下方「Git 提交记录」；已推送 `origin/main` |
 
 ### 每日记录
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 29 | 待填写 | 待填写 | 待填写 |
-| Day 30 | 待填写 | 待填写 | 待填写 |
-| Day 31 | 待填写 | 待填写 | 待填写 |
-| Day 32 | 待填写 | 待填写 | 待填写 |
-| Day 33 | 待填写 | 待填写 | 待填写 |
-| Day 34 | 待填写 | 待填写 | 待填写 |
-| Day 35 | 待填写 | 待填写 | 待填写 |
+| Day 29 | 2026-12-15：阅读现有对话/背包/任务/属性接口；确定 `NarrativeId`/`NodeId`/Start 定位/节点流转/执行器当前节点/完成与失败区别/UI 交接设计；确认配置与运行时分离、`GameContext` 边界 | 272 例（未新增） | 无代码提交；设计结论落在本文件 §六 与 `AGENTS.md` |
+| Day 30 | 2026-12-16：`NarrativeNode` 与七种节点数据结构（`[SerializeReference]`）；`NarrativeGraphData` 按 ID 查找与 `ValidateConfiguration`；`NarrativeGraphDataEditor` 多态创建/删除节点；示例资产 `NG_Ruins_Guard.asset` | 282 例（+10 `NarrativeGraphDataTests`） | 提交 `3984056`、`d7d43f5` |
+| Day 31 | 2026-12-16：`GameContext`（角色属性/背包/任务/剧情变量访问 + `TryGetAttribute`）；`ICondition`；`AttributeCondition`、`HasItemCondition`、`QuestStateCondition`、`StoryVariableCondition`（非 0 为真）、`CompositeCondition`（AND/OR/NOT，空集语义：AND 真/OR 假/NOT 假）；删除初版 `WillpowerCondition` | 282 例（条件用例随 Day 32 提交，最终 39 例） | 提交 `18f794f`（初版）；三个条件与删除旧条件随 `457d586` 补全，`CompositeCondition` 缺 using 当时已修 |
+| Day 32 | 2026-12-17：`IStoryAction` 与 8 个动作（AddItem/RemoveItem/AddStatModifier/RemoveStatModifier/SetStoryVariable/AcceptQuest/TurnInQuest/FailQuest），全部复用现有公开 API | 333 例（+51：`NarrativeConditionTests` 39 + `NarrativeActionTests` 12） | 提交 `d5bd745`；`RemoveItemAction` 随 `457d586` 提交 |
+| Day 33 | 2026-12-17：`NarrativeExecutionState` 七态、`NarrativeExecutionResult`、`NarrativeExecutor`（自动节点循环、Dialogue/Choice 挂起、Condition 分支、Event 动作、Jump、End、`MaxAutoExecuteSteps = 100`、异常 `try/catch` 转 `Failed`） | 346 例（+13 `NarrativeExecutorTests`） | 提交 `dac66b2` |
+| Day 34 | 2026-12-18–19：`NarrativeRequestedEvent` 与 `NPCInteractable` 启动；`NarrativePresenter` 初版（按 `NarrativeId` 找图、建立 `GameContext` 与执行器、重复请求拦截）；叙事事件（`NarrativeDialoguePresentedEvent`/`EndedEvent`、`NarrativeChoicePresentedEvent`/`SelectedEvent`、`DialogueAbortedEvent`、`NarrativeContinueRequestedEvent`）；`DialogueUI` 接入叙事；`ChoiceUI` + `ChoiceButtonPrefab` | 346 例（未新增；UI 用例随 Day 35 补） | 提交 `457d586`（含 D31/D32 部分补全）、`51a52e9`；手动 Play 暴露并修复对话框不弹问题 |
+| Day 35 | 2026-12-20–21：修复失败/取消收口重入与引用清理、动作异常捕获、纯自动叙事清理；`PlayerMovement` / `InteractionDetector` 订阅/退订中止事件；`DialogueUI` 进 Choice 收起、`ChoiceUI` 点选先隐藏清理再转发、ESC 取消入口 `CancelCurrentChoice()`；补 `NarrativePresenterTests` 6 例、`NarrativeChoiceUITests` 3 例；手动 Play 验收；复盘与 `AGENTS.md` 更新 | 355 例（+9） | 提交 `3976b14`、`9af4e5c`，已推送 `origin/main`；`Assets/_Recovery/` 仍未跟踪 |
+
+### 完成标准核对
+
+对照 §七 的 33 条判定 P5 数据驱动叙事运行时 V1：**29 条达成，4 条部分达成**（下表标 ⚠️）。
+
+| # | 标准 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | `NarrativeGraphData` 可以保存七种节点 | ✅ | `NarrativeNode` + 七种派生类；`NG_Ruins_Guard.asset` 已按 `rid`/`type` 序列化 8 个节点实例 |
+| 2 | 节点 ID 唯一且稳定 | ✅ | 字符串 `NodeId`；`ValidateConfiguration` 校验空 ID、重复 ID、空节点与 Start 唯一；`NarrativeGraphDataTests` 10 例 |
+| 3 | 节点连接关系正确 | ⚠️ | 出边 `NextNodeId`/`TrueNodeId`/`FalseNodeId`/`TargetNodeId`/`Options[].NextNodeId` 运行时可正确跳转；但 `ValidateConfiguration` 不校验引用完整性与可达性，示例资产 `node_end` 孤立，错误引用要到执行时 `Fail` 才暴露 |
+| 4 | 多态序列化能够保存和恢复 | ✅ | 节点、`ICondition`、`IStoryAction` 均 `[SerializeReference]`；编辑器经 `SerializedProperty.managedReferenceValue` 创建，资产重载后类型保留 |
+| 5 | `GameContext` 统一访问已有系统 | ✅ | 只持 `CharacterStats` / `InventoryManager` / `QuestManager` + 剧情变量字典；条件与动作只经它访问 |
+| 6 | 属性条件正确 | ✅ | `AttributeCondition`：4 属性 × 6 比较；`NarrativeConditionTests` 9 例（含边界、null、不改状态） |
+| 7 | 物品条件正确 | ✅ | `HasItemCondition` 4 例（足量/不足/未持有/空背包） |
+| 8 | 任务条件正确 | ✅ | `QuestStateCondition` 5 例（匹配/未接取/不匹配/Completed/null） |
+| 9 | 剧情变量条件正确 | ✅ | `StoryVariableCondition` 6 例（未设按假、非 0 为真、空键假、null 安全） |
+| 10 | AND / OR / NOT 正确 | ✅ | `CompositeCondition` 12 例（空 AND 真、空 OR 假、空 NOT 假、null 子项按假、嵌套组合） |
+| 11 | 物品增加与移除正常 | ⚠️ | `RemoveItemAction` 4 例覆盖（正常、超量按持有量移除、参数非法、空背包）；`AddItemAction` 已实现但无专属 EditMode 用例 |
+| 12 | 属性修正正常 | ✅ | `AddStatModifierAction` / `RemoveStatModifierAction` 走 `CharacterStats.AddModifier` / `RemoveModifier`：4 例（加成、移除恢复、未知 ID 不动、重复 ID 不叠加） |
+| 13 | 剧情变量修改正常 | ⚠️ | `SetStoryVariableAction` 调用 `GameContext.SetStoryVariable`；条件侧 6 例验证读写；该动作本身无专属用例 |
+| 14 | 任务操作正常 | ✅ | `AcceptQuestAction` / `TurnInQuestAction` / `FailQuestAction`：4 例（接取、提交、失败、未知任务不建运行时） |
+| 15 | 失败结果明确 | ⚠️ | `IStoryAction.Execute` 返回 `void`，失败只 `LogWarning`（部分日志缺 `[模块]` 前缀），执行器无法中断或回滚 |
+| 16 | Start 正常 | ✅ | `NarrativeExecutorTests`：正常启动、缺 Start 失败、重复节点 ID 失败 |
+| 17 | Dialogue 正常 | ✅ | `StartNarrative_StartToDialogue_WaitsForDialogue`、`Continue_DialogueToEnd_CompletesNarrative` |
+| 18 | Choice 正常 | ✅ | `SelectChoice_ValidOption_ContinuesToSelectedNode`、`SelectChoice_InvalidOption_KeepsWaitingForChoice` |
+| 19 | Condition 正常 | ✅ | `ConditionNode_TrueCondition_UsesTrueBranch`、`ConditionNode_FalseCondition_UsesFalseBranch` |
+| 20 | Event 正常 | ✅ | `EventNode_ExecutesActions`、`EventNode_ActionThrows_ExecutorEntersFailedState` |
+| 21 | Jump 正常 | ✅ | `StartNarrative_AutomaticNodes_ExecutesUntilEnd`、`StartNarrative_JumpLoop_FailsAtStepLimit` |
+| 22 | End 正常 | ✅ | `Continue_DialogueToEnd_CompletesNarrative`；`EndNode.EndingId` 目前仅保存未消费 |
+| 23 | 非法节点与无限循环有保护 | ✅ | `MaxAutoExecuteSteps = 100`；空图/坏配置/缺 Start/不支持节点类型/缺节点/空选项/动作 null 均 `Fail`；异常 `try/catch` 转 `Failed` |
+| 24 | NPC 可以启动指定叙事 | ✅ | `NPCInteractable` 发 `NarrativeRequestedEvent(NarrativeId)`；`TestPlayground` 的 `npc_ruins_guard` 绑定 `ruins_guard_secret` |
+| 25 | `DialogueUI` 正常 | ✅ | 订阅 `NarrativeDialoguePresentedEvent` / `EndedEvent`，空格发 `NarrativeContinueRequestedEvent`；`NarrativeChoiceUITests` 验证进 Choice 收起、下一段对话重新打开 |
+| 26 | `ChoiceUI` 正常 | ✅ | 生成按钮；点选先 `Hide()` 清理按钮再转发 `NarrativeChoiceSelectedEvent`；ESC 走 `CancelCurrentChoice()`；`NarrativeChoiceUITests` 3 例 + 手动 Play |
+| 27 | 输入锁定与恢复正常 | ✅ | `DialogueUI` 发 `DialogueOpenedEvent` 锁移动/交互；`DialogueClosedEvent` 与 `DialogueAbortedEvent` 恢复；`PlayerMovement` / `InteractionDetector` 成对订阅退订 |
+| 28 | 完整剧情分支跑通 | ✅ | 手动 Play：对话 → Choice → 两支对话 → End；ESC 取消后恢复。计划版四路线条件剧情未落资产（记入未完成） |
+| 29 | 新增 EditMode 测试通过 | ✅ | 全仓 355 例全绿，其中叙事 83 例 |
+| 30 | 原有 P2 / P3 / P4 测试无回归 | ✅ | 起点 272 例（含 W4 收尾 5 例）全部保留并通过 |
+| 31 | Play 模式端到端通过 | ✅ | 手动 Play 确认：对话、选项、分支、结束、ESC 取消、输入恢复 |
+| 32 | 无 Console 红色错误 | ✅ | 手动 Play 与 Test Runner 均无失败；EditMode 预期日志由 `LogAssert` 处理 |
+| 33 | 第五周复盘与 AGENTS 更新完成 | ✅ | 本节 + `AGENTS.md` §7/§9/§12（v1.17） |
+
+### 未完成事项（对照计划）
+
+1. **选项条件**：`ChoiceOptionData` 只有 `OptionId` / `DisplayText` / `NextNodeId`，没有 `Condition`；`NarrativePresenter.PresentCurrentChoiceIfNeeded` 展示全部选项，不按 `GameContext` 过滤。
+2. **`EndNode.EndingId` 未被消费**：`NarrativeExecutor` 到 End 只置 `Completed`，没有结局记录、解锁或事件；示例资产 `node_end` 孤立且带 `normal_ending`，`end_a` / `end_b` 的 `EndingId` 为空。
+3. **动作失败无结构化结果**：`IStoryAction.Execute` 为 `void`，失败只打告警；执行器无法据此中断后续节点，已发生的副作用无法回滚。
+4. **计划版端到端条件剧情未搭建**：Day 35 设计的「遗迹守卫的秘密」四路线（Willpower 10/20 × `encrypted_log` 有无）没有落入 `NG_Ruins_Guard.asset`，当前资产是两分支简化版；Condition / Event 只在 EditMode 测试中验证。
+5. **动作测试缺口**：`AddItemAction`、`SetStoryVariableAction` 无专属用例；目标节点缺失无自动化用例。
+6. **`ValidateConfiguration()` 未接入**：仅测试直接调用，`NarrativeExecutor.StartNarrative` 只做自己的最小检查（空节点/重复 ID/Start 有效），编辑器与运行时都不自动调用。
+
+### 遗留技术债
+
+1. **选项条件未实现**：见上；条件系统已具备（属性/物品/任务/剧情变量/组合），接入 `ChoiceOptionData` 后需同步 `PresentCurrentChoiceIfNeeded` 与测试。
+2. **结局未落地**：`EndingId` 无消费方；`EndNode` 不向 Presenter / 任务系统暴露结局结果，后续结局解锁与历史记录依赖此项。
+3. **动作返回类型与日志**：`void Execute` + `LogWarning`；部分动作日志缺 `[模块]` 前缀（如 `AddItemAction` 的「物品添加不完整」）。
+4. **配置校验不完整**：不检查目标引用是否存在、图的可达性、孤立节点、`EndingId` 是否配置；`NarrativeExecutor.StartNarrative` 不校验 `graph.NarrativeId` 与请求 ID 一致；`StopNarrative` 不判断当前状态（任何状态都直接置 `Cancelled`）。
+5. **剧情变量不跨叙事持久化**：每次叙事请求都 `new GameContext`，变量只在本次叙事存活；跨叙事持久化与存档属于 P7。
+6. **UI 与交互自动化缺口**：NPC → Presenter → UI 全链路仍靠手动 Play；`NarrativeChoiceUITests` 用反射直调生命周期方法与 `CancelCurrentChoice()`；EditMode 下 `QueueStateEvent + InputSystem.Update()` 注入按键后 `wasPressedThisFrame` 恒为 false（编辑器更新步数恢复），真实 ESC 只能手动 Play 验证，要自动化需引入 Input System 测试程序集并放开测试程序集引用。
+7. **命名与体量**：`NarrativePresenter.OnNarrativeChoiceSeleted` 拼写错误（订阅、退订、方法本体共 3 处）；`NarrativePresenter.cs` 405 行，超过约 300 行的拆分建议；`NarrativePresenter` 约 308 行残留注释掉的调试日志。
+8. **编辑器侧**：`NarrativeGraphDataEditor` 只提供节点创建/删除，无连线、无校验按钮；GraphView 留 P6，且 Unity 6.3 下 `UnityEditor.Experimental.GraphView` 有签名变动，需先预研。
+9. **仓库卫生**：`Assets/_Recovery/` 与 `Assets/_Recovery.meta` 是 Unity 崩溃恢复产物，仍未跟踪，需确认后清理。
+
+### Git 提交记录
+
+| 提交 | 日期 | 说明 |
+|---|---|---|
+| `3984056` | 2026-12-16 | feat: 完成叙事节点多态创建（W5D30） |
+| `d7d43f5` | 2026-12-16 | feat: 增加叙事节点查找与配置校验（W5D30） |
+| `18f794f` | 2026-12-16 | feat: 实现叙事上下文与基础条件（W5D31） |
+| `d5bd745` | 2026-12-17 | test: 补充叙事动作测试（含条件与动作测试） |
+| `dac66b2` | 2026-12-17 | feat: 实现叙事节点执行器（W5D33） |
+| `457d586` | 2026-12-18 | feat: 增加 NPC 叙事启动请求（含 D31/D32 补全与 Presenter） |
+| `51a52e9` | 2026-12-19 | feat: 接入叙事对话与选项 UI |
+| `3976b14` | 2026-12-20 | fix: 完善叙事取消与失败收口（W5D35） |
+| `9af4e5c` | 2026-12-21 | fix: 修复叙事选项界面显隐与 ESC 取消 |
+
+> `457d586` 与 `51a52e9` 跨日混入了 Day 31–34 的补全与 UI 改动，因此每日记录按功能归属而非提交号一一对应；`docs/Week5_Retro.md` 与 `AGENTS.md` 的本次更新单独提交。
