@@ -23,6 +23,8 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     return new NarrativeNodeView(dialogueNode);
                 case ChoiceNode choiceNode:
                     return new NarrativeNodeView(choiceNode);
+                case ConditionNode conditionNode:
+                    return new NarrativeNodeView(conditionNode);
                 case EventNode eventNode:
                     return new NarrativeNodeView(eventNode);
                 case JumpNode jumpNode:

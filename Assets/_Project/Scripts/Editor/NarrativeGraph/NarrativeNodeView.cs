@@ -29,6 +29,104 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
 
             mainContainer.Add(nodeIdLabel);
             mainContainer.Add(summaryLabel);
+            BuildPorts(nodeData);
+            RefreshPorts();
+            RefreshExpandedState();
+        }
+        private void BuildPorts(NarrativeNode nodeData)
+        {
+            switch (nodeData)
+            {
+                case StartNode:
+                    Port startOutput = NarrativePortView.CreatePort(
+                        this, Direction.Output,
+                        "Next",
+                        "NextNodeId");
+                    outputContainer.Add(startOutput);
+                    break;
+                case DialogueNode:
+                    Port dialogueInput = NarrativePortView.CreatePort(
+                    this, Direction.Input,
+                    "Input",
+                    null);
+                    Port dialogueOutput = NarrativePortView.CreatePort(
+                    this, Direction.Output,
+                    "Next",
+                    "NextNodeId");
+                    inputContainer.Add(dialogueInput);
+                    outputContainer.Add(dialogueOutput);
+                    break;
+                case ChoiceNode choiceNode:
+                    Port choiceInput = NarrativePortView.CreatePort(
+                        this, Direction.Input,
+                        "Input",
+                        null);
+                    inputContainer.Add(choiceInput);
+                    if (choiceNode.Options != null)
+                    {
+                        for (int i = 0; i < choiceNode.Options.Count; i++)
+                        {
+                            ChoiceOptionData option = choiceNode.Options[i];
+                            string portName = option != null && !string.IsNullOrWhiteSpace(option.DisplayText)
+                                ? option.DisplayText
+                                : $"Option {i + 1}";
+                            Port optionOutput = NarrativePortView.CreatePort(
+                                this, Direction.Output,
+                                portName,
+                                $"Options[{i}].NextNodeId");
+                            outputContainer.Add(optionOutput);
+                        }
+                    }
+                    break;
+                case ConditionNode:
+                    Port conditionInput = NarrativePortView.CreatePort(
+                        this, Direction.Input,
+                        "Input",
+                        null);
+                    Port trueOutput = NarrativePortView.CreatePort(
+                        this, Direction.Output,
+                        "True",
+                        "TrueNodeId");
+                    Port falseOutput = NarrativePortView.CreatePort(
+                        this, Direction.Output,
+                        "False",
+                        "FalseNodeId");
+                    inputContainer.Add(conditionInput);
+                    outputContainer.Add(trueOutput);
+                    outputContainer.Add(falseOutput);
+                    break;
+                case EventNode:
+                    Port eventInput = NarrativePortView.CreatePort(
+                        this, Direction.Input,
+                        "Input",
+                        null);
+                    Port eventOutput = NarrativePortView.CreatePort(
+                        this, Direction.Output,
+                        "Next",
+                        "NextNodeId");
+                    inputContainer.Add(eventInput);
+                    outputContainer.Add(eventOutput);
+                    break;
+                case JumpNode:
+                    Port jumpInput = NarrativePortView.CreatePort(
+                        this, Direction.Input,
+                        "Input",
+                        null);
+                    Port jumpOutput = NarrativePortView.CreatePort(
+                        this, Direction.Output,
+                        "Next",
+                        "TargetNodeId");
+                    inputContainer.Add(jumpInput);
+                    outputContainer.Add(jumpOutput);
+                    break;
+                case EndNode:
+                    Port endInput = NarrativePortView.CreatePort(
+                       this, Direction.Input,
+                    "Input",
+                    null);
+                    inputContainer.Add(endInput);
+                    break;
+            }
         }
 
         /// <summary>
