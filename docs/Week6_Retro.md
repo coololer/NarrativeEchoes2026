@@ -242,8 +242,8 @@ Editor Window
 1. **无需任何新依赖**。`GraphView` 位于编辑器自带的 `UnityEditor.GraphViewModule.dll`（命名空间 `UnityEditor.Experimental.GraphView`），`Packages/manifest.json` 无需增改，也不涉及 UI Toolkit 包声明。
 2. **Unity 6.3 下实际可用的类型**：`GraphView`、`Node`、`Port`、`Edge`、`Direction`、`Orientation`、`Port.Capacity`、`GridBackground`、`ContentZoomer`、`ContentDragger`、`SelectionDragger`、`RectangleSelector`。
 3. **与旧教程的主要签名差异**：`AddManipulator` 不再是 `VisualElement` / `GraphView` 的实例方法，而是 `UnityEngine.UIElements.VisualElementExtensions` 上的扩展方法（`AddManipulator(this VisualElement, IManipulator)`）。子类内必须写 `this.AddManipulator(new ContentDragger());`，照抄旧教程的无接收者写法会报 `CS0103`。
-4. **已验证的最小链路**：`EditorWindow.CreateGUI` 中添加 `GraphView` → `node.InstantiatePort(...)` 创建输入/输出端口并加入 `inputContainer` / `outputContainer` → `output.ConnectTo(input)` 生成 `Edge` 并 `AddElement` → `GridBackground` + `SetupZoom(...)` 支持网格与缩放。`RefreshPorts()`、`RefreshExpandedState()`、`SetPosition(Rect)` 均可用。
-5. **实际表现**：窗口可正常打开，节点可拖动，画布可平移与缩放；编译结果 0 错误 0 警告，无废弃 API 告警。
+4. **已验证的最小链路**：`EditorWindow.CreateGUI` 中添加 `GraphView` → `node.InstantiatePort(...)` 创建输入/输出端口并加入 `inputContainer` / `outputContainer` → `output.ConnectTo(input)` 生成 `Edge` 并 `AddElement` → `GridBackground` + `SetupZoom(...)` 支持网格与缩放。用户交互创建连线由 `graphViewChanged` 回调捕获，`GraphViewChange.edgesToCreate` 返回新连线；`GetCompatiblePorts()` 可过滤同节点端口并允许不同节点的 Input / Output 配对。`RefreshPorts()`、`RefreshExpandedState()`、`SetPosition(Rect)` 均可用。
+5. **实际表现**：窗口可正常打开，节点可拖动，画布可平移与缩放；手动验证用户拖拽建线被 `graphViewChanged` 捕获，同节点连接被 `GetCompatiblePorts()` 过滤；编译结果 0 错误 0 警告，无废弃 API 告警。
 
 对后续实现的影响：Day 37 起直接使用上述已验证 API；`AddManipulator` 统一带 `this.` 调用；`NarrativeGraphApiProbeWindow.cs` 仅作预研探针，不进入正式编辑器架构，可在 Day 37/38 稳定后删除或保留为回归探针。
 
@@ -901,3 +901,12 @@ NarrativeExecutor 执行
 | Day 40 | 待填写 | 待填写 | 待填写 |
 | Day 41 | 待填写 | 待填写 | 待填写 |
 | Day 42 | 待填写 | 待填写 | 待填写 |
+
+### Day 36 技术结论
+
+* Unity 6.3 当前环境可直接使用 `UnityEditor.Experimental.GraphView`，无需新增依赖。
+* GraphView 可正常创建窗口画布、网格、节点、端口和连线。
+* `graphViewChanged` 可以捕获用户交互创建连线，并通过 `edgesToCreate` 获取新连线。
+* `GetCompatiblePorts()` 可以过滤同节点端口，并允许不同节点的 Input / Output 配对。
+* 操作器注册采用显式 `this.AddManipulator(...)`，以当前 Unity 6.3 实测代码为准。
+* GraphView 仍属于 Experimental API，后续实现继续以当前 Unity 版本实际编译结果为准。
