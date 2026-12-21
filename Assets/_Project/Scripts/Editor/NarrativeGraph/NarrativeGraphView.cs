@@ -17,7 +17,9 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         ///当前画布正在编辑的叙事图数据
         /// </summary>
         private NarrativeGraphData _graphData;
-        
+        //是否正在重建画布 避免清理旧元素时修改真实数据
+        private bool _isPopulating;
+
         /// <summary>
         /// 初始化叙事图画布
         /// </summary>
@@ -42,8 +44,16 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         public void PopulateView(NarrativeGraphData graphData)
         {
             _graphData = graphData;
-            //清除画布中已有的节点和连线 避免重复加载
-            DeleteElements(graphElements.ToList());
+            //重建画布时 禁止删除回调修改真实数据
+            _isPopulating = true;
+            try
+            {
+                DeleteElements(graphElements.ToList());
+            }
+            finally
+            {
+                _isPopulating = false;
+            }
             if (graphData == null) return;//叙事图数据为空 无法加载节点
             int index = 0;
             foreach (NarrativeNode nodeData in graphData.Nodes)
@@ -102,6 +112,47 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         /// </summary>
         private GraphViewChange OnGraphViewChanged(GraphViewChange change)
         {
+            if (_isPopulating||_graphData== null)
+            {
+                return change;
+            }
+            //处理删除的连线
+            if (change.elementsToRemove != null)
+            {
+                foreach (GraphElement element in change.elementsToRemove)
+                {
+                    Edge edge = element as Edge;
+                    if (edge == null || edge.output == null || edge.input == null)
+                    {
+                        continue;
+                    }
+                    NarrativeNodeView sourceView = edge.output.node as NarrativeNodeView;
+                    NarrativeNodeView targetView = edge.input.node as NarrativeNodeView;
+                    if (sourceView == null || targetView == null)
+                    {
+                        continue;
+                    }
+                    string fieldName = edge.output.userData as string;
+
+                    if (string.IsNullOrWhiteSpace(fieldName))
+                    {
+                        Debug.LogWarning("输出端口没有配置数据字段。");
+                        continue;
+                    }
+                    bool success = TryClearOutputTarget(
+                        sourceView.NodeData,
+                        fieldName, 
+                        targetView.NodeData.NodeId);
+
+                    if (success)
+                    {
+                        EditorUtility.SetDirty(_graphData);
+
+                        Debug.Log($"连线数据已清除：{sourceView.NodeData.NodeId} -> "
+                            + $"字段：{fieldName}");
+                    }
+                }
+            }
             if (change.edgesToCreate == null)
             {
                 return change;
@@ -231,6 +282,101 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                         return true;
                     }
                     break;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 仅当字段仍然指向指定目标节点时，才清空连接。
+        /// </summary>
+        private bool TryClearOutputTarget(NarrativeNode sourceNode, string fieldName, string targetNodeId)
+        {
+            switch (sourceNode)
+            {
+                case StartNode startNode:
+                    if (fieldName == "NextNodeId" && startNode.NextNodeId == targetNodeId)
+                    {
+                        startNode.NextNodeId = string.Empty;
+                        return true;
+                    }
+                    break;
+
+                case DialogueNode dialogueNode:
+                    if (fieldName == "NextNodeId" && dialogueNode.NextNodeId == targetNodeId)
+                    {
+                        dialogueNode.NextNodeId = string.Empty;
+                        return true;
+                    }
+                    break;
+
+                case EventNode eventNode:
+                    if (fieldName == "NextNodeId" && eventNode.NextNodeId == targetNodeId)
+                    {
+                        eventNode.NextNodeId = string.Empty;
+                        return true;
+                    }
+                    break;
+
+                case ConditionNode conditionNode:
+                    if (fieldName == "TrueNodeId" && conditionNode.TrueNodeId == targetNodeId)
+                    {
+                        conditionNode.TrueNodeId = string.Empty;
+                        return true;
+                    }
+
+                    if (fieldName == "FalseNodeId" && conditionNode.FalseNodeId == targetNodeId)
+                    {
+                        conditionNode.FalseNodeId = string.Empty;
+                        return true;
+                    }
+                    break;
+
+                case JumpNode jumpNode:
+                    if (fieldName == "TargetNodeId" && jumpNode.TargetNodeId == targetNodeId)
+                    {
+                        jumpNode.TargetNodeId = string.Empty;
+                        return true;
+                    }
+                    break;
+
+                case ChoiceNode choiceNode:
+                    const string prefix = "Options[";
+                    const string suffix = "].NextNodeId";
+
+                    if (!fieldName.StartsWith(prefix) || !fieldName.EndsWith(suffix))
+                    {
+                        break;
+                    }
+
+                    int indexEnd = fieldName.IndexOf(']');
+
+                    if (indexEnd < 0)
+                    {
+                        return false;
+                    }
+
+                    string indexText = fieldName.Substring(prefix.Length, indexEnd - prefix.Length);
+
+                    if (!int.TryParse(indexText, out int index))
+                    {
+                        return false;
+                    }
+
+                    if (choiceNode.Options == null || index < 0 || index >= choiceNode.Options.Count || choiceNode.Options[index] == null)
+                    {
+                        return false;
+                    }
+
+                    ChoiceOptionData option = choiceNode.Options[index];
+
+                    if (option.NextNodeId != targetNodeId)
+                    {
+                        return false;
+                    }
+
+                    option.NextNodeId = string.Empty;
+                    return true;
             }
 
             return false;
