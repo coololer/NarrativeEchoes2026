@@ -6,23 +6,98 @@ using NarrativeEchoes.Narrative;
 namespace NarrativeEchoes.Editor.NarrativeGraph
 {
     /// <summary>
-    /// 叙事节点的公共视觉表示
+    /// 叙事节点的公共视觉表示。
     /// </summary>
     public class NarrativeNodeView : Node
     {
-        //当前视觉节点对应的真实叙事数据
-        public NarrativeNode NodeData { get; }
         /// <summary>
-        /// 创建叙述节点的基础视觉结构
+        /// 当前视觉节点对应的真实叙事数据。
         /// </summary>
-        /// <param name="nodeData"></param>
+        public NarrativeNode NodeData { get; }
+
+        /// <summary>
+        /// 创建叙事节点的基础视觉结构。
+        /// </summary>
+        /// 
         public NarrativeNodeView(NarrativeNode nodeData)
         {
             NodeData = nodeData;
-            title = nodeData.GetType().Name;
-            Label nodeIdLabel = new Label(
-                $"Node ID：{nodeData.NodeId}");
+            title = GetNodeTitle(nodeData);
+
+            Label nodeIdLabel = new Label($"Node ID: {nodeData.NodeId}");
+            Label summaryLabel = new Label(GetNodeSummary(nodeData));
+
             mainContainer.Add(nodeIdLabel);
+            mainContainer.Add(summaryLabel);
+        }
+
+        /// <summary>
+        /// 获取节点显示标题。
+        /// </summary>
+        private string GetNodeTitle(NarrativeNode nodeData)
+        {
+            return nodeData.GetType().Name.Replace("Node", string.Empty);
+        }
+
+        /// <summary>
+        /// 根据节点真实数据生成摘要。
+        /// </summary>
+        private string GetNodeSummary(NarrativeNode nodeData)
+        {
+            switch (nodeData)
+            {
+                case StartNode startNode:
+                    return $"Next: {startNode.NextNodeId}";
+
+                case DialogueNode dialogueNode:
+                    return $"Speaker: {dialogueNode.Speaker}\n"
+                        + $"Text: {GetShortText(dialogueNode.Text)}";
+
+                case ChoiceNode choiceNode:
+                    int optionCount = choiceNode.Options == null ? 0 : choiceNode.Options.Count;
+                    return $"Options: {optionCount}";
+
+                case ConditionNode conditionNode:
+                    string conditionName = conditionNode.Condition == null
+                        ? "未配置"
+                        : conditionNode.Condition.GetType().Name;
+                    return $"Condition: {conditionName}\n"
+                        + $"True: {conditionNode.TrueNodeId}\n"
+                        + $"False: {conditionNode.FalseNodeId}";
+
+                case EventNode eventNode:
+                    int actionCount = eventNode.Actions == null ? 0 : eventNode.Actions.Count;
+                    return $"Actions: {actionCount}";
+
+                case JumpNode jumpNode:
+                    return $"Target: {jumpNode.TargetNodeId}";
+
+                case EndNode endNode:
+                    return $"Ending: {endNode.EndingId}";
+
+                default:
+                    return "Unknown Node";
+            }
+        }
+
+        /// <summary>
+        /// 获取适合显示在节点卡片中的短文本。
+        /// </summary>
+        private string GetShortText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return "（空文本）";
+            }
+
+            const int maxLength = 40;
+
+            if (text.Length <= maxLength)
+            {
+                return text;
+            }
+
+            return text.Substring(0, maxLength) + "...";
         }
     }
 }
