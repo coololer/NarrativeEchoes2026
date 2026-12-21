@@ -233,6 +233,20 @@ Editor Window
 
 提交建议：如果只有预研文档，可以提交 `docs: 完成GraphView API预研`
 
+#### Day 36 预研结论（2026-12-21）
+
+环境：Unity `6000.3.28f1`（URP 17.3.0）。预研代码：`Assets/_Project/Scripts/Editor/NarrativeGraph/NarrativeGraphApiProbeWindow.cs`，菜单入口 `Tools → Narrative Echoes → GraphView API Probe`。
+
+结论：
+
+1. **无需任何新依赖**。`GraphView` 位于编辑器自带的 `UnityEditor.GraphViewModule.dll`（命名空间 `UnityEditor.Experimental.GraphView`），`Packages/manifest.json` 无需增改，也不涉及 UI Toolkit 包声明。
+2. **Unity 6.3 下实际可用的类型**：`GraphView`、`Node`、`Port`、`Edge`、`Direction`、`Orientation`、`Port.Capacity`、`GridBackground`、`ContentZoomer`、`ContentDragger`、`SelectionDragger`、`RectangleSelector`。
+3. **与旧教程的主要签名差异**：`AddManipulator` 不再是 `VisualElement` / `GraphView` 的实例方法，而是 `UnityEngine.UIElements.VisualElementExtensions` 上的扩展方法（`AddManipulator(this VisualElement, IManipulator)`）。子类内必须写 `this.AddManipulator(new ContentDragger());`，照抄旧教程的无接收者写法会报 `CS0103`。
+4. **已验证的最小链路**：`EditorWindow.CreateGUI` 中添加 `GraphView` → `node.InstantiatePort(...)` 创建输入/输出端口并加入 `inputContainer` / `outputContainer` → `output.ConnectTo(input)` 生成 `Edge` 并 `AddElement` → `GridBackground` + `SetupZoom(...)` 支持网格与缩放。`RefreshPorts()`、`RefreshExpandedState()`、`SetPosition(Rect)` 均可用。
+5. **实际表现**：窗口可正常打开，节点可拖动，画布可平移与缩放；编译结果 0 错误 0 警告，无废弃 API 告警。
+
+对后续实现的影响：Day 37 起直接使用上述已验证 API；`AddManipulator` 统一带 `this.` 调用；`NarrativeGraphApiProbeWindow.cs` 仅作预研探针，不进入正式编辑器架构，可在 Day 37/38 稳定后删除或保留为回归探针。
+
 ### Day 37：创建 NarrativeGraphWindow 和 GraphView 主画布
 
 建立编辑器入口
@@ -880,7 +894,7 @@ NarrativeExecutor 执行
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 36 | 待填写 | 待填写 | 待填写 |
+| Day 36 | 2026-12-21：完成 Unity 6.3 GraphView API 预研；新增探针窗口 `NarrativeGraphApiProbeWindow.cs`（菜单 `Tools → Narrative Echoes → GraphView API Probe`），验证 `GraphView`、`Node`、`Port`、`Edge`、`GridBackground`、`ContentDragger`、`SelectionDragger`、`RectangleSelector` 与 `Port.ConnectTo`；确认无需新依赖；修正 `AddManipulator` 为扩展方法调用 `this.AddManipulator(...)`；结论记入 Day 36 节 | 编译 0 错误 0 警告；Unity 内实测窗口打开、节点拖动、画布平移缩放正常 | 预研探针，非业务编辑器代码；无新增测试 |
 | Day 37 | 待填写 | 待填写 | 待填写 |
 | Day 38 | 待填写 | 待填写 | 待填写 |
 | Day 39 | 待填写 | 待填写 | 待填写 |
