@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 using UnityEngine.UIElements;
+using System.Collections.Generic;
 
 namespace NarrativeEchoes.Editor.NarrativeGraph
 {
@@ -48,6 +49,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             GridBackground grid = new GridBackground();
             Insert(0, grid);
             grid.StretchToParentSize();
+            graphViewChanged += OnGraphViewChanged;
         }
 
         /// <summary>
@@ -55,25 +57,32 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         /// </summary>
         public void BuildTestGraph()
         {
-            Node firstNode = CreateTestNode("Test Node A", Direction.Output, new Vector2(100f, 100f));
-            Node secondNode = CreateTestNode("Test Node B", Direction.Input, new Vector2(400f, 100f));
+            // 创建节点 A，先添加一个 Output 端口。
+            Node firstNode = CreateTestNode(
+                "Test Node A", 
+                Direction.Output, 
+                new Vector2(100f, 100f));
+
+            // 给节点 A 再添加一个 Input 端口。
+            Port firstInput = firstNode.InstantiatePort(
+                Orientation.Horizontal, 
+                Direction.Input, 
+                Port.Capacity.Multi, 
+                typeof(float));
+
+            firstInput.portName = "Input A";
+            firstNode.inputContainer.Add(firstInput);
+
+            firstNode.RefreshPorts();
+            firstNode.RefreshExpandedState();
+
+            // 创建节点 B，添加一个 Input 端口。
+            Node secondNode = CreateTestNode("Test Node B", Direction.Input, new Vector2(450f, 100f));
 
             AddElement(firstNode);
             AddElement(secondNode);
 
-            Port output = firstNode.outputContainer.Q<Port>();
-            Port input = secondNode.inputContainer.Q<Port>();
-
-            if (output == null || input == null)
-            {
-                Debug.LogError("[GraphView预研] 测试端口创建失败。");
-                return;
-            }
-
-            Edge edge = output.ConnectTo(input);
-            AddElement(edge);
-
-            Debug.Log("[GraphView预研] 节点、端口和连线创建成功。");
+            Debug.Log("[GraphView预研] 测试节点创建完成：A 有 Input 和 Output，B 有 Input。");
         }
 
         private Node CreateTestNode(string nodeTitle, Direction direction, Vector2 position)
@@ -97,6 +106,48 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             node.SetPosition(new Rect(position, new Vector2(220f, 150f)));
 
             return node;
+        }
+        //验证用户创建连线时的回调
+        private GraphViewChange OnGraphViewChanged(GraphViewChange change)
+        {
+            if (change.edgesToCreate != null)
+            {
+                foreach (Edge edge in change.edgesToCreate)
+                {
+                    Debug.Log($"创建连线：{edge.output.portName}");
+                }
+            }
+            if (change.elementsToRemove != null)
+            {
+                Debug.Log($"删除元素数量：{change.elementsToRemove.Count}");
+            }
+            return change;
+        }
+        //限制连线只能连接不同节点 方向相反且类型相同的端口
+        public override List<Port> GetCompatiblePorts(Port startPort, NodeAdapter nodeAdapter)
+        {
+            List<Port> compatiblePorts = new List<Port>();
+            ports.ForEach(port =>
+            {
+                if (port == startPort)
+                {
+                    return;
+                }
+                if (port.node == startPort.node)
+                {
+                    return;
+                }
+                if (port.direction == startPort.direction)
+                {
+                    return;
+                }
+                if (port.portType != startPort.portType)
+                {
+                    return;
+                }
+                compatiblePorts.Add(port);
+            });
+            return compatiblePorts;
         }
     }
 }
