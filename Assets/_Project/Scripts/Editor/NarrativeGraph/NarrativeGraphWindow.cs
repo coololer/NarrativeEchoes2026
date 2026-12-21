@@ -37,6 +37,10 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void RefreshSelectedGraph()
         {
             _currentGraphData = Selection.activeObject as NarrativeGraphData;
+            if (_graphView != null)
+            {
+                _graphView.PopulateView(_currentGraphData);
+            }
             if (_currentGraphData == null)
             {
                 titleContent = new GUIContent("Narrative Graph");
