@@ -324,28 +324,56 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     }
                 }
             }
-            //处理节点删除时的位置数据清理
-            foreach (GraphElement element in change.elementsToRemove)
+            // 处理节点删除
+            if (change.elementsToRemove != null)
             {
-                NarrativeNodeView nodeView = element as NarrativeNodeView;
-                if (nodeView == null)
+                foreach (GraphElement element in change.elementsToRemove)
                 {
-                    continue;
-                }
-                string nodeId = nodeView.NodeData.NodeId;
-                if (_graphData.NodePositions == null)
-                {
-                    continue;
-                }
-                bool hasPosition = _graphData.NodePositions.Exists(
-                    item => item != null && item.NodeId == nodeId);
-                if (hasPosition)
-                {
-                    Undo.RecordObject(_graphData, "Delete Narrative Node Position");
-                    _graphData.NodePositions.RemoveAll(
-                    item => item != null && item.NodeId == nodeId);
+                    NarrativeNodeView nodeView = element as NarrativeNodeView;
+
+                    if (nodeView == null || nodeView.NodeData == null)
+                    {
+                        continue;
+                    }
+
+                    string nodeId = nodeView.NodeData.NodeId;
+
+                    bool hasNode = _graphData.Nodes != null && _graphData.Nodes.Exists(item => item != null && item.NodeId == nodeId);
+                    bool hasPosition = _graphData.NodePositions != null && _graphData.NodePositions.Exists(item => item != null && item.NodeId == nodeId);
+
+                    if (!hasNode && !hasPosition)
+                    {
+                        continue;
+                    }
+
+                    Undo.RecordObject(_graphData, "Delete Narrative Node");
+                    //清理其它节点指向当前节点的引用
+                    foreach (NarrativeNode otherNode in _graphData.Nodes)
+                    {
+                        if (otherNode == null || otherNode.NodeId == nodeId)
+                        {
+                            continue;
+                        }
+                        if (ClearReferencesToNode(otherNode, nodeId))
+                        {
+                            Debug.Log($"已清理悬空连接：{otherNode.NodeId}->{nodeId}");
+                        }
+                    }
+                    // 从业务数据中删除节点
+                    if (_graphData.Nodes != null)
+                    {
+                        _graphData.Nodes.RemoveAll(item => item != null && item.NodeId == nodeId);
+                    }
+
+                    // 从布局数据中删除节点位置
+                    if (_graphData.NodePositions != null)
+                    {
+                        _graphData.NodePositions.RemoveAll(item => item != null && item.NodeId == nodeId);
+                    }
+
                     EditorUtility.SetDirty(_graphData);
-                    Debug.Log($"已清理节点位置：{nodeId}");
+
+                    Debug.Log($"节点数据及位置已删除：{nodeId}");
                 }
             }
             if (change.edgesToCreate == null)
@@ -525,6 +553,85 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             return false;
         }
 
+        /// <summary>
+        /// 清理指定节点中指向目标节点的所有连接引用。
+        /// </summary>
+        private bool ClearReferencesToNode(NarrativeNode sourceNode, string targetNodeId)
+        {
+            bool changed = false;
+
+            switch (sourceNode)
+            {
+                case StartNode startNode:
+                    if (startNode.NextNodeId == targetNodeId)
+                    {
+                        startNode.NextNodeId = string.Empty;
+                        changed = true;
+                    }
+                    break;
+
+                case DialogueNode dialogueNode:
+                    if (dialogueNode.NextNodeId == targetNodeId)
+                    {
+                        dialogueNode.NextNodeId = string.Empty;
+                        changed = true;
+                    }
+                    break;
+
+                case EventNode eventNode:
+                    if (eventNode.NextNodeId == targetNodeId)
+                    {
+                        eventNode.NextNodeId = string.Empty;
+                        changed = true;
+                    }
+                    break;
+
+                case ConditionNode conditionNode:
+                    if (conditionNode.TrueNodeId == targetNodeId)
+                    {
+                        conditionNode.TrueNodeId = string.Empty;
+                        changed = true;
+                    }
+
+                    if (conditionNode.FalseNodeId == targetNodeId)
+                    {
+                        conditionNode.FalseNodeId = string.Empty;
+                        changed = true;
+                    }
+                    break;
+
+                case JumpNode jumpNode:
+                    if (jumpNode.TargetNodeId == targetNodeId)
+                    {
+                        jumpNode.TargetNodeId = string.Empty;
+                        changed = true;
+                    }
+                    break;
+
+                case ChoiceNode choiceNode:
+                    if (choiceNode.Options == null)
+                    {
+                        break;
+                    }
+
+                    foreach (ChoiceOptionData option in choiceNode.Options)
+                    {
+                        if (option == null)
+                        {
+                            continue;
+                        }
+
+                        if (option.NextNodeId == targetNodeId)
+                        {
+                            option.NextNodeId = string.Empty;
+                            changed = true;
+                        }
+                    }
+                    break;
+            }
+
+            return changed;
+        }
         /// <summary>
         /// 仅当字段仍然指向指定目标节点时，才清空连接。
         /// </summary>

@@ -22,19 +22,27 @@ MonoBehaviour:
   - rid: 1422645343354093632
   - rid: 1422645343354093633
   - rid: 1422645389329170491
+  - rid: 1422645408358465596
+  - rid: 1422645408358465597
   NodePositions:
   - NodeId: end_b
-    Position: {x: 671, y: -52}
+    Position: {x: 858, y: 1}
   - NodeId: node_false
-    Position: {x: 310, y: 194}
+    Position: {x: 360, y: 69}
   - NodeId: node_dialogue
-    Position: {x: 140, y: 0}
+    Position: {x: 32, y: -36}
   - NodeId: node_condition
-    Position: {x: 310, y: 0}
+    Position: {x: 195, y: -36}
   - NodeId: node_true
-    Position: {x: 475, y: -52}
+    Position: {x: 360, y: -77}
+  - NodeId: node_start
+    Position: {x: -101, y: -36}
   - NodeId: end_a
-    Position: {x: 551, y: 210}
+    Position: {x: 671, y: 121}
+  - NodeId: node_event
+    Position: {x: 700, y: -141}
+  - NodeId: node_jump
+    Position: {x: 700, y: 1}
   references:
     version: 2
     RefIds:
@@ -58,7 +66,7 @@ MonoBehaviour:
         NodeId: node_true
         Speaker: "\u5B88\u536B"
         Text: "\u4F60\u53D1\u73B0\u4E86\u9057\u8FF9\u4E2D\u7684\u79D8\u5BC6"
-        NextNodeId: end_b
+        NextNodeId: 
     - rid: 1422645343354093631
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
@@ -84,3 +92,14 @@ MonoBehaviour:
         FalseNodeId: node_false
         Condition:
           rid: -2
+    - rid: 1422645408358465596
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_event
+        Actions: []
+        NextNodeId: 
+    - rid: 1422645408358465597
+      type: {class: JumpNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_jump
+        TargetNodeId: end_b
