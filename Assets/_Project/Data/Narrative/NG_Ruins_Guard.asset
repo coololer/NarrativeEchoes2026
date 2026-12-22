@@ -17,15 +17,12 @@ MonoBehaviour:
   Nodes:
   - rid: 1422645256854437947
   - rid: 1422645256854437948
-  - rid: 1422645256854437949
   - rid: 1422645343354093628
   - rid: 1422645343354093630
   - rid: 1422645343354093631
   - rid: 1422645343354093632
   - rid: 1422645343354093633
   NodePositions:
-  - NodeId: node_end
-    Position: {x: 824, y: -138}
   - NodeId: choice_01
     Position: {x: 319, y: 121}
   - NodeId: node_dialogue
@@ -53,11 +50,6 @@ MonoBehaviour:
         Speaker: "\u9057\u8FF9\u5B88\u536B"
         Text: "\u4F60\u6765\u8FD9\u91CC\u505A\u4EC0\u4E48\uFF1F"
         NextNodeId: choice_01
-    - rid: 1422645256854437949
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
-      data:
-        NodeId: node_end
-        EndingId: normal_ending
     - rid: 1422645343354093628
       type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:

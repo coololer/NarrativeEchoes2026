@@ -110,6 +110,37 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                 _isPopulating = false;
             }
         }
+
+        /// <summary>
+        /// 根据 NodeId 定位并选中对应的节点。
+        /// </summary>
+        public bool FocusNodeById(string nodeId)
+        {
+            if (string.IsNullOrWhiteSpace(nodeId))
+            {
+                return false;
+            }
+
+            // 在当前画布中查找对应的节点视图
+            NarrativeNodeView targetView = graphElements
+                .OfType<NarrativeNodeView>()
+                .FirstOrDefault(view => view.NodeData != null && view.NodeData.NodeId == nodeId);
+
+            if (targetView == null)
+            {
+                Debug.LogWarning($"定位节点失败：找不到节点 {nodeId}");
+                return false;
+            }
+
+            // 清除之前的选中状态，选中目标节点，并自动调整画布视野
+            ClearSelection();
+            AddToSelection(targetView);
+            FrameSelection();
+
+            Debug.Log($"已定位到叙事节点：{nodeId}");
+            return true;
+        }
+
         /// <summary>
         /// 根据节点类型和输出字段，获取目标节点 ID。
         /// </summary>
