@@ -23,6 +23,21 @@ MonoBehaviour:
   - rid: 1422645343354093631
   - rid: 1422645343354093632
   - rid: 1422645343354093633
+  NodePositions:
+  - NodeId: node_end
+    Position: {x: 824, y: -138}
+  - NodeId: choice_01
+    Position: {x: 319, y: 121}
+  - NodeId: node_dialogue
+    Position: {x: 165, y: 0}
+  - NodeId: dialogue_a
+    Position: {x: 487, y: -40}
+  - NodeId: dialogue_b
+    Position: {x: 487, y: 262}
+  - NodeId: end_a
+    Position: {x: 659, y: -40}
+  - NodeId: end_b
+    Position: {x: 637, y: 262}
   references:
     version: 2
     RefIds:

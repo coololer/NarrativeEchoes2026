@@ -17,15 +17,29 @@ MonoBehaviour:
   Nodes:
   - rid: 1422645256854437947
   - rid: 1422645256854437948
-  - rid: 1422645256854437949
-  - rid: 1422645343354093628
   - rid: 1422645343354093630
   - rid: 1422645343354093631
   - rid: 1422645343354093632
   - rid: 1422645343354093633
+  - rid: 1422645389329170491
+  NodePositions:
+  - NodeId: end_b
+    Position: {x: 671, y: -52}
+  - NodeId: node_false
+    Position: {x: 310, y: 194}
+  - NodeId: node_dialogue
+    Position: {x: 140, y: 0}
+  - NodeId: node_condition
+    Position: {x: 310, y: 0}
+  - NodeId: node_true
+    Position: {x: 475, y: -52}
+  - NodeId: end_a
+    Position: {x: 551, y: 210}
   references:
     version: 2
     RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
     - rid: 1422645256854437947
       type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
@@ -37,37 +51,21 @@ MonoBehaviour:
         NodeId: node_dialogue
         Speaker: "\u9057\u8FF9\u5B88\u536B"
         Text: "\u4F60\u6765\u8FD9\u91CC\u505A\u4EC0\u4E48\uFF1F"
-        NextNodeId: choice_01
-    - rid: 1422645256854437949
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
-      data:
-        NodeId: node_end
-        EndingId: normal_ending
-    - rid: 1422645343354093628
-      type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
-      data:
-        NodeId: choice_01
-        Options:
-        - OptionId: option_a
-          DisplayText: "\u8C03\u67E5\u9057\u8FF9"
-          NextNodeId: dialogue_a
-        - OptionId: option_b
-          DisplayText: "\u79BB\u5F00\u8FD9\u91CC"
-          NextNodeId: dialogue_b
+        NextNodeId: node_condition
     - rid: 1422645343354093630
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
-        NodeId: dialogue_a
+        NodeId: node_true
         Speaker: "\u5B88\u536B"
         Text: "\u4F60\u53D1\u73B0\u4E86\u9057\u8FF9\u4E2D\u7684\u79D8\u5BC6"
-        NextNodeId: end_a
+        NextNodeId: end_b
     - rid: 1422645343354093631
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
-        NodeId: dialogue_b
+        NodeId: node_false
         Speaker: "\u5B88\u536B"
         Text: "\u660E\u667A\u7684\u9009\u62E9"
-        NextNodeId: end_b
+        NextNodeId: end_a
     - rid: 1422645343354093632
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
@@ -78,3 +76,11 @@ MonoBehaviour:
       data:
         NodeId: end_b
         EndingId: 
+    - rid: 1422645389329170491
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_condition
+        TrueNodeId: node_true
+        FalseNodeId: node_false
+        Condition:
+          rid: -2

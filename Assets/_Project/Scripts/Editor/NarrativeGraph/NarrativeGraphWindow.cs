@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEditor;
 using NarrativeEchoes.Narrative;
+using UnityEditor.UIElements;
 
 namespace NarrativeEchoes.Editor.NarrativeGraph
 {
@@ -13,6 +14,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private NarrativeGraphView _graphView;
         //当前正在编辑的叙事图资产
         private NarrativeGraphData _currentGraphData;
+        private ToolbarButton _saveButton;
 
         /// <summary>
         /// 打开叙事图编辑器窗口
@@ -26,9 +28,21 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void CreateGUI()
         {
             rootVisualElement.Clear();
+            //创建顶部工具栏
+            Toolbar toolbar = new Toolbar();
+            _saveButton = new ToolbarButton(SaveCurrentGraph)
+            {
+                text = "保存叙事图"
+            };
+            //默认禁用，选中叙事图资产后再启用
+            _saveButton.SetEnabled(false);
+            toolbar.Add(_saveButton);
+            rootVisualElement.Add(toolbar);
+
             _graphView = new NarrativeGraphView();
             _graphView.style.flexGrow = 1f;
             rootVisualElement.Add(_graphView);
+
             RefreshSelectedGraph();
         }
         /// <summary>
@@ -37,6 +51,10 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void RefreshSelectedGraph()
         {
             _currentGraphData = Selection.activeObject as NarrativeGraphData;
+            if (_saveButton != null)
+            {
+                _saveButton.SetEnabled(_currentGraphData != null);
+            }
             if (_graphView != null)
             {
                 _graphView.PopulateView(_currentGraphData);
@@ -66,6 +84,13 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void OnSeletionChanged()
         {
             RefreshSelectedGraph();
+        }
+        /// <summary>
+        /// 保存当前正在编辑的叙事图
+        /// </summary>
+        private void SaveCurrentGraph()
+        {
+            GraphSaveUtility.Save(_currentGraphData);
         }
     }
 }

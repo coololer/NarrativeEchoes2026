@@ -17,7 +17,9 @@ namespace NarrativeEchoes.Narrative
         //保存整个图的全部节点
         [SerializeReference]
         public List<NarrativeNode> Nodes = new List<NarrativeNode>();
+        //保存叙事节点在graphView的布局位置
 
+        public List<NarrativeNodePositionData> NodePositions = new List<NarrativeNodePositionData>();
         /// <summary>
         /// 根据稳定节点 ID 查找节点。
         /// </summary>

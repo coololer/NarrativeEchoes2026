@@ -11,7 +11,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
     /// <summary>
     /// 叙事图主画布 负责画布交互和视觉布局
     /// </summary>
-    public sealed class NarrativeGraphView :GraphView
+    public sealed class NarrativeGraphView : GraphView
     {
         /// <summary>
         ///当前画布正在编辑的叙事图数据
@@ -39,40 +39,195 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             grid.StretchToParentSize();
         }
         /// <summary>
-        /// 根据叙事图数据生成画布中的视觉节点
+        /// 根据叙事图数据重建画布中的节点、位置和连线。
         /// </summary>
         public void PopulateView(NarrativeGraphData graphData)
         {
             _graphData = graphData;
-            //重建画布时 禁止删除回调修改真实数据
+
+            // 整个重建过程都禁止画布回调修改真实数据
             _isPopulating = true;
+
             try
             {
+                // 清理画布旧元素
                 DeleteElements(graphElements.ToList());
+
+                if (graphData == null || graphData.Nodes == null)
+                {
+                    return;
+                }
+
+                // 根据 NodeId 保存节点视图，供后续恢复连线使用
+                Dictionary<string, NarrativeNodeView> nodeViews = new Dictionary<string, NarrativeNodeView>();
+
+                int index = 0;
+
+                foreach (NarrativeNode nodeData in graphData.Nodes)
+                {
+                    if (nodeData == null)
+                    {
+                        continue;
+                    }
+
+                    NarrativeNodeView nodeView = NarrativeGraphViewFactory.CreateNodeView(nodeData);
+
+                    // 默认网格位置
+                    int column = index % 3;
+                    int row = index / 3;
+
+                    Vector2 nodePosition = new Vector2(column * 300f, row * 200f);
+
+                    // 优先读取已保存的位置
+                    if (graphData.NodePositions != null)
+                    {
+                        NarrativeNodePositionData savedPosition = graphData.NodePositions.Find(item => item != null && item.NodeId == nodeData.NodeId);
+
+                        if (savedPosition != null)
+                        {
+                            nodePosition = savedPosition.Position;
+                        }
+                    }
+
+                    nodeView.SetPosition(new Rect(nodePosition, new Vector2(240f, 150f)));
+
+                    AddElement(nodeView);
+
+                    // 建立 NodeId -> NodeView 映射
+                    if (!string.IsNullOrWhiteSpace(nodeData.NodeId))
+                    {
+                        nodeViews[nodeData.NodeId] = nodeView;
+                    }
+
+                    index++;
+                }
+
+                // 所有节点创建完成后，再恢复它们之间的连线
+                RestoreEdges(graphData, nodeViews);
             }
             finally
             {
                 _isPopulating = false;
             }
-            if (graphData == null) return;//叙事图数据为空 无法加载节点
-            int index = 0;
-            foreach (NarrativeNode nodeData in graphData.Nodes)
+        }
+        /// <summary>
+        /// 根据节点类型和输出字段，获取目标节点 ID。
+        /// </summary>
+        private string GetOutputTargetId(NarrativeNode node, string fieldName)
+        {
+            switch (node)
             {
-                if (nodeData == null)
+                case StartNode startNode:
+                    if (fieldName == "NextNodeId")
+                        return startNode.NextNodeId;
+                    break;
+
+                case DialogueNode dialogueNode:
+                    if (fieldName == "NextNodeId")
+                        return dialogueNode.NextNodeId;
+                    break;
+
+                case EventNode eventNode:
+                    if (fieldName == "NextNodeId")
+                        return eventNode.NextNodeId;
+                    break;
+
+                case ConditionNode conditionNode:
+                    if (fieldName == "TrueNodeId")
+                        return conditionNode.TrueNodeId;
+
+                    if (fieldName == "FalseNodeId")
+                        return conditionNode.FalseNodeId;
+                    break;
+
+                case JumpNode jumpNode:
+                    if (fieldName == "TargetNodeId")
+                        return jumpNode.TargetNodeId;
+                    break;
+
+                case ChoiceNode choiceNode:
+                    const string prefix = "Options[";
+                    const string suffix = "].NextNodeId";
+
+                    if (!fieldName.StartsWith(prefix) || !fieldName.EndsWith(suffix))
+                    {
+                        break;
+                    }
+
+                    int indexEnd = fieldName.IndexOf(']');
+
+                    if (indexEnd < 0)
+                        return null;
+
+                    string indexText = fieldName.Substring(prefix.Length, indexEnd - prefix.Length);
+
+                    if (!int.TryParse(indexText, out int index))
+                        return null;
+
+                    if (choiceNode.Options == null || index < 0 || index >= choiceNode.Options.Count || choiceNode.Options[index] == null)
+                    {
+                        return null;
+                    }
+
+                    return choiceNode.Options[index].NextNodeId;
+            }
+
+            return null;
+        }
+        /// <summary>
+        /// 根据节点模型中的目标 ID 恢复 GraphView 连线。
+        /// </summary>
+        private void RestoreEdges(NarrativeGraphData graphData, Dictionary<string, NarrativeNodeView> nodeViews)
+        {
+            foreach (NarrativeNode sourceNode in graphData.Nodes)
+            {
+                if (sourceNode == null || string.IsNullOrWhiteSpace(sourceNode.NodeId))
                 {
                     continue;
                 }
-                NarrativeNodeView nodeView = NarrativeGraphViewFactory.CreateNodeView(nodeData);
-                //每行排列三个节点
-                int column = index % 3;
-                int row = index / 3;
-                //计算节点在画布中的位置
-                float x = column * 300f;
-                float y = row * 200f;
-                //设置节点的位置和初始尺寸
-                nodeView.SetPosition(new Rect(x, y, 240f, 150f));          
-                AddElement(nodeView);
-                index++;
+
+                if (!nodeViews.TryGetValue(sourceNode.NodeId, out NarrativeNodeView sourceView))
+                {
+                    continue;
+                }
+
+                // 遍历当前节点的所有输出端口
+                foreach (Port outputPort in sourceView.outputContainer.Children().OfType<Port>())
+                {
+                    string fieldName = outputPort.userData as string;
+
+                    if (string.IsNullOrWhiteSpace(fieldName))
+                    {
+                        continue;
+                    }
+
+                    string targetNodeId = GetOutputTargetId(sourceNode, fieldName);
+
+                    if (string.IsNullOrWhiteSpace(targetNodeId))
+                    {
+                        continue;
+                    }
+
+                    // 查找目标节点视图
+                    if (!nodeViews.TryGetValue(targetNodeId, out NarrativeNodeView targetView))
+                    {
+                        Debug.LogWarning($"恢复连线失败：找不到目标节点 {targetNodeId}");
+                        continue;
+                    }
+
+                    // 查找目标节点的输入端口
+                    Port inputPort = targetView.inputContainer.Children().OfType<Port>().FirstOrDefault();
+
+                    if (inputPort == null)
+                    {
+                        Debug.LogWarning($"恢复连线失败：目标节点没有输入端口 {targetNodeId}");
+                        continue;
+                    }
+
+                    // 创建并添加视觉连线
+                    Edge edge = outputPort.ConnectTo(inputPort);
+                    AddElement(edge);
+                }
             }
         }
         //获取当前端口允许连接的目标端口
@@ -112,9 +267,22 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         /// </summary>
         private GraphViewChange OnGraphViewChanged(GraphViewChange change)
         {
-            if (_isPopulating||_graphData== null)
+            if (_isPopulating || _graphData == null)
             {
                 return change;
+            }
+            //处理节点移动 保存节点的新位置
+            if (change.movedElements != null)
+            {
+                foreach (GraphElement element in change.movedElements)
+                {
+                    NarrativeNodeView nodeView = element as NarrativeNodeView;
+                    if (nodeView == null)
+                    {
+                        continue;
+                    }
+                    SaveNodePosition(nodeView);
+                }
             }
             //处理删除的连线
             if (change.elementsToRemove != null)
@@ -139,9 +307,12 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                         Debug.LogWarning("输出端口没有配置数据字段。");
                         continue;
                     }
+
+                    Undo.RecordObject(_graphData, "Delete Narrative Edge");
+
                     bool success = TryClearOutputTarget(
                         sourceView.NodeData,
-                        fieldName, 
+                        fieldName,
                         targetView.NodeData.NodeId);
 
                     if (success)
@@ -151,6 +322,30 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                         Debug.Log($"连线数据已清除：{sourceView.NodeData.NodeId} -> "
                             + $"字段：{fieldName}");
                     }
+                }
+            }
+            //处理节点删除时的位置数据清理
+            foreach (GraphElement element in change.elementsToRemove)
+            {
+                NarrativeNodeView nodeView = element as NarrativeNodeView;
+                if (nodeView == null)
+                {
+                    continue;
+                }
+                string nodeId = nodeView.NodeData.NodeId;
+                if (_graphData.NodePositions == null)
+                {
+                    continue;
+                }
+                bool hasPosition = _graphData.NodePositions.Exists(
+                    item => item != null && item.NodeId == nodeId);
+                if (hasPosition)
+                {
+                    Undo.RecordObject(_graphData, "Delete Narrative Node Position");
+                    _graphData.NodePositions.RemoveAll(
+                    item => item != null && item.NodeId == nodeId);
+                    EditorUtility.SetDirty(_graphData);
+                    Debug.Log($"已清理节点位置：{nodeId}");
                 }
             }
             if (change.edgesToCreate == null)
@@ -180,7 +375,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     Debug.LogWarning("输出端口没有配置数据字段。");
                     continue;
                 }
-
+                Undo.RecordObject(_graphData, "Delete Narrative Edge");
                 bool success = TrySetOutputTarget(sourceView.NodeData, fieldName, targetView.NodeData.NodeId);
 
                 if (success)
@@ -199,6 +394,49 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
 
             return change;
         }
+
+        /// <summary>
+        /// 保存节点在 GraphView 中的位置。
+        /// </summary>
+        private void SaveNodePosition(NarrativeNodeView nodeView)
+        {
+            if (_graphData == null || nodeView == null || nodeView.NodeData == null)
+            {
+                return;
+            }
+
+            string nodeId = nodeView.NodeData.NodeId;
+            Vector2 position = nodeView.GetPosition().position;
+
+            // 确保位置列表已经初始化
+            if (_graphData.NodePositions == null)
+            {
+                _graphData.NodePositions = new List<NarrativeNodePositionData>();
+            }
+
+            // 根据稳定 NodeId 查找已有的位置记录
+            NarrativeNodePositionData positionData = _graphData.NodePositions.Find(item => item != null && item.NodeId == nodeId);
+
+            // 记录 Undo，允许撤销节点位置修改
+            Undo.RecordObject(_graphData, "Move Narrative Node");
+
+            if (positionData == null)
+            {
+                // 第一次移动该节点，创建位置记录
+                positionData = new NarrativeNodePositionData { NodeId = nodeId, Position = position };
+                _graphData.NodePositions.Add(positionData);
+            }
+            else
+            {
+                // 已有记录，直接更新位置
+                positionData.Position = position;
+            }
+
+            EditorUtility.SetDirty(_graphData);
+
+            Debug.Log($"节点位置已保存：{nodeId} -> {position}");
+        }
+
         /// <summary>
         /// 根据输出端口记录的字段名称，
         /// 将目标节点 ID 写入对应的叙事节点数据。
