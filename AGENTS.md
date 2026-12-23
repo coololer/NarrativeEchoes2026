@@ -139,7 +139,7 @@ Assets/
 | NarrativeGraphData / NarrativeNode（7 种派生）/ GameContext / ICondition（5 种实现）/ IStoryAction（8 种实现） | Runtime/Narrative/ | 叙事图 SO 配置（`[SerializeReference]` 多态存储，按稳定 ID 查找与校验）/ 访问边界 / 条件（属性、物品、任务状态、剧情变量、组合 AND·OR·NOT）/ 动作（增删物品、增删属性修正、设剧情变量、接取/提交/失败任务）——**P5 已完成** | P5 |
 | NarrativeExecutor / NarrativeExecutionState / NarrativeExecutionResult / NarrativePresenter | Runtime/Narrative/ | 执行器七态状态机（自动节点循环、Dialogue/Choice 挂起、100 步上限、异常转 `Failed`）/ 事件桥接（三路径互斥收口、重复请求拦截、`[NarrativePresenter]` 日志）——**P5 已完成** | P5 |
 | NarrativeGraphDataEditor | Editor/NarrativeGraph/ | 自定义 Inspector：经 `SerializedProperty.managedReferenceValue` 多态创建/删除节点 | P5 |
-| NarrativeGraphWindow / GraphSaveUtility | Editor/NarrativeGraph/ | 叙事编辑器（GraphView 连线/校验，**未创建**；先做半天 Unity 6.3 GraphView API 预研） | P6 计划 |
+| NarrativeGraphWindow / NarrativeGraphView / NarrativeNodeView / NarrativeNodeSearchWindow / NarrativePortView / NarrativeGraphViewFactory / NarrativeGraphValidator / GraphSaveUtility / NarrativeGraphApiProbeWindow | Editor/NarrativeGraph/ | 可视化叙事编辑器（**P6 已完成**）：GraphView 窗口与工具栏、七种节点视图与端口、右键创建与 Delete 删除、节点/连线/属性双向同步、节点位置持久化、Undo/Redo 重建画布、图结构校验（分级问题 + 点击定位）；`NarrativeGraphApiProbeWindow` 为 D36 预研探针 | P6 |
 | SaveManager / SaveData | Runtime/Save/ | 存档 | P7 |
 | DialogueService / PromptBuilder | Runtime/LLM/ | LLM 封装 + 降级 | P8 |
 
@@ -158,7 +158,8 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
-- 当前阶段：**P5 数据驱动叙事运行时 V1 —— 已完成（2026-12-21）**，计划与复盘见 `docs/Week5_Retro.md`（33 项完成标准：29 项达成、4 项部分达成）；P6 可视化叙事编辑器 V1 计划已入库（`docs/Week6_Retro.md`，Day 36 待开始；先做半天 Unity 6.3 GraphView API 预研）；P4 任务系统 V1 已完成（`docs/Week4_Retro.md`）；P3 回合制战斗 V1 已完成（`docs/Week3_Retro.md`）；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；P1 核心框架已完成
+- 当前阶段：**P6 可视化叙事编辑器 V1 —— 已完成（2026-12-23）**，计划与复盘见 `docs/Week6_Retro.md`（Day 42 最终验收 12 项全部达成，EditMode 367/367 通过）；P5 数据驱动叙事运行时 V1 已完成（`docs/Week5_Retro.md`，33 项完成标准：29 项达成、4 项部分达成）；P4 任务系统 V1 已完成（`docs/Week4_Retro.md`）；P3 回合制战斗 V1 已完成（`docs/Week3_Retro.md`）；P2 角色属性 + 背包 V1 已完成（《第二周开发计划》Day 8–14）；P1 核心框架已完成；下一阶段 P7 存档系统（未开始，待计划）
+- P6 已落地（2026-12-23）：`Editor/NarrativeGraph/` 下 9 个编辑器脚本（`NarrativeGraphWindow` / `NarrativeGraphView` / `NarrativeNodeView` / `NarrativeNodeSearchWindow` / `NarrativePortView` / `NarrativeGraphViewFactory` / `NarrativeGraphValidator` / `GraphSaveUtility` / `NarrativeGraphApiProbeWindow`，约 2,292 行）＋运行时布局数据类 `NarrativeNodePositionData`（`NarrativeGraphData.NodePositions`）；新增 `NarrativeGraphValidatorTests` 12 例，全仓 EditMode **367 例**；`NG_Ruins_Guard.asset`（`ruins_guard_secret`）真实走通编辑→保存→重开→校验与 Play 两分支 / ESC 取消回归；提交记录见 `docs/Week6_Retro.md` §九（D36–D41 共 13 次提交 + `b2ee57c`）
 - 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））；P4 已落地（`QuestObjectiveType` 四值、`QuestObjectiveData` / `QuestItemRewardData` / `QuestData` 配置与三段 `OnValidate` 就地纠正、`QuestState` 六态、`QuestRuntime` / `QuestObjectiveRuntime` / `QuestRewardRuntime` 运行时三件套、`QuestManager` 注册表与运行时表 + `AcceptQuest` / `TurnInQuest` / `FailQuest`、`QuestOperationResult` 八值、`EnemyKilledEvent` 与 `DialogueRequestedEvent.NpcId` / `DialogueClosedEvent.NpcId` / `QuestChangedEvent` 事件链路、`QuestUI` 任务列表与详情 + 提交按钮、两份任务配置资产迁至 `Data/Quest`；W4 收尾 `30de956` 补 `QuestUITests` 5 例）；P5 已落地（`NarrativeNode` 七种派生节点与 `ChoiceOptionData`、`NarrativeGraphData`（按 ID 查找 + `ValidateConfiguration`）、`NarrativeGraphDataEditor`（`managedReferenceValue` 多态创建）、`GameContext`、`ICondition` 五实现（`AttributeCondition` / `HasItemCondition` / `QuestStateCondition` / `StoryVariableCondition` / `CompositeCondition`）、`IStoryAction` 八实现（增删物品、增删属性修正、设剧情变量、接取/提交/失败任务）、`NarrativeExecutionState` 七态、`NarrativeExecutionResult`、`NarrativeExecutor`（自动节点循环、Dialogue/Choice 挂起、100 步上限、异常 `try/catch` 转 `Failed`）、`NarrativePresenter`（图查找、重复请求拦截、取消/失败/完成三路径收口）、`NPCInteractable` 发 `NarrativeRequestedEvent`、`DialogueUI` 叙事对话与进入 Choice 收起、`ChoiceUI`（生成按钮、点选先隐藏清理再转发、ESC 取消 `CancelCurrentChoice`）、`GameEvents` 叙事事件（含 `DialogueAbortedEvent`）、`PlayerMovement` / `InteractionDetector` 订阅中止事件、`ChoiceButtonPrefab.prefab` 与示例资产 `NG_Ruins_Guard.asset`（`ruins_guard_secret`）并挂到 `TestPlayground`）——合计 **355 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5 = 186 基线；P4 新增 81：`QuestRuntimeTests` 18 + `QuestManagerTests` 21 + 事件集成 11 + 击杀事件 3 + 奖励 8 + UI 9 + 配置校验 11 = 267；W4 收尾 `QuestUITests` 5 → 272；P5 新增 83：图配置 10 + 条件 39 + 动作 12 + 执行器 13 + Presenter 6 + 选项 UI 3）
 - P3 当周约束：只新建 Week3 计划内的类。`SkillData` 仅最小配置模型（`SkillId` + 数值字段），**不实现**技能释放、冷却、消耗与战斗效果；`DamageInfo` / `IDamageable` 已于 D16 完成，`StatModifier` 已于 D17 完成，Buff 持续时间 / 叠层 / 回合结束自动移除不在本周
 - 通用三条铁律（P3 起，继续生效）：
@@ -205,7 +206,21 @@ Assets/
   6. **剧情变量不跨叙事持久化**：每次请求 `new GameContext`，变量只在单次叙事存活；存档留 P7
   7. **EditMode 输入注入限制**：`KeyboardState + QueueStateEvent + InputSystem.Update()` 注入 ESC 后 `wasPressedThisFrame` 恒为 false（编辑器更新步数恢复），自动测试直调 `CancelCurrentChoice()`，真实 ESC 手动 Play 验证；要自动化需引入 Input System 测试程序集
   8. **命名与体量**：`NarrativePresenter.OnNarrativeChoiceSeleted` 拼写错误；`NarrativePresenter.cs` 405 行超 300 行建议；约 308 行残留注释掉的调试日志
-  9. **仓库卫生**：`Assets/_Recovery/` 与 `Assets/_Recovery.meta` 未跟踪，待确认后清理
+  9. **仓库卫生**：`Assets/_Recovery/` 与 `Assets/_Recovery.meta` 已被 `d18bac1` 提交入库，待从仓库移除
+- P6 当周约束（已结束）：只做编辑器与叙事数据同步，未改 `NarrativeExecutor` / `NarrativeGraphData` 的运行语义（仅新增 `NarrativeNodePositionData` 与 `NodePositions` 布局数据）；Condition 的 `ICondition` 对象与 Event 的 `Actions` 列表仍在 Inspector 编辑；未引入任何新包
+- P6 关键裁定：
+  1. 节点视图持真实 `NarrativeNode` 引用：每次修改先 `Undo.RecordObject(_graphData)` → 改字段 → `EditorUtility.SetDirty` → 刷新摘要；`PopulateView` 期间用 `_isPopulating` 禁止画布回调改数据
+  2. 节点位置属于编辑器布局数据，存 `NarrativeGraphData.NodePositions`（按 `NodeId` 关联），不写进 `NarrativeNode`；旧资产缺位置时按三列网格默认布局，首次拖动时补写
+  3. Choice 每个选项对应独立输出端口（`userData = "Options[i].NextNodeId"`）；选项增删走后端 `RebuildFromData()` 整图重建以重排端口；新建 Choice 默认带一个空选项，`OptionId` 在节点内唯一生成
+  4. 撤销/重做由 `NarrativeGraphWindow` 统一订阅 `Undo.undoRedoPerformed` 重建画布并清空校验面板；节点创建/删除、连线、属性、选项、移动都必须接入 `Undo.RecordObject`
+  5. 校验只读：`NarrativeGraphValidator` 不修改资产，返回 `Error` / `Warning` 分级问题与 `NodeId`；UI 支持点击定位，不自动修复
+- P6 已知技术债与待办：
+  1. Condition 的 `ICondition` 对象与 Event 的 `Actions` 列表仍只能在 Inspector 编辑，窗口内未提供
+  2. `NarrativeGraphView.cs` 936 行、`NarrativeNodeView.cs` 466 行、`NarrativeGraphValidator.cs` 293 行，超/接近 300 行建议按职责拆分
+  3. 选项增删会重排 `Options[i]` 索引并整图重建；后续若需保留选项既有连线，应改为稳定 ID 端口映射
+  4. `NG_Ruins_Guard.asset` 的 `node_start` 无位置记录，首次打开可能压住 `node_dialogue`
+  5. `Assets/_Recovery/0.unity`（7299 行）与 `.meta` 已被 `d18bac1` 提交入库，待移除并加入 `.gitignore`
+  6. P5 遗留技术债（选项条件未实现、`EndingId` 未消费、剧情变量不跨叙事持久化、`OnNarrativeChoiceSeleted` 拼写等）本周未处理
 - （AI 规则：所有方案优先服务当前阶段目标；跨阶段需求按 §8.5 处理）
 
 ## 10. Git 提交规范
@@ -248,6 +263,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-23 | 1.19 | **W6D42 收官**：P6 可视化叙事编辑器 V1 完成；Day 42 最终验收 12 项全部达成，EditMode **367/367 通过**（P5 355 + `NarrativeGraphValidatorTests` 12）；补齐 D39 右键创建节点（`NarrativeNodeSearchWindow` + 画布右键菜单 + `CreateNode`）与 D40 节点属性编辑（`NarrativeNodeView` 卡片内 Dialogue Speaker/Text、Choice 选项、End EndingId 写回数据），Choice 新建默认带 `option_1` 且卡片可增删选项；修复校验面板切资产残留、空 `NodeId` 显示 `[]`、结果面板无滚动、Undo/Redo 后未重建画布、连线创建 Undo 标签写反；`NG_Ruins_Guard.asset` 真实改文本/改选项目标→保存→关闭重开→Validate 0 错误 0 警告，Play 两分支与 ESC 取消回归通过；`docs/Week6_Retro.md` §九补齐汇总、Day 37–42 每日记录、12 项验收核对与第六周提交记录；§7 补 P6 编辑器类条目，§9 标为 P6 已完成并补 P6 关键裁定与技术债；提交 `b2ee57c` 与本次文档提交已推送 `origin/main` |
 | 2026-12-21 | 1.18 | **第六周计划入库**：新增 `docs/Week6_Retro.md`（P6 可视化叙事编辑器 V1，Day 36–42，含本周目标/范围/不做清单、已有代码复用表、GraphView API 预研约束、计划新增的 9 个 Editor 文件结构、每日任务与验收、六大知识点、8 条风险、交付清单与复盘填写占位）；桌面生成阅读副本 `叙事回响_第六周开发计划_可视化叙事编辑器V1.docx`；§9 注明 P6 计划已入库、Day 36 待开始；未创建任何 P6 代码，未安装新包 |
 | 2026-12-21 | 1.17 | **W5D35 收官**：P5 数据驱动叙事运行时 V1 完成；**355 例** EditMode 单测全绿（起点 272 → 355，叙事 +83：图配置 10 + 条件 39 + 动作 12 + 执行器 13 + Presenter 6 + 选项 UI 3）；第五周 9 次提交（`3984056` → `9af4e5c`，96 文件 +5,217 / −6）已推送 `origin/main`；手动 Play 跑通对话 → Choice → 分支 → End 与选项态 ESC 取消；`docs/Week5_Retro.md` §十一补齐汇总、Day 29–35 每日记录、33 项完成标准核对（29 项达成、4 项部分达成）、未完成事项、9 条技术债与 9 条提交记录；§7 补 P5 类条目与 `NarrativeGraphDataEditor`、`ChoiceUI`；§9 标为 **P5 已完成**，补 P5 五条关键裁定与九条技术债；下周进 P6（GraphView 前先做半天 Unity 6.3 API 预研） |
 | 2026-12-15 | 1.16 | **第五周计划入库**：新增 `docs/Week5_Retro.md`（P5 数据驱动叙事运行时 V1，Day 29–35 每日任务、七种节点、GameContext / ICondition / IStoryAction / NarrativeExecutor、范围红线 10 条、关键技术裁定 6 条、完成标准 33 项、复盘填写占位）；桌面生成阅读副本 `叙事回响_第五周开发计划_叙事运行时V1.docx`；§9 注明 P5 计划已入库、Day 29 待开始；未开始任何 P5 编码 |

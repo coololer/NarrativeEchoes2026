@@ -879,28 +879,28 @@ NarrativeExecutor 执行
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增编辑器代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| 编辑器端到端测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 天（Day 36–42，2026-12-21 ~ 2026-12-23） |
+| 新增编辑器代码 | 9 个编辑器脚本共约 2,292 行 C#（`Editor/NarrativeGraph/`）：`NarrativeGraphWindow` 264、`NarrativeGraphView` 936、`NarrativeNodeView` 466、`NarrativeNodeSearchWindow` 84、`NarrativeGraphViewFactory` 38、`NarrativePortView` 27、`NarrativeGraphValidator` 293、`GraphSaveUtility` 26、`NarrativeGraphApiProbeWindow` 152；另新增运行时布局数据类 `NarrativeNodePositionData`（16 行） |
+| 新增测试数量 | 12 例（`NarrativeGraphValidatorTests`：配置校验、目标缺失、分支缺失、重复 NodeId、孤立/不可达警告、不修改原数据） |
+| 测试通过数量 | 367 / 367（EditMode；起点 355） |
+| 编辑器端到端测试 | `NG_Ruins_Guard.asset`：打开窗口 → 改对话文本、改选项目标 → 保存 → 关闭重开节点/连线/文本/位置均在 → `Validate Graph` 0 错误 0 警告；`NG_Ruins_test.asset`：七种节点显示、右键创建、卡片编辑、选项增删、Undo/Redo 均通过；Play 两分支与 ESC 取消无回归，Console 无报错 |
+| 发现的主要 Bug | ① Unity 6.3 `AddManipulator` 是扩展方法，需 `this.AddManipulator(...)`；② 原 D39 缺右键创建节点、D40 缺节点属性编辑界面；③ 新建 Choice 默认 0 个选项，卡片无输入框；④ 切资产时校验面板未清空、全局问题 `NodeId` 为空显示 `[]`、结果面板 180 高度无滚动；⑤ 撤销/重做后画布未按数据重建；⑥ 连线创建 Undo 标签误写为 `Delete Narrative Edge`；⑦ 校验器发现 `NG_Ruins_Guard.asset` 中孤立 `node_end` |
+| 解决方式 | ① 预研确认后统一 `this.AddManipulator`；② 补 `NarrativeNodeSearchWindow` + 右键菜单 + `CreateNode`，`NarrativeNodeView` 卡片内 TextField 编辑写回数据；③ 新建 Choice 默认带 `option_1`，卡片支持「+ 添加选项」/「×」删除并自动生成唯一 `OptionId`，经 `RebuildFromData` 重建刷新端口；④ 窗口清空/隐藏面板、空 `NodeId` 不显示方括号、问题列表放 `ScrollView`；⑤ 窗口订阅 `Undo.undoRedoPerformed` 重建画布并清空面板；⑥ 修正标签；⑦ D41 删除孤立节点并新增 12 例校验测试 |
+| 未完成任务 | 窗口内未做 Condition 的 `ICondition` 对象配置与 Event 的 `Actions` 列表编辑（按计划仍走 Inspector）；四路线条件剧情非本周验收前提；`Assets/_Recovery/0.unity` 仍被 `d18bac1` 跟踪待清理 |
+| 技术债 | ① Condition/Event 内容编辑仍走 Inspector；② `NarrativeGraphView` 936 行、`NarrativeNodeView` 466 行、`NarrativeGraphValidator` 293 行，均超/接近 300 行建议拆分；③ 选项增删会按索引重排输出端口，已连线选项增删依赖整图重建；④ `NG_Ruins_Guard.asset` 的 `node_start` 仍无独立位置记录，首次打开与 `node_dialogue` 可能重叠；⑤ `NarrativeGraphApiProbeWindow` 为预研探针，保留作 API 回归参考；⑥ P5 遗留技术债（选项条件、EndingId 未消费等）本周未处理 |
+| Git 提交记录 | 见下「第六周提交记录」 |
 
 ### 每日记录
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
 | Day 36 | 2026-12-21：完成 Unity 6.3 GraphView API 预研；新增探针窗口 `NarrativeGraphApiProbeWindow.cs`（菜单 `Tools → Narrative Echoes → GraphView API Probe`），验证 `GraphView`、`Node`、`Port`、`Edge`、`GridBackground`、`ContentDragger`、`SelectionDragger`、`RectangleSelector` 与 `Port.ConnectTo`；确认无需新依赖；修正 `AddManipulator` 为扩展方法调用 `this.AddManipulator(...)`；结论记入 Day 36 节 | 编译 0 错误 0 警告；Unity 内实测窗口打开、节点拖动、画布平移缩放正常 | 预研探针，非业务编辑器代码；无新增测试 |
-| Day 37 | 待填写 | 待填写 | 待填写 |
-| Day 38 | 待填写 | 待填写 | 待填写 |
-| Day 39 | 待填写 | 待填写 | 待填写 |
-| Day 40 | 待填写 | 待填写 | 待填写 |
-| Day 41 | 待填写 | 待填写 | 待填写 |
-| Day 42 | 待填写 | 待填写 | 待填写 |
+| Day 37 | 2026-12-21：新增 `NarrativeGraphWindow.cs`（菜单 `Tools → Narrative Echoes → GraphView Graph`，`CreateGUI` 建工具栏，`Selection.activeObject` 取 `NarrativeGraphData`）与 `NarrativeGraphView.cs`（`SetupZoom`、`ContentDragger`/`SelectionDragger`/`RectangleSelector`、`GridBackground`）；提交 `c13c132`（2 文件 +97） | 无自动化测试；离线编译 0 错误 0 警告（2026-12-23 复验） | 窗口打开与画布平移缩放为手动验收；无新增单测 |
+| Day 38 | 2026-12-21：`d18bac1` 新增节点视图基类 `NarrativeNodeView`、工厂 `NarrativeGraphViewFactory` 与示例资产 `NG_Ruins_test.asset`；`3293d73` 补 `PopulateView` 三列网格布局；`2e2f015` 补七种节点摘要；`85b0911` 新增 `NarrativePortView`、`BuildPorts`（Start 无输入、End 无输出、Choice 每选项一输出、Condition 分 True/False、Jump 用 `TargetNodeId`）并补工厂 `ConditionNode` 分支 | 无自动化测试；离线编译 0 错误 0 警告（2026-12-23 复验） | `d18bac1` 把 `Assets/_Recovery/0.unity`（7299 行）一并提交入库，待清理；两份资产合起来才覆盖七种节点（`NG_Ruins_Guard` 含 Choice，`NG_Ruins_test` 含 Condition/Event/Jump），没有单份资产含全部七种 |
+| Day 39 | 2026-12-21：`65cbcdc` 实现 `OnGraphViewChanged` 连线创建写回（`TrySetOutputTarget` 覆盖普通 `NextNodeId`、Choice 的 `Options[i].NextNodeId`、Condition 的 True/False、Jump 的 `TargetNodeId`）并由 `RestoreEdges` 重建连线；`baee789` 实现连线删除 `TryClearOutputTarget` 清空字段；`GetCompatiblePorts` 拦截同节点、同方向、异类型端口 | 无自动化测试；离线编译 0 错误 0 警告（2026-12-23 复验） | 原 12-21 提交未含右键创建节点；2026-12-23 补齐：新增 `NarrativeNodeSearchWindow.cs`（`ISearchWindowProvider` 列出七种节点）与画布右键菜单「创建叙事节点」→ `SearchWindow` → `CreateNode`（自动生成唯一 `NodeId`、写入 `Nodes` 与 `NodePositions`、`Undo.RecordObject` + `SetDirty`；仅允许一个 StartNode）；离线编译通过；2026-12-23 Unity 实测通过（Day 42） |
+| Day 40 | 2026-12-22：`a28884e` 新增 `NarrativeNodePositionData` 与 `NarrativeGraphData.NodePositions`，删节点时同步清引用、删位置，新增 `GraphSaveUtility.Save`（`SetDirty` + `SaveAssetIfDirty`）；`2987a4d` 拖动节点保存位置到资产、`PopulateView` 按保存位置恢复并重建连线，关键修改接入 `Undo.RecordObject` | 无自动化测试；离线编译 0 错误 0 警告（2026-12-23 复验） | 原 12-22 提交仅同步连线目标与位置；2026-12-23 补齐节点属性编辑：`NarrativeNodeView` 为 Dialogue（Speaker/Text）、Choice（各选项 DisplayText 并同步输出端口名）、End（EndingId）提供 TextField，改动写回数据并 `Undo.RecordObject` + `SetDirty` + 刷新摘要，边变化后也刷新各节点摘要；未做：Condition 的 `ICondition` 对象、Event 的 `Actions` 列表仍走 Inspector；2026-12-23 追加：新建 Choice 默认自带 1 个空选项（`option_1`），节点卡片提供「+ 添加选项」与每个选项的「×」删除按钮，自动生成唯一 `OptionId`，选项数量变化后按数据重建画布；离线编译通过；2026-12-23 Unity 实测通过（Day 42） |
+| Day 41 | 2026-12-22：`7cbb14a` 新增 `NarrativeGraphValidator`（复用 `ValidateConfiguration`，检查七类节点目标、Choice 选项、Condition 条件、BFS 可达性警告，不修改数据）；`NarrativeGraphWindow` 增加 Validate Graph 按钮与结果面板（错误红/警告黄/点击定位）、`NarrativeGraphView.FocusNodeById`；新增 `NarrativeGraphValidatorTests` 12 例；删除 `NG_Ruins_Guard.asset` 孤立的 `node_end` | 离线 12/12 通过，全仓 367 例 `[Test]`；2026-12-23 用真实校验器复验资产：`NG_Ruins_Guard` 0 错误 0 警告，`NG_Ruins_test` 3 错误 3 警告（预期内） | 遗留非阻断 3 项（切资产不清空面板、全局问题 `[]`、面板无滚动）已于 2026-12-23 修复并随 `b2ee57c` 提交；`NG_Ruins_Guard` 的 `node_start` 无位置记录，按默认 (0,0) 恢复可能与 `node_dialogue` 轻微重叠 |
+| Day 42 | 2026-12-23：完成 W6D42 全流程验收；`b2ee57c` 补齐 D39 右键创建节点与 D40 节点属性编辑，并修复 Choice 新建默认无选项问题（默认带 `option_1`，卡片可「+ 添加选项」/「×」删除）；真实资产 `NG_Ruins_Guard.asset` 走通改文本、改选项目标、保存、关闭重开、重新校验；测试资产验证七种节点与 Undo/Redo | Unity 6.3 编译无报错；离线编译 0 错误 0 警告；`NG_Ruins_Guard.asset` 0 错误 0 警告；EditMode **367/367 通过**（355 基线 + 12 校验器）；Play 两分支与 ESC 取消正常，Console 无报错 | 最终验收 12 项全部达成（见下「最终验收标准核对」）；Condition 配置与 Event Actions 仍走 Inspector；`NG_Ruins_Guard.asset` 节点布局微调；`NG_Ruins_test.asset` 保留测试期间的连线与位置修正（1 错误 0 警告，预期内）；本周收尾已更新 `AGENTS.md` §9 / §12 |
 
 ### Day 36 技术结论
 
@@ -910,3 +910,34 @@ NarrativeExecutor 执行
 * `GetCompatiblePorts()` 可以过滤同节点端口，并允许不同节点的 Input / Output 配对。
 * 操作器注册采用显式 `this.AddManipulator(...)`，以当前 Unity 6.3 实测代码为准。
 * GraphView 仍属于 Experimental API，后续实现继续以当前 Unity 版本实际编译结果为准。
+
+### 最终验收标准核对（Day 42）
+
+| # | 验收标准 | 结果 | 证据 |
+|---|---|---|---|
+| 1 | 编辑器窗口可正常打开 | 达成 | `Tools → Narrative Echoes → GraphView Graph` 正常打开，选中 `NG_Ruins_Guard.asset` 后显示 7 节点画布 |
+| 2 | 七种节点都能显示 | 达成 | `NG_Ruins_Guard` 显示 Start / Dialogue / Choice / End；`NG_Ruins_test` 与右键菜单覆盖 Condition / Event / Jump，七种节点及端口均正常显示 |
+| 3 | 节点可创建、删除和移动 | 达成 | 右键「创建叙事节点」可创建七种节点（Start 限一个）；节点可拖动、Delete 删除并同步清理引用与位置 |
+| 4 | 端口和连线工作正常 | 达成 | Choice 增删选项后端口同步重建；拖线建立连接、选中连线删除、删节点后清悬空引用均正常 |
+| 5 | 数据可以双向同步 | 达成 | 卡片改 Dialogue 文本、Choice 选项、End EndingId 与 Inspector 数据互相同步；改选项目标后 `Options[1].NextNodeId` 同步变化 |
+| 6 | 资产关闭再打开数据不丢失 | 达成 | 保存后关闭窗口重新选中 `NG_Ruins_Guard.asset`，节点、连线、文本、位置均保持 |
+| 7 | Undo / Redo 基本可用 | 达成 | 节点创建/删除、文本编辑、连线、选项增删均可 `Ctrl+Z` / `Ctrl+Y`，画布随资产数据重建 |
+| 8 | 图结构校验正常 | 达成 | `Validate Graph` 对 `NG_Ruins_Guard.asset` 返回 0 错误 0 警告；校验器 12 例单测通过；点击问题可定位节点，切资产面板清空 |
+| 9 | Runtime 无 UnityEditor 依赖 | 达成 | Runtime 目录对 `UnityEditor`、GraphView、`NarrativeNodeView` / `NarrativeGraphView` / `GraphSaveUtility` 引用 0 处 |
+| 10 | P5 现有功能无回归 | 达成 | `TestPlayground` 的 `TestNPC`（`npc_ruins_guard`）触发对话，两个选项分支到 End 正常；Choice 态 ESC 取消正常；Console 无报错 |
+| 11 | EditMode 测试无回归 | 达成 | Test Runner → EditMode → Run All：**367 / 367 通过**，0 失败 |
+| 12 | 第六周复盘完成、`AGENTS.md` 当前阶段更新 | 达成 | 本文件 §九汇总/每日记录/验收核对已填写；`AGENTS.md` §7、§9、§12 已同步 P6 完成 |
+
+### 第六周提交记录
+
+| 日期 | 提交 | 说明 |
+|---|---|---|
+| 2026-12-21 | `c102a90` | docs: 新增第六周可视化叙事编辑器开发计划 |
+| 2026-12-21 | `eac1c3c` / `c9990fd` | D36 GraphView API 预研探针 + 技术结论 |
+| 2026-12-21 | `c13c132` | D37 创建叙事图编辑器窗口与画布 |
+| 2026-12-21 | `d18bac1` / `3293d73` / `2e2f015` / `85b0911` | D38 节点视图基类、工厂、七种节点视图与端口 |
+| 2026-12-21 | `65cbcdc` / `baee789` | D39 连线数据创建与删除同步 |
+| 2026-12-22 | `a28884e` / `2987a4d` | D40 节点位置数据、删除清理与数据持久化 |
+| 2026-12-22 | `7cbb14a` | D41 叙事图校验器与编辑器集成 |
+| 2026-12-23 | `b2ee57c` | D42 补齐右键创建节点、节点属性编辑、Choice 默认选项，并修复校验面板/Undo 刷新/连线 Undo 标签；调整两份叙事图资产布局 |
+| 2026-12-23 | 本次文档提交 | docs: 完成第六周可视化编辑器复盘（本文件 §九、`AGENTS.md` §7 / §9 / §12） |
