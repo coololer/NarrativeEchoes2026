@@ -9,7 +9,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
     public static class NarrativeGraphViewFactory
     {
         //将runtime叙事节点转换为GraphView视觉节点
-        public static NarrativeNodeView CreateNodeView(NarrativeNode nodeData)
+        public static NarrativeNodeView CreateNodeView(NarrativeNode nodeData, NarrativeGraphData graphData, NarrativeGraphView graphView = null)
         {
             if (nodeData == null)
             {
@@ -18,19 +18,19 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             switch (nodeData)
             {
                 case StartNode startNode:
-                    return new NarrativeNodeView(startNode);
+                    return new NarrativeNodeView(startNode, graphData, graphView);
                 case DialogueNode dialogueNode:
-                    return new NarrativeNodeView(dialogueNode);
+                    return new NarrativeNodeView(dialogueNode, graphData, graphView);
                 case ChoiceNode choiceNode:
-                    return new NarrativeNodeView(choiceNode);
+                    return new NarrativeNodeView(choiceNode, graphData, graphView);
                 case ConditionNode conditionNode:
-                    return new NarrativeNodeView(conditionNode);
+                    return new NarrativeNodeView(conditionNode, graphData, graphView);
                 case EventNode eventNode:
-                    return new NarrativeNodeView(eventNode);
+                    return new NarrativeNodeView(eventNode, graphData, graphView);
                 case JumpNode jumpNode:
-                    return new NarrativeNodeView(jumpNode);
+                    return new NarrativeNodeView(jumpNode, graphData, graphView);
                 case EndNode endNode:
-                    return new NarrativeNodeView(endNode);
+                    return new NarrativeNodeView(endNode, graphData, graphView);
                 default:
                     throw new NotSupportedException($"不支持的叙事节点类型：{nodeData.GetType().Name}");
             }

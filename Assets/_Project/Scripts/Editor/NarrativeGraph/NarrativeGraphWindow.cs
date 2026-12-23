@@ -86,6 +86,10 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void RefreshSelectedGraph()
         {
             _currentGraphData = Selection.activeObject as NarrativeGraphData;
+
+            // 切换资产后旧的校验结果已失效，先清空面板
+            ClearValidationPanel();
+
             if (_saveButton != null)
             {
                 _saveButton.SetEnabled(_currentGraphData != null);
@@ -113,16 +117,53 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void OnEnable()
         {
             Selection.selectionChanged += OnSeletionChanged;
+            Undo.undoRedoPerformed += OnUndoRedoPerformed;
         }
         //窗口禁用时取消监听
         private void OnDisable()
         {
             Selection.selectionChanged -= OnSeletionChanged;
+            Undo.undoRedoPerformed -= OnUndoRedoPerformed;
         }
         //project窗口选中对象发生时调用
         private void OnSeletionChanged()
         {
             RefreshSelectedGraph();
+        }
+        /// <summary>
+        /// 撤销或重做后资产数据已回滚，按当前资产数据重建画布。
+        /// </summary>
+        private void OnUndoRedoPerformed()
+        {
+            if (_graphView == null)
+            {
+                return;
+            }
+
+            _graphView.PopulateView(_currentGraphData);
+            ClearValidationPanel();
+        }
+        /// <summary>
+        /// 清空并隐藏校验结果面板。
+        /// </summary>
+        private void ClearValidationPanel()
+        {
+            if (_validationPanel == null)
+            {
+                return;
+            }
+
+            _validationPanel.Clear();
+            _validationPanel.style.display = DisplayStyle.None;
+        }
+        /// <summary>
+        /// 格式化校验问题关联的节点位置，全局问题不带节点前缀。
+        /// </summary>
+        private static string FormatIssueLocation(NarrativeGraphValidator.Issue issue)
+        {
+            return string.IsNullOrWhiteSpace(issue.NodeId)
+                ? string.Empty
+                : $"[{issue.NodeId}] ";
         }
         /// <summary>
         /// 保存当前正在编辑的叙事图
@@ -149,15 +190,17 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
 
             foreach (var issue in issues)
             {
+                string location = FormatIssueLocation(issue);
+
                 if (issue.Level == NarrativeGraphValidator.Severity.Error)
                 {
                     errorCount++;
-                    Debug.LogError($"[Narrative Graph] [{issue.NodeId}] {issue.Message}", _currentGraphData);
+                    Debug.LogError($"[Narrative Graph] {location}{issue.Message}", _currentGraphData);
                 }
                 else
                 {
                     warningCount++;
-                    Debug.LogWarning($"[Narrative Graph] [{issue.NodeId}] {issue.Message}", _currentGraphData);
+                    Debug.LogWarning($"[Narrative Graph] {location}{issue.Message}", _currentGraphData);
                 }
             }
 
@@ -183,6 +226,14 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             summaryLabel.style.fontSize = 13;
             _validationPanel.Add(summaryLabel);
 
+            // 问题条目放进滚动视图，条目较多时可在面板内滚动
+            ScrollView issueScrollView = new ScrollView(ScrollViewMode.Vertical);
+            issueScrollView.style.flexGrow = 1;
+            issueScrollView.style.maxHeight = 138;
+            issueScrollView.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            issueScrollView.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            _validationPanel.Add(issueScrollView);
+
             foreach (var issue in issues)
             {
                 string severity = issue.Level == NarrativeGraphValidator.Severity.Error ? "[Error]" : "[Warning]";
@@ -195,7 +246,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     }
                 });
 
-                issueButton.text = $"{severity} [{issue.NodeId}] {issue.Message}";
+                issueButton.text = $"{severity} {FormatIssueLocation(issue)}{issue.Message}";
                 issueButton.style.whiteSpace = WhiteSpace.Normal;
                 issueButton.style.marginBottom = 2;
                 issueButton.style.unityTextAlign = TextAnchor.MiddleLeft;
@@ -207,7 +258,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                 // 没有关联节点的全局问题不可点击
                 issueButton.SetEnabled(!string.IsNullOrWhiteSpace(issue.NodeId));
 
-                _validationPanel.Add(issueButton);
+                issueScrollView.Add(issueButton);
             }
         }
     }

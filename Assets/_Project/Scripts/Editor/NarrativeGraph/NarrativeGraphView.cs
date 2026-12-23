@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEditor;
 using UnityEngine.UIElements;
@@ -19,6 +20,9 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private NarrativeGraphData _graphData;
         //是否正在重建画布 避免清理旧元素时修改真实数据
         private bool _isPopulating;
+        //节点搜索菜单及待创建节点的画布坐标
+        private NarrativeNodeSearchWindow _searchWindow;
+        private Vector2 _pendingNodePosition;
 
         /// <summary>
         /// 初始化叙事图画布
@@ -33,6 +37,9 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             this.AddManipulator(new RectangleSelector());
 
             graphViewChanged += OnGraphViewChanged;
+
+            //右键画布时追加“创建叙事节点”菜单
+            RegisterCallback<ContextualMenuPopulateEvent>(OnContextualMenuPopulate);
 
             GridBackground grid = new GridBackground();
             Insert(0, grid);
@@ -70,7 +77,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                         continue;
                     }
 
-                    NarrativeNodeView nodeView = NarrativeGraphViewFactory.CreateNodeView(nodeData);
+                    NarrativeNodeView nodeView = NarrativeGraphViewFactory.CreateNodeView(nodeData, graphData, this);
 
                     // 默认网格位置
                     int column = index % 3;
@@ -109,6 +116,19 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             {
                 _isPopulating = false;
             }
+        }
+
+        /// <summary>
+        /// 按当前叙事图数据重建画布，用于节点结构（如 Choice 选项增删）变化后刷新视图。
+        /// </summary>
+        public void RebuildFromData()
+        {
+            if (_graphData == null)
+            {
+                return;
+            }
+
+            PopulateView(_graphData);
         }
 
         /// <summary>
@@ -407,6 +427,8 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     Debug.Log($"节点数据及位置已删除：{nodeId}");
                 }
             }
+            //节点或连线变化后刷新各节点摘要（Next / Target 等字段可能已改变）
+            RefreshNodeSummaries();
             if (change.edgesToCreate == null)
             {
                 return change;
@@ -434,7 +456,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                     Debug.LogWarning("输出端口没有配置数据字段。");
                     continue;
                 }
-                Undo.RecordObject(_graphData, "Delete Narrative Edge");
+                Undo.RecordObject(_graphData, "Create Narrative Edge");
                 bool success = TrySetOutputTarget(sourceView.NodeData, fieldName, targetView.NodeData.NodeId);
 
                 if (success)
@@ -451,7 +473,161 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                 }
             }
 
+            RefreshNodeSummaries();
             return change;
+        }
+
+        /// <summary>
+        /// 右键画布时添加创建叙事节点菜单项。
+        /// </summary>
+        private void OnContextualMenuPopulate(ContextualMenuPopulateEvent evt)
+        {
+            if (_graphData == null)
+            {
+                return;
+            }
+
+            // 右键位置换算为画布内容坐标，避免缩放和平移影响落点
+            Vector2 graphPosition = contentViewContainer.WorldToLocal(evt.mousePosition);
+            Vector2 windowPosition = new Vector2(evt.mousePosition.x, evt.mousePosition.y);
+
+            evt.menu.AppendAction("创建叙事节点", _ => OpenNodeSearchWindow(graphPosition, windowPosition));
+        }
+
+        /// <summary>
+        /// 记录节点落点并打开节点类型搜索菜单。
+        /// </summary>
+        private void OpenNodeSearchWindow(Vector2 graphPosition, Vector2 windowPosition)
+        {
+            _pendingNodePosition = graphPosition;
+            if (_searchWindow == null)
+            {
+                _searchWindow = ScriptableObject.CreateInstance<NarrativeNodeSearchWindow>();
+                _searchWindow.Initialize(CreateNodeFromSearch);
+            }
+
+            SearchWindow.Open(new SearchWindowContext(windowPosition), _searchWindow);
+        }
+
+        /// <summary>
+        /// 搜索菜单选定节点类型后创建节点。
+        /// </summary>
+        private void CreateNodeFromSearch(Type nodeType)
+        {
+            CreateNode(nodeType, _pendingNodePosition);
+        }
+
+        /// <summary>
+        /// 在指定画布坐标创建叙事节点，并同步写入资产数据。
+        /// </summary>
+        private void CreateNode(Type nodeType, Vector2 position)
+        {
+            if (_graphData == null || nodeType == null || !typeof(NarrativeNode).IsAssignableFrom(nodeType))
+            {
+                return;
+            }
+
+            if (nodeType == typeof(StartNode) && _graphData.Nodes != null && _graphData.Nodes.Exists(item => item is StartNode))
+            {
+                Debug.LogWarning("[NarrativeGraph] 叙事图只能有一个 StartNode。");
+                return;
+            }
+
+            Undo.RecordObject(_graphData, "Create Narrative Node");
+
+            NarrativeNode node = (NarrativeNode)Activator.CreateInstance(nodeType);
+            node.NodeId = GenerateUniqueNodeId(nodeType);
+
+            // 新建 Choice 节点时自带一个空选项，保证节点创建后即可直接编辑和连线
+            if (node is ChoiceNode newChoiceNode)
+            {
+                if (newChoiceNode.Options == null)
+                {
+                    newChoiceNode.Options = new List<ChoiceOptionData>();
+                }
+
+                newChoiceNode.Options.Add(new ChoiceOptionData
+                {
+                    OptionId = "option_1",
+                    DisplayText = string.Empty,
+                    NextNodeId = string.Empty
+                });
+            }
+
+            if (_graphData.Nodes == null)
+            {
+                _graphData.Nodes = new List<NarrativeNode>();
+            }
+            _graphData.Nodes.Add(node);
+
+            if (_graphData.NodePositions == null)
+            {
+                _graphData.NodePositions = new List<NarrativeNodePositionData>();
+            }
+            _graphData.NodePositions.Add(new NarrativeNodePositionData
+            {
+                NodeId = node.NodeId,
+                Position = position
+            });
+
+            NarrativeNodeView nodeView = NarrativeGraphViewFactory.CreateNodeView(node, _graphData, this);
+            nodeView.SetPosition(new Rect(position, new Vector2(240f, 150f)));
+            AddElement(nodeView);
+
+            EditorUtility.SetDirty(_graphData);
+            Debug.Log($"[NarrativeGraph] 已创建节点：{node.NodeId} ({nodeType.Name})");
+        }
+
+        /// <summary>
+        /// 按节点类型生成不与现有节点或位置冲突的稳定 NodeId。
+        /// </summary>
+        private string GenerateUniqueNodeId(Type nodeType)
+        {
+            string prefix;
+            if (nodeType == typeof(StartNode))
+                prefix = "start";
+            else if (nodeType == typeof(DialogueNode))
+                prefix = "dialogue";
+            else if (nodeType == typeof(ChoiceNode))
+                prefix = "choice";
+            else if (nodeType == typeof(ConditionNode))
+                prefix = "condition";
+            else if (nodeType == typeof(EventNode))
+                prefix = "event";
+            else if (nodeType == typeof(JumpNode))
+                prefix = "jump";
+            else if (nodeType == typeof(EndNode))
+                prefix = "end";
+            else
+                prefix = "node";
+
+            int suffix = 1;
+            while (true)
+            {
+                string candidate = $"{prefix}_{suffix}";
+                bool existsInNodes = _graphData.Nodes != null
+                    && _graphData.Nodes.Exists(item => item != null && item.NodeId == candidate);
+                bool existsInPositions = _graphData.NodePositions != null
+                    && _graphData.NodePositions.Exists(item => item != null && item.NodeId == candidate);
+
+                if (!existsInNodes && !existsInPositions)
+                {
+                    return candidate;
+                }
+
+                suffix++;
+            }
+        }
+
+        /// <summary>
+        /// 刷新画布中所有节点视图的摘要文本。
+        /// </summary>
+        private void RefreshNodeSummaries()
+        {
+            foreach (NarrativeNodeView nodeView in graphElements.OfType<NarrativeNodeView>())
+            {
+                nodeView.RefreshSummary();
+            }
         }
 
         /// <summary>

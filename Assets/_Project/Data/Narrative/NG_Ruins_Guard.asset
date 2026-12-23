@@ -24,17 +24,17 @@ MonoBehaviour:
   - rid: 1422645343354093633
   NodePositions:
   - NodeId: choice_01
-    Position: {x: 319, y: 121}
+    Position: {x: 374, y: 5}
   - NodeId: node_dialogue
-    Position: {x: 165, y: 0}
+    Position: {x: 132, y: 0}
   - NodeId: dialogue_a
-    Position: {x: 487, y: -40}
+    Position: {x: 622, y: -53}
   - NodeId: dialogue_b
-    Position: {x: 487, y: 262}
+    Position: {x: 622, y: 146}
   - NodeId: end_a
-    Position: {x: 659, y: -40}
+    Position: {x: 904, y: -53}
   - NodeId: end_b
-    Position: {x: 637, y: 262}
+    Position: {x: 904, y: 146}
   references:
     version: 2
     RefIds:
