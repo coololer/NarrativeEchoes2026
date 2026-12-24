@@ -131,6 +131,86 @@ namespace NarrativeEchoes.Character
             return false;
         }
 
+        /// <summary>
+        /// 从存档恢复角色运行时状态。
+        /// 先完整验证输入，再一次性替换数据，避免非法存档造成半恢复。
+        /// </summary>
+        public bool RestoreRuntimeState(
+            int currentHP,
+            int currentMP,
+            IReadOnlyList<StatModifier> modifiers)
+        {
+            // 第一阶段：验证基础数值。
+            if (currentHP < 0 || currentHP > MaxHP)
+                return false;
+
+            if (currentMP < 0 || currentMP > MaxMP)
+                return false;
+
+            if (modifiers == null)
+                return false;
+
+            // 先构造新集合。验证期间不修改当前角色状态。
+            List<StatModifier> restoredModifiers =
+                new List<StatModifier>(modifiers.Count);
+
+            HashSet<string> modifierIds = new HashSet<string>();
+
+            for (int i = 0; i < modifiers.Count; i++)
+            {
+                StatModifier modifier = modifiers[i];
+
+                if (modifier == null)
+                    return false;
+
+                if (string.IsNullOrWhiteSpace(modifier.ModifierId))
+                    return false;
+
+                if (!modifierIds.Add(modifier.ModifierId))
+                    return false;
+
+                if (!Enum.IsDefined(typeof(StatType), modifier.StatType))
+                    return false;
+
+                if (!Enum.IsDefined(typeof(ModifierType), modifier.ModifierType))
+                    return false;
+
+                // 创建副本，避免恢复后继续引用调用方传入的可变对象。
+                restoredModifiers.Add(
+                    new StatModifier(
+                        modifier.ModifierId,
+                        modifier.StatType,
+                        modifier.ModifierType,
+                        modifier.Value));
+            }
+
+            // 第二阶段：全部验证通过，才正式修改角色状态。
+            bool healthChanged = CurrentHP != currentHP;
+            bool manaChanged = CurrentMP != currentMP;
+
+            CurrentHP = currentHP;
+            CurrentMP = currentMP;
+
+            _modifiers = restoredModifiers;
+
+            // 复用现有事件契约，让已经订阅的 UI 更新。
+            if (healthChanged)
+            {
+                HealthChanged?.Invoke(CurrentHP, MaxHP);
+                EventBus.Raise(
+                    new HealthChangedEvent(OwnerId, CurrentHP, MaxHP));
+            }
+
+            if (manaChanged)
+            {
+                ManaChanged?.Invoke(CurrentMP, MaxMP);
+                EventBus.Raise(
+                    new ManaChangedEvent(OwnerId, CurrentMP, MaxMP));
+            }
+
+            return true;
+        }
+
         /// <summary>指定 ID 的修正是否已经存在。</summary>
         private bool ContainsModifier(string modifierId)
         {

@@ -1,5 +1,6 @@
 using NarrativeEchoes.Character;
 using NarrativeEchoes.Core;
+using NarrativeEchoes.Save;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -158,6 +159,57 @@ namespace NarrativeEchoes.Inventory
             Debug.Log($"[背包] 移除 {Describe(itemId)} ×{removed}，" +
                 $"剩余 {_inventory.GetCount(itemId)}");
             return removed;
+        }
+        /// <summary>
+        /// 从存档恢复背包。
+        /// 不调用 AddItem，不广播获得物品或背包变化事件。
+        /// </summary>
+        public bool RestoreFromSave(InventorySaveData saveData)
+        {
+            EnsureInitialized();
+
+            if (saveData == null)
+                return false;
+
+            // 存档容量必须与当前背包配置一致。
+            if (saveData.Capacity != _inventory.Capacity)
+                return false;
+
+            if (saveData.Slots == null)
+                return false;
+
+            if (saveData.Slots.Count > _inventory.Capacity)
+                return false;
+
+            List<InventorySlot> restoredSlots =
+                new List<InventorySlot>(saveData.Slots.Count);
+
+            for (int i = 0; i < saveData.Slots.Count; i++)
+            {
+                InventorySlotSaveData savedSlot = saveData.Slots[i];
+
+                if (savedSlot == null)
+                    return false;
+
+                if (string.IsNullOrWhiteSpace(savedSlot.ItemId))
+                    return false;
+
+                if (savedSlot.Amount <= 0)
+                    return false;
+
+                // 必须能在当前物品配置表中找到对应配置。
+                if (!_itemLookup.TryGetValue(
+                    savedSlot.ItemId, out ItemData itemData))
+                    return false;
+
+                if (savedSlot.Amount > itemData.MaxStack)
+                    return false;
+
+                restoredSlots.Add(
+                    new InventorySlot(savedSlot.ItemId, savedSlot.Amount));
+            }
+
+            return _inventory.RestoreSlots(restoredSlots);
         }
 
         /// <summary>查询某种物品的当前数量。</summary>

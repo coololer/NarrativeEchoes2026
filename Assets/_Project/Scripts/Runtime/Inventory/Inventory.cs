@@ -218,5 +218,50 @@ namespace NarrativeEchoes.Inventory
                 GetCount(itemId)));
             return removed;
         }
+        /// <summary>
+        /// 从已验证的格位快照恢复背包。
+        /// 全部验证通过后才替换内部数据，不触发任何背包事件。
+        /// </summary>
+        public bool RestoreSlots(IReadOnlyList<InventorySlot> slots)
+        {
+            if (slots == null)
+                return false;
+
+            if (slots.Count > _capacity)
+                return false;
+
+            List<InventorySlot> restoredSlots =
+                new List<InventorySlot>(slots.Count);
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                InventorySlot slot = slots[i];
+
+                if (slot == null)
+                    return false;
+
+                if (string.IsNullOrWhiteSpace(slot.ItemId))
+                    return false;
+
+                if (slot.Amount <= 0)
+                    return false;
+
+                if (!IsRegistered(slot.ItemId))
+                    return false;
+
+                if (slot.Amount > _maxStacks[slot.ItemId])
+                    return false;
+
+                // 创建副本，避免引用调用方传入的格位对象。
+                restoredSlots.Add(
+                    new InventorySlot(slot.ItemId, slot.Amount));
+            }
+
+            // 所有数据验证通过后才替换，避免部分恢复。
+            _slots.Clear();
+            _slots.AddRange(restoredSlots);
+
+            return true;
+        }
     }
 }
