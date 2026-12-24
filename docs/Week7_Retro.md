@@ -1183,11 +1183,11 @@ P7 完成后，项目就具备了比较完整的 RPG 基础闭环：
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 43 | 待填写 | 待填写 | 待填写 |
-| Day 44 | 待填写 | 待填写 | 待填写 |
-| Day 45 | 待填写 | 待填写 | 待填写 |
-| Day 46 | 待填写 | 待填写 | 待填写 |
-| Day 47 | 待填写 | 待填写 | 待填写 |
+| Day 43 | 建立存档 DTO：`SaveData` / `PlayerSaveData`（含 `StatModifierSaveData`）/ `InventorySaveData` / `QuestSaveData` / `NarrativeSaveData` | 新增 `SaveDataTests` 7 例，离线编译通过（提交 `6c603f4`） | 偏差：未建 `SaveResult` 枚举，失败以异常表达；提交夹带了 `NG_Ruins_test.asset` 的 3 个 D40 手测节点（`dialogue_1` / `end_1` / `choice_1`），待清理 |
+| Day 44 | `SaveDataCollector.CapturePlayer` / `CaptureInventory`；`CharacterStats.Modifiers` 只读视图；背包按格位顺序导出 `InventorySlotSaveData` | 新增 `SaveDataCollectorTest` 6 例（提交 `b893ba4`） | 采集为纯读快照，DTO 不引用 SO；`ItemId` 失效校验留到恢复阶段 |
+| Day 45 | `SaveDataCollector.CaptureQuests` / `CaptureNarrative`；`GameContext.StoryVariables` 只读视图；任务目标按稳定 `ObjectiveId`、奖励按 `ItemId + GrantedAmount` 采集 | 新增 `SaveDataQuestNarrativeTests` 8 例（提交 `2caaf1c`） | 剧情只存整数变量，不保存 `NarrativeExecutor` 执行中状态；累计已提交测试 367 + 34 = **401 例** |
+| Day 46 | `SaveManager`：`slot_01..03.json`、`persistentDataPath/Saves`、临时文件 + 备份替换写入、版本号校验、空文件 / 损坏 JSON 拒绝；`Packages/manifest.json` 安装 `com.unity.nuget.newtonsoft-json` | 新增 `SaveManagerTests` 13 例，共 47 例（提交 `5f4102f`） | `TypeNameHandling.None`（存档 DTO 无多态字段，天然规避 `$type` 风险）；`Save` 会回写入参 `SaveVersion` / `SaveTimeUtc`；`Load` 未校验嵌套数据完整性，留 Day 47 两阶段校验 |
+| Day 47 | 部分完成（角色 + 背包）：`CharacterStats.RestoreRuntimeState`、`Inventory.RestoreSlots`、`InventoryManager.RestoreFromSave`，均为「先验证再一次性替换」且不触发拾取 / 背包 / 奖励事件 | `CharacterStatsRestoreTests` 10 例 + `InventoryRestoreTests` 14 例全部通过，全仓 EditMode **425 / 425**（首轮 `InventoryRestoreTests` 14/14 挂在 SetUp，已修为 `arraySize + 逐元素赋值`） | 未做：`SaveResult` 结果化接口、`SaveManager` 两阶段恢复编排与 `LoadGame`、任务 / 剧情 / 位置恢复、UI 刷新通知；「恢复流程不修改现有状态」的整链验证待 `SaveManager` 编排完成后再补 |
 | Day 48 | 待填写 | 待填写 | 待填写 |
 | Day 49 | 待填写 | 待填写 | 待填写 |
 
