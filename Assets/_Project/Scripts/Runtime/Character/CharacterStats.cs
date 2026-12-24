@@ -35,7 +35,8 @@ namespace NarrativeEchoes.Character
 
         /// <summary>幸运：当前没有修正通道，直接是配置值。</summary>
         public int Luck { get; private set; }
-
+        //当前生效的属性修正 只读给存档系统或其他
+        public IReadOnlyList<StatModifier> Modifiers => _modifiers;
         // 基础值只在构造时写入，之后不再变化；
         // 修正只影响最终值的计算，绝不回写配置资产。
         private readonly int _baseAttack;
