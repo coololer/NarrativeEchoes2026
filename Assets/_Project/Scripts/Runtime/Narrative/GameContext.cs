@@ -13,6 +13,8 @@ namespace NarrativeEchoes.Narrative
         public InventoryManager Inventory { get; }
         public QuestManager Quests { get; }
         private readonly Dictionary<string, int> _storyVariables = new Dictionary<string, int>();
+        //当前剧情整数变量的只读视图 供存档采集等系统读取
+        public IReadOnlyDictionary<string, int> StoryVariables => _storyVariables;
         public GameContext(
             CharacterStats stats,
             InventoryManager inventory,
