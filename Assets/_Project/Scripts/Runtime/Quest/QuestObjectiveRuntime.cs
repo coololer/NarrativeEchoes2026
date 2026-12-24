@@ -45,5 +45,12 @@ namespace NarrativeEchoes.Quest
             CurrentAmount += applied;
             return applied;
         }
+        //恢复存档中的目标进度
+        public bool RestoreCurrentAmount(int amount)
+        {
+            if (amount < 0 || amount > RequiredAmount) return false;
+            CurrentAmount = amount;
+            return true;
+        }
     }
 }

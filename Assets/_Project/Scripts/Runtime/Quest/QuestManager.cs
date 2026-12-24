@@ -1,5 +1,6 @@
 using NarrativeEchoes.Core;
 using NarrativeEchoes.Inventory;
+using NarrativeEchoes.Save;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -228,6 +229,77 @@ namespace NarrativeEchoes.Quest
             Debug.Log($"[quest]任务失败：{runtime.Data.Title}");
             EventBus.Raise(new QuestChangedEvent(questId));
             return QuestOperationResult.Success;
+        }
+        /// <summary>
+        /// 从存档整体恢复任务运行时状态。
+        /// 先在临时字典中完成全部验证，成功后再替换当前任务表。
+        /// 不接取任务、不发放奖励、不推进任务事件。
+        /// </summary>
+        public bool RestoreFromSave(QuestSaveData saveData)
+        {
+            if (saveData == null || saveData.Quests == null)
+            {
+                Debug.LogWarning("[quest]任务存档为空，恢复失败。");
+                return false;
+            }
+
+            var restoredQuests = new Dictionary<string, QuestRuntime>();
+            var seenQuestIds = new HashSet<string>();
+
+            // 第一阶段：准备并验证所有任务，不修改当前运行时状态。
+            for (int i = 0; i < saveData.Quests.Count; i++)
+            {
+                QuestEntrySaveData entry = saveData.Quests[i];
+
+                if (entry == null || string.IsNullOrWhiteSpace(entry.QuestId))
+                {
+                    Debug.LogWarning($"[quest]第 {i} 条任务存档无效。");
+                    return false;
+                }
+
+                if (!seenQuestIds.Add(entry.QuestId))
+                {
+                    Debug.LogWarning($"[quest]任务存档存在重复 ID：{entry.QuestId}");
+                    return false;
+                }
+
+                if (!_configs.TryGetValue(entry.QuestId, out QuestData config) ||
+                    config == null)
+                {
+                    Debug.LogWarning($"[quest]找不到任务配置：{entry.QuestId}");
+                    return false;
+                }
+
+                QuestRuntime runtime = new QuestRuntime(config);
+
+                if (!runtime.RestoreRuntimeState(
+                        entry.State,
+                        entry.Objectives,
+                        entry.Rewards))
+                {
+                    Debug.LogWarning($"[quest]任务状态数据无效：{entry.QuestId}");
+                    return false;
+                }
+
+                restoredQuests.Add(entry.QuestId, runtime);
+            }
+
+            // 第二阶段：所有任务验证成功，整体替换运行时任务表。
+            _quests.Clear();
+
+            foreach (KeyValuePair<string, QuestRuntime> pair in restoredQuests)
+            {
+                _quests.Add(pair.Key, pair.Value);
+            }
+
+            // 状态恢复完成后通知 UI 刷新。
+            foreach (KeyValuePair<string, QuestRuntime> pair in _quests)
+            {
+                EventBus.Raise(new QuestChangedEvent(pair.Key));
+            }
+
+            Debug.Log($"[quest]任务恢复成功，共 {restoredQuests.Count} 条。");
+            return true;
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using NarrativeEchoes.Save;
 using System;
 using System.Collections.Generic;
 
@@ -156,7 +157,170 @@ namespace NarrativeEchoes.Quest
             State = QuestState.Failed;
             return true;
         }
+        /// <summary>
+        /// 原子恢复任务运行时状态。
+        /// 先完整校验状态、目标和奖励，再统一应用，避免出现半恢复。
+        /// </summary>
+        public bool RestoreRuntimeState(
+            int state,
+            IReadOnlyList<QuestObjectiveSaveData> savedObjectives,
+            IReadOnlyList<QuestRewardSaveData> savedRewards)
+        {
+            // 1. 校验任务状态枚举
+            if (!Enum.IsDefined(typeof(QuestState), state))
+                return false;
 
+            QuestState restoredState = (QuestState)state;
+
+            // 运行时任务表只保存已接取任务，不允许恢复 Locked / Available
+            if (restoredState == QuestState.Locked ||
+                restoredState == QuestState.Available)
+                return false;
+
+            if (savedObjectives == null || savedRewards == null)
+                return false;
+
+            // 2. 校验目标数量必须与当前配置完全一致
+            if (savedObjectives.Count != _objectives.Count)
+                return false;
+
+            // 3. 校验奖励数量必须与当前配置完全一致
+            if (savedRewards.Count != _rewards.Count)
+                return false;
+
+            // 4. 先校验所有目标，不修改运行时
+            for (int i = 0; i < _objectives.Count; i++)
+            {
+                QuestObjectiveRuntime objective = _objectives[i];
+                QuestObjectiveSaveData saved = null;
+
+                for (int j = 0; j < savedObjectives.Count; j++)
+                {
+                    if (savedObjectives[j] == null)
+                        return false;
+
+                    if (savedObjectives[j].ObjectiveId == objective.Data.ObjectiveId)
+                    {
+                        if (saved != null)
+                            return false;
+
+                        saved = savedObjectives[j];
+                    }
+                }
+
+                if (saved == null)
+                    return false;
+
+                if (saved.CurrentAmount < 0 ||
+                    saved.CurrentAmount > objective.RequiredAmount)
+                    return false;
+            }
+
+            // 5. 校验所有奖励，不修改运行时
+            for (int i = 0; i < _rewards.Count; i++)
+            {
+                QuestRewardRuntime reward = _rewards[i];
+                QuestRewardSaveData saved = null;
+
+                for (int j = 0; j < savedRewards.Count; j++)
+                {
+                    if (savedRewards[j] == null)
+                        return false;
+
+                    if (savedRewards[j].ItemId == reward.Data.ItemId)
+                    {
+                        if (saved != null)
+                            return false;
+
+                        saved = savedRewards[j];
+                    }
+                }
+
+                if (saved == null)
+                    return false;
+
+                if (saved.GrantedAmount < 0 ||
+                    saved.GrantedAmount > reward.RequiredAmount)
+                    return false;
+            }
+
+            // 6. 校验状态与目标进度的一致性
+            bool allObjectivesCompleted = _objectives.Count>0;
+
+            for (int i = 0; i < savedObjectives.Count; i++)
+            {
+                QuestObjectiveSaveData saved = savedObjectives[i];
+                QuestObjectiveRuntime objective = FindObjective(saved.ObjectiveId);
+
+                if (objective == null)
+                    return false;
+
+                if (saved.CurrentAmount < objective.RequiredAmount)
+                    allObjectivesCompleted = false;
+            }
+
+            if (restoredState == QuestState.ReadyToTurnIn ||
+                restoredState == QuestState.Completed)
+            {
+                if (!allObjectivesCompleted)
+                    return false;
+            }
+
+            if ((restoredState == QuestState.InProgress ||
+                restoredState == QuestState.Failed) &&
+                allObjectivesCompleted)
+                return false;
+
+            // 7. 已完成任务必须全部奖励到账
+            if (restoredState == QuestState.Completed)
+            {
+                for (int i = 0; i < savedRewards.Count; i++)
+                {
+                    QuestRewardSaveData saved = savedRewards[i];
+                    QuestRewardRuntime reward = FindReward(saved.ItemId);
+
+                    if (reward == null ||
+                        saved.GrantedAmount < reward.RequiredAmount)
+                        return false;
+                }
+            }
+
+            // 8. 全部校验通过，开始应用数据
+            for (int i = 0; i < _objectives.Count; i++)
+            {
+                QuestObjectiveRuntime objective = _objectives[i];
+
+                for (int j = 0; j < savedObjectives.Count; j++)
+                {
+                    if (savedObjectives[j].ObjectiveId != objective.Data.ObjectiveId)
+                        continue;
+
+                    if (!objective.RestoreCurrentAmount(savedObjectives[j].CurrentAmount))
+                        return false;
+
+                    break;
+                }
+            }
+
+            for (int i = 0; i < _rewards.Count; i++)
+            {
+                QuestRewardRuntime reward = _rewards[i];
+
+                for (int j = 0; j < savedRewards.Count; j++)
+                {
+                    if (savedRewards[j].ItemId != reward.Data.ItemId)
+                        continue;
+
+                    if (!reward.RestoreGrantedAmount(savedRewards[j].GrantedAmount))
+                        return false;
+
+                    break;
+                }
+            }
+
+            State = restoredState;
+            return true;
+        }
         /// <summary>
         /// 由配置生成目标运行时。空条目跳过：这类错误已由 QuestData.OnValidate 在编辑期提示，
         /// 运行时若抛异常会让整条任务无法接取。

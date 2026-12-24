@@ -51,5 +51,12 @@ namespace NarrativeEchoes.Quest
             GrantedAmount += applied;
             return applied;
         }
+        //恢复存档中的奖励发放记录
+        public bool RestoreGrantedAmount(int amount)
+        {
+            if (amount < 0 || amount > RequiredAmount) return false;
+            GrantedAmount = amount;
+            return true;
+        }
     }
 }

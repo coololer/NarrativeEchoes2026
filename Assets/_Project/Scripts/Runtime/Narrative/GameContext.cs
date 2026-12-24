@@ -1,6 +1,7 @@
 using NarrativeEchoes.Character;
 using NarrativeEchoes.Inventory;
 using NarrativeEchoes.Quest;
+using NarrativeEchoes.Save;
 using System.Collections.Generic;
 namespace NarrativeEchoes.Narrative
 {
@@ -12,7 +13,7 @@ namespace NarrativeEchoes.Narrative
         public CharacterStats Stats { get; }
         public InventoryManager Inventory { get; }
         public QuestManager Quests { get; }
-        private readonly Dictionary<string, int> _storyVariables = new Dictionary<string, int>();
+        private Dictionary<string, int> _storyVariables = new Dictionary<string, int>();
         //当前剧情整数变量的只读视图 供存档采集等系统读取
         public IReadOnlyDictionary<string, int> StoryVariables => _storyVariables;
         public GameContext(
@@ -38,6 +39,35 @@ namespace NarrativeEchoes.Narrative
         {
             if (string.IsNullOrWhiteSpace(key)) return;
             _storyVariables[key] = value;
+        }
+        /// <summary>
+        /// 整体恢复剧情整数变量。
+        /// 先验证全部数据，再替换当前字典，失败时保持原状态。
+        /// </summary>
+        public bool RestoreStoryVariables(
+            IReadOnlyList<StoryVariableSaveData> variables)
+        {
+            if (variables == null)
+                return false;
+
+            var restored = new Dictionary<string, int>();
+
+            for (int i = 0; i < variables.Count; i++)
+            {
+                StoryVariableSaveData entry = variables[i];
+
+                if (entry == null || string.IsNullOrWhiteSpace(entry.Key))
+                    return false;
+
+                if (restored.ContainsKey(entry.Key))
+                    return false;
+
+                restored.Add(entry.Key, entry.Value);
+            }
+
+            // 所有数据验证通过后，才整体替换。
+            _storyVariables = restored;
+            return true;
         }
         public bool TryGetStoryVariable(string key ,out int value)
         {
