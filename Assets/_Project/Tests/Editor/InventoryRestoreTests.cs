@@ -248,7 +248,7 @@ namespace NarrativeEchoes.Inventory.Tests
         }
 
         [Test]
-        public void Restore_DoesNotRaiseInventoryEvents()
+        public void Restore_RaisesOnlyInventoryChangedEvent()
         {
             SubscribeInventoryEvents();
 
@@ -258,9 +258,34 @@ namespace NarrativeEchoes.Inventory.Tests
 
             Assert.IsTrue(_manager.RestoreFromSave(data));
 
+            // 读档不能模拟「获得 / 移除物品」，否则任务进度与拾取提示会被重复触发。
             Assert.AreEqual(0, _addedEventCount);
             Assert.AreEqual(0, _removedEventCount);
-            Assert.AreEqual(0, _changedEventCount);
+            // 但必须广播一次背包变化，让 InventoryUI 等观察者刷新读档后的内容。
+            Assert.AreEqual(1, _changedEventCount);
+        }
+
+        [Test]
+        public void NotifyPreparedRestore_RepeatedCall_RaisesInventoryChangedOnce()
+        {
+            InventorySaveData data = CreateSave(
+                new InventorySlotSaveData { ItemId = PotionId, Amount = 5 }
+            );
+
+            Assert.IsTrue(_manager.TryPrepareRestore(
+                data,
+                out InventoryManager.PreparedRestoreState prepared,
+                out string error), error);
+            Assert.IsTrue(_manager.ApplyPreparedRestore(prepared));
+
+            SubscribeInventoryEvents();
+
+            Assert.IsTrue(_manager.NotifyPreparedRestore(prepared));
+            Assert.IsFalse(_manager.NotifyPreparedRestore(prepared));
+
+            Assert.AreEqual(0, _addedEventCount);
+            Assert.AreEqual(0, _removedEventCount);
+            Assert.AreEqual(1, _changedEventCount);
         }
 
         [Test]

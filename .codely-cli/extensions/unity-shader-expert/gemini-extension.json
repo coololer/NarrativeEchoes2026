@@ -1,0 +1,5 @@
+{
+  "name": "unity-shader-expert",
+  "version": "0.4.1",
+  "description": "Internal Codely CLI extension providing the shader_expert subagent for Unity/Tuanjie ShaderLab/HLSL work"
+}
