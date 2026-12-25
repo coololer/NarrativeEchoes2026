@@ -59,7 +59,37 @@ namespace NarrativeEchoes.Character
         {
             HandleMovement();
         }
+        /// <summary>
+        /// 从存档恢复玩家的位置与朝向。
+        /// 在 CharacterController 禁用期间直接修改 Transform，
+        /// 避免控制器把这次位移当成碰撞移动而覆盖；同时清空竖直速度。
+        /// </summary>
+        public void ApplyLoadedTransform(Vector3 position, float rotationY)
+        {
+            if (_characterController == null)
+            {
+                _characterController = GetComponent<CharacterController>();
+            }
 
+            bool wasEnabled =
+                _characterController != null && _characterController.enabled;
+
+            if (wasEnabled)
+            {
+                _characterController.enabled = false;
+            }
+
+            transform.SetPositionAndRotation(
+                position,
+                Quaternion.Euler(0f, rotationY, 0f));
+
+            _verticalVelocity = Vector3.zero;
+
+            if (wasEnabled)
+            {
+                _characterController.enabled = true;
+            }
+        }
         void HandleMovement()
         {
             Vector2 input = Vector2.zero;

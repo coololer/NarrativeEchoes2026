@@ -98,4 +98,66 @@ public class GameContextRestoreTests
         Assert.AreEqual(10, _context.StoryVariables["Trust"]);
         Assert.IsFalse(_context.StoryVariables.ContainsKey("Chapter"));
     }
+    [Test]
+    public void TryPrepareRestore_DoesNotModifyCurrentVariables()
+    {
+        _context.SetStoryVariable("Trust", 10);
+
+        var variables = new List<StoryVariableSaveData>
+    {
+        new StoryVariableSaveData
+        {
+            Key = "Trust",
+            Value = 50
+        },
+        new StoryVariableSaveData
+        {
+            Key = "Chapter",
+            Value = 3
+        }
+    };
+
+        bool result = _context.TryPrepareRestoreStoryVariables(
+            variables,
+            out GameContext.PreparedRestoreState prepared,
+            out string error);
+
+        Assert.IsTrue(result, error);
+        Assert.IsNotNull(prepared);
+
+        Assert.AreEqual(10, _context.StoryVariables["Trust"]);
+        Assert.IsFalse(_context.StoryVariables.ContainsKey("Chapter"));
+    }
+
+    [Test]
+    public void ApplyPreparedRestore_ReplacesVariablesAndCannotApplyTwice()
+    {
+        _context.SetStoryVariable("Trust", 10);
+
+        var variables = new List<StoryVariableSaveData>
+    {
+        new StoryVariableSaveData
+        {
+            Key = "Trust",
+            Value = 50
+        },
+        new StoryVariableSaveData
+        {
+            Key = "Chapter",
+            Value = 3
+        }
+    };
+
+        Assert.IsTrue(_context.TryPrepareRestoreStoryVariables(
+            variables,
+            out GameContext.PreparedRestoreState prepared,
+            out string error), error);
+
+        Assert.IsTrue(_context.ApplyPreparedRestore(prepared));
+
+        Assert.AreEqual(50, _context.StoryVariables["Trust"]);
+        Assert.AreEqual(3, _context.StoryVariables["Chapter"]);
+
+        Assert.IsFalse(_context.ApplyPreparedRestore(prepared));
+    }
 }

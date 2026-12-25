@@ -26,8 +26,12 @@ namespace NarrativeEchoes.Narrative
         private NarrativeExecutor _executor;
         private string _activeNpcId = string.Empty;
         private bool _dialogueOpened;
-        //记录以及展示过的对话节点 避免重复发布展示时间
-        //private 
+
+        private GameContext _gameContext;
+        //当前游戏共享的叙事上下文 供存档系统读取与恢复
+        public GameContext Context => _gameContext;
+        //当前是否正在执行叙事
+        public bool IsNarrativeActive => HasActiveNarrative();
         /// <summary>当前叙事执行器，供后续 UI 层读取状态。</summary>
         public NarrativeExecutor Executor => _executor;
 
@@ -139,19 +143,8 @@ namespace NarrativeEchoes.Narrative
                 Debug.LogError("[NarrativePresenter] 请在 Inspector 配置属性、背包和任务管理器。", this);
                 return;
             }
-
-            CharacterStats stats = _statsController.Stats;
-
-            if (stats == null)
-            {
-                Debug.LogError("[NarrativePresenter] 无法取得角色属性。", this);
-                return;
-            }
-
-            // 一次叙事执行期间复用同一个 GameContext，
-            // 确保剧情变量不会因节点推进而丢失。
-            GameContext context = new GameContext(stats, _inventoryManager, _questManager);
-
+            GameContext context = GetOrCreateGameContext();
+            if (context == null) return;
             _executor = new NarrativeExecutor(context);
             _activeNpcId = evt.NpcId ?? string.Empty;
             _dialogueOpened = false;
@@ -176,7 +169,7 @@ namespace NarrativeEchoes.Narrative
         private void OnNarrativeContinueRequested(NarrativeContinueRequestedEvent evt)
         {
             NarrativeExecutionResult result = Continue();
-            if(!result.IsSuccess)
+            if (!result.IsSuccess)
             {
                 Debug.LogWarning($"[NarrativePresenter] 推进叙事失败：{result.Message}", this);
             }
@@ -294,7 +287,7 @@ namespace NarrativeEchoes.Narrative
             }
             EventBus.Raise(new NarrativeChoicePresentedEvent
                 (
-                optionIds.ToArray(),displayTexts.ToArray()));
+                optionIds.ToArray(), displayTexts.ToArray()));
         }
         private void OnNarrativeChoiceSeleted(NarrativeChoiceSelectedEvent evt)
         {
@@ -308,7 +301,7 @@ namespace NarrativeEchoes.Narrative
                 //Debug.LogWarning("选择选项失败");
             }
         }
-        private void OnDialogueAborted(DialogueAbortedEvent evt )
+        private void OnDialogueAborted(DialogueAbortedEvent evt)
         {
             if (!HasActiveNarrative())
             {
@@ -401,6 +394,70 @@ namespace NarrativeEchoes.Narrative
                 && (_executor.State == NarrativeExecutionState.Running
                     || _executor.State == NarrativeExecutionState.WaitingForDialogue
                     || _executor.State == NarrativeExecutionState.WaitingForChoice);
+        }
+
+        public bool TryGetGameContext(out GameContext context)
+        {
+            context = null;
+
+            if (_statsController == null
+                || _inventoryManager == null
+                || _questManager == null)
+            {
+                return false;
+            }
+
+            CharacterStats stats = _statsController.Stats;
+
+            if (stats == null)
+                return false;
+
+            if (_gameContext == null)
+            {
+                _gameContext = new GameContext(
+                    stats,
+                    _inventoryManager,
+                    _questManager);
+            }
+
+            context = _gameContext;
+            return true;
+        }
+        /// <summary>
+        /// 获取当前叙事上下文；如果尚未创建，则使用场景中的游戏系统创建。
+        /// 存档恢复和后续对话必须共用同一个 GameContext。
+        /// </summary>
+        public GameContext GetOrCreateGameContext()
+        {
+            if (_gameContext != null)
+                return _gameContext;
+
+            if (_statsController == null ||
+                _inventoryManager == null ||
+                _questManager == null)
+            {
+                Debug.LogError(
+                    "[NarrativePresenter] 无法创建 GameContext：游戏系统引用未配置。",
+                    this);
+                return null;
+            }
+
+            CharacterStats stats = _statsController.Stats;
+
+            if (stats == null)
+            {
+                Debug.LogError(
+                    "[NarrativePresenter] 无法创建 GameContext：角色属性不可用。",
+                    this);
+                return null;
+            }
+
+            _gameContext = new GameContext(
+                stats,
+                _inventoryManager,
+                _questManager);
+
+            return _gameContext;
         }
     }
 }

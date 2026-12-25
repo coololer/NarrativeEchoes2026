@@ -222,13 +222,49 @@ namespace NarrativeEchoes.Inventory
         /// 从已验证的格位快照恢复背包。
         /// 全部验证通过后才替换内部数据，不触发任何背包事件。
         /// </summary>
-        public bool RestoreSlots(IReadOnlyList<InventorySlot> slots)
+        /// <summary>
+        /// 已准备好的背包恢复状态。
+        /// 保存目标 Inventory 和经过深拷贝、验证的格位数据，
+        /// 防止准备结果被应用到另一个背包实例。
+        /// </summary>
+        public sealed class PreparedRestoreState
         {
+            internal readonly Inventory Owner;
+            internal readonly List<InventorySlot> Slots;
+            internal bool IsApplied;
+
+            internal PreparedRestoreState(
+                Inventory owner,
+                List<InventorySlot> slots)
+            {
+                Owner = owner;
+                Slots = slots;
+            }
+        }
+
+        /// <summary>
+        /// 第一阶段：验证并准备格位恢复数据。
+        /// 不修改当前背包，不广播任何事件。
+        /// </summary>
+        public bool TryPrepareRestoreSlots(
+            IReadOnlyList<InventorySlot> slots,
+            out PreparedRestoreState prepared,
+            out string error)
+        {
+            prepared = null;
+            error = null;
+
             if (slots == null)
+            {
+                error = "格位列表为空";
                 return false;
+            }
 
             if (slots.Count > _capacity)
+            {
+                error = "格位数量超过背包容量";
                 return false;
+            }
 
             List<InventorySlot> restoredSlots =
                 new List<InventorySlot>(slots.Count);
@@ -238,30 +274,87 @@ namespace NarrativeEchoes.Inventory
                 InventorySlot slot = slots[i];
 
                 if (slot == null)
+                {
+                    error = $"第 {i} 个格位为空";
                     return false;
+                }
 
                 if (string.IsNullOrWhiteSpace(slot.ItemId))
+                {
+                    error = $"第 {i} 个格位的物品 ID 为空";
                     return false;
+                }
 
                 if (slot.Amount <= 0)
+                {
+                    error = $"第 {i} 个格位的数量必须大于 0";
                     return false;
+                }
 
                 if (!IsRegistered(slot.ItemId))
+                {
+                    error = $"物品未登记：{slot.ItemId}";
                     return false;
+                }
 
                 if (slot.Amount > _maxStacks[slot.ItemId])
+                {
+                    error = $"物品超过单格堆叠上限：{slot.ItemId}";
                     return false;
+                }
 
-                // 创建副本，避免引用调用方传入的格位对象。
+                // 深拷贝，PreparedRestoreState 不持有调用方传入的格位对象。
                 restoredSlots.Add(
                     new InventorySlot(slot.ItemId, slot.Amount));
             }
 
-            // 所有数据验证通过后才替换，避免部分恢复。
-            _slots.Clear();
-            _slots.AddRange(restoredSlots);
-
+            prepared = new PreparedRestoreState(this, restoredSlots);
             return true;
+        }
+
+        /// <summary>
+        /// 第二阶段：应用已经准备好的格位。
+        /// 仅替换内部数据，不触发拾取、移除或背包变化事件。
+        /// </summary>
+        public bool ApplyPreparedRestore(PreparedRestoreState prepared)
+        {
+            if (prepared == null)
+                return false;
+
+            if (prepared.Owner != this)
+                return false;
+
+            if (prepared.IsApplied)
+                return false;
+
+            _slots.Clear();
+
+            for (int i = 0; i < prepared.Slots.Count; i++)
+            {
+                InventorySlot slot = prepared.Slots[i];
+
+                // 再次复制，避免外部保留的准备状态对象影响正式背包。
+                _slots.Add(new InventorySlot(slot.ItemId, slot.Amount));
+            }
+
+            prepared.IsApplied = true;
+            return true;
+        }
+
+        /// <summary>
+        /// 兼容旧调用：准备成功后立即应用。
+        /// </summary>
+        public bool RestoreSlots(IReadOnlyList<InventorySlot> slots)
+        {
+            if (!TryPrepareRestoreSlots(
+                slots,
+                out PreparedRestoreState prepared,
+                out _))
+            {
+                return false;
+            }
+
+            return ApplyPreparedRestore(prepared);
         }
     }
 }

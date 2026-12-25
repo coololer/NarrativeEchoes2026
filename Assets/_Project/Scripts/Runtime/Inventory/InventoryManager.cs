@@ -161,25 +161,62 @@ namespace NarrativeEchoes.Inventory
             return removed;
         }
         /// <summary>
-        /// 从存档恢复背包。
-        /// 不调用 AddItem，不广播获得物品或背包变化事件。
+        /// 已准备好的背包存档恢复状态。
+        /// 必须由创建它的 InventoryManager 应用。
         /// </summary>
-        public bool RestoreFromSave(InventorySaveData saveData)
+        public sealed class PreparedRestoreState
         {
+            internal readonly InventoryManager Owner;
+            internal readonly Inventory.PreparedRestoreState InventoryState;
+            internal bool IsApplied;
+            internal bool IsNotified;
+
+            internal PreparedRestoreState(
+                InventoryManager owner,
+                Inventory.PreparedRestoreState inventoryState)
+            {
+                Owner = owner;
+                InventoryState = inventoryState;
+            }
+        }
+
+        /// <summary>
+        /// 第一阶段：验证存档 DTO，并准备背包恢复数据。
+        /// 不修改当前背包，也不触发任何事件。
+        /// </summary>
+        public bool TryPrepareRestore(
+            InventorySaveData saveData,
+            out PreparedRestoreState prepared,
+            out string error)
+        {
+            prepared = null;
+            error = null;
+
             EnsureInitialized();
 
             if (saveData == null)
+            {
+                error = "背包存档为空";
                 return false;
+            }
 
-            // 存档容量必须与当前背包配置一致。
             if (saveData.Capacity != _inventory.Capacity)
+            {
+                error = "存档容量与当前背包配置不一致";
                 return false;
+            }
 
             if (saveData.Slots == null)
+            {
+                error = "存档格位列表为空";
                 return false;
+            }
 
             if (saveData.Slots.Count > _inventory.Capacity)
+            {
+                error = "存档格位数量超过背包容量";
                 return false;
+            }
 
             List<InventorySlot> restoredSlots =
                 new List<InventorySlot>(saveData.Slots.Count);
@@ -189,29 +226,117 @@ namespace NarrativeEchoes.Inventory
                 InventorySlotSaveData savedSlot = saveData.Slots[i];
 
                 if (savedSlot == null)
+                {
+                    error = $"存档第 {i} 个格位为空";
                     return false;
+                }
 
                 if (string.IsNullOrWhiteSpace(savedSlot.ItemId))
+                {
+                    error = $"存档第 {i} 个格位的物品 ID 为空";
                     return false;
+                }
 
                 if (savedSlot.Amount <= 0)
+                {
+                    error = $"存档第 {i} 个格位的数量必须大于 0";
                     return false;
+                }
 
-                // 必须能在当前物品配置表中找到对应配置。
                 if (!_itemLookup.TryGetValue(
                     savedSlot.ItemId, out ItemData itemData))
+                {
+                    error = $"当前物品配置中不存在：{savedSlot.ItemId}";
                     return false;
+                }
 
                 if (savedSlot.Amount > itemData.MaxStack)
+                {
+                    error = $"物品超过单格堆叠上限：{savedSlot.ItemId}";
                     return false;
+                }
 
                 restoredSlots.Add(
                     new InventorySlot(savedSlot.ItemId, savedSlot.Amount));
             }
 
-            return _inventory.RestoreSlots(restoredSlots);
+            if (!_inventory.TryPrepareRestoreSlots(
+                restoredSlots,
+                out Inventory.PreparedRestoreState inventoryState,
+                out error))
+            {
+                return false;
+            }
+
+            prepared = new PreparedRestoreState(this, inventoryState);
+            return true;
         }
 
+        /// <summary>
+        /// 第二阶段：应用已经准备好的背包状态。
+        /// 不调用 AddItem，不广播物品获得、物品移除或背包变化事件。
+        /// </summary>
+        public bool ApplyPreparedRestore(PreparedRestoreState prepared)
+        {
+            if (prepared == null)
+                return false;
+
+            if (prepared.Owner != this)
+                return false;
+
+            if (prepared.IsApplied)
+                return false;
+
+            if (_inventory == null)
+                return false;
+
+            if (!_inventory.ApplyPreparedRestore(prepared.InventoryState))
+                return false;
+
+            prepared.IsApplied = true;
+            return true;
+        }
+
+        /// <summary>
+        /// 第三阶段：所有系统静默恢复完成后，单独通知背包观察者刷新。
+        /// 只发背包变化事件供 UI 重绘，不发布物品获得 / 移除事件，
+        /// 避免任务进度与拾取提示被重复触发。
+        /// </summary>
+        public bool NotifyPreparedRestore(PreparedRestoreState prepared)
+        {
+            if (prepared == null)
+                return false;
+
+            if (prepared.Owner != this)
+                return false;
+
+            if (!prepared.IsApplied || prepared.IsNotified)
+                return false;
+
+            prepared.IsNotified = true;
+            EventBus.Raise(new InventoryChangedEvent());
+            return true;
+        }
+
+        /// <summary>
+        /// 兼容旧调用：准备、应用、通知一次完成。
+        /// 全局读档协调器应分别调用三个阶段。
+        /// </summary>
+        public bool RestoreFromSave(InventorySaveData saveData)
+        {
+            if (!TryPrepareRestore(
+                saveData,
+                out PreparedRestoreState prepared,
+                out _))
+            {
+                return false;
+            }
+
+            if (!ApplyPreparedRestore(prepared))
+                return false;
+
+            return NotifyPreparedRestore(prepared);
+        }
         /// <summary>查询某种物品的当前数量。</summary>
         public int GetItemCount(string itemId)
         {

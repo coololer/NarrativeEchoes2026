@@ -236,5 +236,230 @@ namespace NarrativeEchoes.Character.Tests
             Assert.AreEqual(0, healthEvents);
             Assert.AreEqual(0, manaEvents);
         }
+        [Test]
+        public void TryPrepareRestore_DoesNotModifyCurrentState()
+        {
+            _stats.AddModifier(CreateModifier("existing"));
+
+            int originalHP = _stats.CurrentHP;
+            int originalMP = _stats.CurrentMP;
+            int originalModifierCount = _stats.Modifiers.Count;
+
+            bool result = _stats.TryPrepareRestore(
+                originalHP - 10,
+                originalMP - 5,
+                new List<StatModifier>
+                {
+            CreateModifier("restored")
+                },
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+            Assert.IsNotNull(prepared);
+
+            // Prepare 只准备数据，不得修改角色当前状态。
+            Assert.AreEqual(originalHP, _stats.CurrentHP);
+            Assert.AreEqual(originalMP, _stats.CurrentMP);
+            Assert.AreEqual(originalModifierCount, _stats.Modifiers.Count);
+            Assert.AreEqual("existing", _stats.Modifiers[0].ModifierId);
+        }
+
+        [Test]
+        public void TryPrepareRestore_RejectsInvalidStatType()
+        {
+            var modifiers = new List<StatModifier>
+    {
+        CreateModifier(
+            "invalid_stat",
+            (StatType)999,
+            ModifierType.Additive)
+    };
+
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP,
+                _stats.CurrentMP,
+                modifiers,
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsFalse(result);
+            Assert.IsNull(prepared);
+            Assert.IsNotEmpty(error);
+        }
+
+        [Test]
+        public void TryPrepareRestore_RejectsInvalidModifierType()
+        {
+            var modifiers = new List<StatModifier>
+    {
+        CreateModifier(
+            "invalid_modifier",
+            StatType.Attack,
+            (ModifierType)999)
+    };
+
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP,
+                _stats.CurrentMP,
+                modifiers,
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsFalse(result);
+            Assert.IsNull(prepared);
+            Assert.IsNotEmpty(error);
+        }
+
+        [Test]
+        public void TryPrepareRestore_RejectsDuplicateModifierIds()
+        {
+            var modifiers = new List<StatModifier>
+    {
+        CreateModifier("duplicate"),
+        CreateModifier("duplicate")
+    };
+
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP,
+                _stats.CurrentMP,
+                modifiers,
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsFalse(result);
+            Assert.IsNull(prepared);
+            Assert.IsNotEmpty(error);
+        }
+
+        [Test]
+        public void TryPrepareRestore_DeepCopiesModifiers()
+        {
+            var sourceModifier = CreateModifier(
+                "restore_attack",
+                value: 10f);
+
+            var modifiers = new List<StatModifier>
+    {
+        sourceModifier
+    };
+
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP - 10,
+                _stats.CurrentMP,
+                modifiers,
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+
+            // 修改调用方的原始数据。
+            sourceModifier.Value = 999;
+            sourceModifier.ModifierId = "changed";
+
+            // 准备数据不能受到原始对象后续修改的影响。
+            _stats.ApplyPreparedRestore(prepared);
+
+            Assert.AreEqual(1, _stats.Modifiers.Count);
+            Assert.AreEqual("restore_attack", _stats.Modifiers[0].ModifierId);
+            Assert.AreEqual(10, _stats.Modifiers[0].Value);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_UpdatesRuntimeState()
+        {
+            int targetHP = _stats.MaxHP - 20;
+            int targetMP = _stats.MaxMP - 10;
+
+            var modifiers = new List<StatModifier>
+    {
+        CreateModifier("restored_attack", value: 8f)
+    };
+
+            bool result = _stats.TryPrepareRestore(
+                targetHP,
+                targetMP,
+                modifiers,
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+
+            _stats.ApplyPreparedRestore(prepared);
+
+            Assert.AreEqual(targetHP, _stats.CurrentHP);
+            Assert.AreEqual(targetMP, _stats.CurrentMP);
+            Assert.AreEqual(1, _stats.Modifiers.Count);
+            Assert.AreEqual(
+                "restored_attack",
+                _stats.Modifiers[0].ModifierId);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_CanDelayNotifications()
+        {
+            int healthEvents = 0;
+            int manaEvents = 0;
+
+            _stats.HealthChanged += (_, __) => healthEvents++;
+            _stats.ManaChanged += (_, __) => manaEvents++;
+
+            bool result = _stats.TryPrepareRestore(
+                _stats.MaxHP - 10,
+                _stats.MaxMP - 5,
+                new List<StatModifier>(),
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+
+            // 静默应用：状态改变，但不通知监听者。
+            _stats.ApplyPreparedRestore(prepared, false);
+
+            Assert.AreEqual(_stats.MaxHP - 10, _stats.CurrentHP);
+            Assert.AreEqual(_stats.MaxMP - 5, _stats.CurrentMP);
+            Assert.AreEqual(0, healthEvents);
+            Assert.AreEqual(0, manaEvents);
+
+            // 统一通知阶段。
+            _stats.NotifyPreparedRestore(prepared);
+
+            Assert.AreEqual(1, healthEvents);
+            Assert.AreEqual(1, manaEvents);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_RejectsApplyingSamePlanTwice()
+        {
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP - 1,
+                _stats.CurrentMP,
+                new List<StatModifier>(),
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+
+            _stats.ApplyPreparedRestore(prepared);
+
+            Assert.Throws<System.InvalidOperationException>(
+                () => _stats.ApplyPreparedRestore(prepared));
+        }
+
+        [Test]
+        public void NotifyPreparedRestore_RejectsNotificationBeforeApply()
+        {
+            bool result = _stats.TryPrepareRestore(
+                _stats.CurrentHP - 1,
+                _stats.CurrentMP,
+                new List<StatModifier>(),
+                out CharacterStats.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+
+            Assert.Throws<System.InvalidOperationException>(
+                () => _stats.NotifyPreparedRestore(prepared));
+        }
     }
 }

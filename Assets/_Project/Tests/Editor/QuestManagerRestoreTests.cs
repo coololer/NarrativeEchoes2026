@@ -227,5 +227,101 @@ namespace NarrativeEchoes.Quest.Tests
                 2,
                 oldRuntime.Objectives[0].CurrentAmount);
         }
+        [Test]
+        public void TryPrepareRestore_DoesNotModifyCurrentQuestTable()
+        {
+            RegisterQuest("quest_prepare");
+
+            Assert.AreEqual(
+                QuestOperationResult.Success,
+                _questManager.AcceptQuest("quest_prepare"));
+
+            QuestRuntime oldRuntime =
+                _questManager.GetQuestRuntime("quest_prepare");
+
+            oldRuntime.AddProgress("kill_enemy", 1);
+
+            QuestSaveData save = new QuestSaveData();
+            save.Quests.Add(MakeEntry(
+                "quest_prepare",
+                (int)QuestState.InProgress,
+                4));
+
+            bool result = _questManager.TryPrepareRestore(
+                save,
+                out QuestManager.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(result, error);
+            Assert.IsNotNull(prepared);
+
+            // Prepare 阶段不能替换现有任务对象。
+            Assert.AreSame(
+                oldRuntime,
+                _questManager.GetQuestRuntime("quest_prepare"));
+
+            Assert.AreEqual(
+                1,
+                oldRuntime.Objectives[0].CurrentAmount);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_ReplacesQuestRuntime()
+        {
+            RegisterQuest("quest_apply");
+
+            Assert.AreEqual(
+                QuestOperationResult.Success,
+                _questManager.AcceptQuest("quest_apply"));
+
+            QuestRuntime oldRuntime =
+                _questManager.GetQuestRuntime("quest_apply");
+
+            QuestSaveData save = new QuestSaveData();
+            save.Quests.Add(MakeEntry(
+                "quest_apply",
+                (int)QuestState.InProgress,
+                4));
+
+            Assert.IsTrue(_questManager.TryPrepareRestore(
+                save,
+                out QuestManager.PreparedRestoreState prepared,
+                out string error), error);
+
+            Assert.IsTrue(
+                _questManager.ApplyPreparedRestore(prepared));
+
+            QuestRuntime restored =
+                _questManager.GetQuestRuntime("quest_apply");
+
+            Assert.IsNotNull(restored);
+            Assert.AreNotSame(oldRuntime, restored);
+            Assert.AreEqual(
+                4,
+                restored.Objectives[0].CurrentAmount);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_CannotApplyTwice()
+        {
+            RegisterQuest("quest_apply_twice");
+
+            QuestSaveData save = new QuestSaveData();
+            save.Quests.Add(MakeEntry(
+                "quest_apply_twice",
+                (int)QuestState.InProgress,
+                2));
+
+            Assert.IsTrue(_questManager.TryPrepareRestore(
+                save,
+                out QuestManager.PreparedRestoreState prepared,
+                out string error), error);
+
+            Assert.IsTrue(
+                _questManager.ApplyPreparedRestore(prepared));
+
+            Assert.IsFalse(
+                _questManager.ApplyPreparedRestore(prepared));
+        }
     }
 }

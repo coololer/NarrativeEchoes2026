@@ -235,73 +235,165 @@ namespace NarrativeEchoes.Quest
         /// 先在临时字典中完成全部验证，成功后再替换当前任务表。
         /// 不接取任务、不发放奖励、不推进任务事件。
         /// </summary>
-        public bool RestoreFromSave(QuestSaveData saveData)
+        /// <summary>
+        /// 已验证的任务恢复状态。
+        /// 只能由创建它的 QuestManager 应用。
+        /// </summary>
+        public sealed class PreparedRestoreState
         {
+            internal readonly QuestManager Owner;
+            internal readonly Dictionary<string, QuestRuntime> RestoredQuests;
+            internal bool IsApplied;
+            internal bool IsNotified;
+
+            internal PreparedRestoreState(
+                QuestManager owner,
+                Dictionary<string, QuestRuntime> restoredQuests)
+            {
+                Owner = owner;
+                RestoredQuests = restoredQuests;
+            }
+        }
+
+        /// <summary>
+        /// 第一阶段：验证并准备全部任务。
+        /// 不修改当前任务表，不广播 QuestChangedEvent。
+        /// </summary>
+        public bool TryPrepareRestore(
+            QuestSaveData saveData,
+            out PreparedRestoreState prepared,
+            out string error)
+        {
+            prepared = null;
+            error = null;
+
             if (saveData == null || saveData.Quests == null)
             {
-                Debug.LogWarning("[quest]任务存档为空，恢复失败。");
+                error = "任务存档或任务列表为空";
                 return false;
             }
 
-            var restoredQuests = new Dictionary<string, QuestRuntime>();
-            var seenQuestIds = new HashSet<string>();
+            Dictionary<string, QuestRuntime> restoredQuests =
+                new Dictionary<string, QuestRuntime>();
 
-            // 第一阶段：准备并验证所有任务，不修改当前运行时状态。
+            HashSet<string> seenQuestIds = new HashSet<string>();
+
             for (int i = 0; i < saveData.Quests.Count; i++)
             {
                 QuestEntrySaveData entry = saveData.Quests[i];
 
-                if (entry == null || string.IsNullOrWhiteSpace(entry.QuestId))
+                if (entry == null ||
+                    string.IsNullOrWhiteSpace(entry.QuestId))
                 {
-                    Debug.LogWarning($"[quest]第 {i} 条任务存档无效。");
+                    error = $"第 {i} 条任务存档无效";
                     return false;
                 }
 
                 if (!seenQuestIds.Add(entry.QuestId))
                 {
-                    Debug.LogWarning($"[quest]任务存档存在重复 ID：{entry.QuestId}");
+                    error = $"任务存档存在重复 ID：{entry.QuestId}";
                     return false;
                 }
 
-                if (!_configs.TryGetValue(entry.QuestId, out QuestData config) ||
+                if (!_configs.TryGetValue(
+                    entry.QuestId, out QuestData config) ||
                     config == null)
                 {
-                    Debug.LogWarning($"[quest]找不到任务配置：{entry.QuestId}");
+                    error = $"找不到任务配置：{entry.QuestId}";
                     return false;
                 }
 
                 QuestRuntime runtime = new QuestRuntime(config);
 
                 if (!runtime.RestoreRuntimeState(
-                        entry.State,
-                        entry.Objectives,
-                        entry.Rewards))
+                    entry.State,
+                    entry.Objectives,
+                    entry.Rewards))
                 {
-                    Debug.LogWarning($"[quest]任务状态数据无效：{entry.QuestId}");
+                    error = $"任务状态数据无效：{entry.QuestId}";
                     return false;
                 }
 
                 restoredQuests.Add(entry.QuestId, runtime);
             }
 
-            // 第二阶段：所有任务验证成功，整体替换运行时任务表。
+            prepared = new PreparedRestoreState(this, restoredQuests);
+            return true;
+        }
+
+        /// <summary>
+        /// 第二阶段：整体替换任务运行时表。
+        /// 不接取任务、不发放奖励、不推进任务事件、不通知 UI。
+        /// </summary>
+        public bool ApplyPreparedRestore(PreparedRestoreState prepared)
+        {
+            if (prepared == null)
+                return false;
+
+            if (prepared.Owner != this)
+                return false;
+
+            if (prepared.IsApplied)
+                return false;
+
             _quests.Clear();
 
-            foreach (KeyValuePair<string, QuestRuntime> pair in restoredQuests)
+            foreach (KeyValuePair<string, QuestRuntime> pair
+                in prepared.RestoredQuests)
             {
                 _quests.Add(pair.Key, pair.Value);
             }
 
-            // 状态恢复完成后通知 UI 刷新。
+            prepared.IsApplied = true;
+            return true;
+        }
+
+        /// <summary>
+        /// 所有系统恢复完成后，再单独通知任务 UI。
+        /// 只能在 Apply 成功后调用，且每份状态只能通知一次。
+        /// </summary>
+        public bool NotifyPreparedRestore(PreparedRestoreState prepared)
+        {
+            if (prepared == null)
+                return false;
+
+            if (prepared.Owner != this ||
+                !prepared.IsApplied ||
+                prepared.IsNotified)
+            {
+                return false;
+            }
+
+            prepared.IsNotified = true;
+
             foreach (KeyValuePair<string, QuestRuntime> pair in _quests)
             {
                 EventBus.Raise(new QuestChangedEvent(pair.Key));
             }
 
-            Debug.Log($"[quest]任务恢复成功，共 {restoredQuests.Count} 条。");
             return true;
         }
 
+        /// <summary>
+        /// 兼容旧调用：准备、应用、通知一次完成。
+        /// 全局读档协调器不要使用此方法，应分别调用三个阶段。
+        /// </summary>
+        public bool RestoreFromSave(QuestSaveData saveData)
+        {
+            if (!TryPrepareRestore(
+                saveData,
+                out PreparedRestoreState prepared,
+                out string error))
+            {
+                Debug.LogWarning($"[quest]任务恢复准备失败：{error}");
+                return false;
+            }
+
+            if (!ApplyPreparedRestore(prepared))
+                return false;
+
+            return NotifyPreparedRestore(prepared);
+        }
         /// <summary>
         /// 发放奖励：逐条调用背包的公开接口，按实际入包数量记账，未发完的留到下次提交。
         /// 不复制背包的容量与堆叠规则——AddItem 的返回值就是唯一事实，

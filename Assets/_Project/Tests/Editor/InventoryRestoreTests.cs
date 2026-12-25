@@ -278,5 +278,120 @@ namespace NarrativeEchoes.Inventory.Tests
             Assert.AreEqual(PotionId, _manager.Slots[0].ItemId);
             Assert.AreEqual(7, _manager.Slots[0].Amount);
         }
+        [Test]
+        public void TryPrepareRestore_DoesNotModifyCurrentInventory()
+        {
+            _manager.AddItem(PotionId, 7);
+
+            InventorySaveData data = CreateSave(
+                new InventorySlotSaveData
+                {
+                    ItemId = KeyId,
+                    Amount = 1
+                }
+            );
+
+            bool success = _manager.TryPrepareRestore(
+                data,
+                out InventoryManager.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.IsNotNull(prepared);
+
+            // Prepare 阶段只准备数据，不能改变当前背包。
+            Assert.AreEqual(1, _manager.Slots.Count);
+            Assert.AreEqual(PotionId, _manager.Slots[0].ItemId);
+            Assert.AreEqual(7, _manager.Slots[0].Amount);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_ReplacesInventoryWithoutEvents()
+        {
+            _manager.AddItem(PotionId, 7);
+
+            InventorySaveData data = CreateSave(
+                new InventorySlotSaveData
+                {
+                    ItemId = KeyId,
+                    Amount = 1
+                },
+                new InventorySlotSaveData
+                {
+                    ItemId = PotionId,
+                    Amount = 3
+                }
+            );
+
+            Assert.IsTrue(_manager.TryPrepareRestore(
+                data,
+                out InventoryManager.PreparedRestoreState prepared,
+                out string error), error);
+
+            SubscribeInventoryEvents();
+
+            Assert.IsTrue(_manager.ApplyPreparedRestore(prepared));
+
+            Assert.AreEqual(2, _manager.Slots.Count);
+            Assert.AreEqual(KeyId, _manager.Slots[0].ItemId);
+            Assert.AreEqual(1, _manager.Slots[0].Amount);
+            Assert.AreEqual(PotionId, _manager.Slots[1].ItemId);
+            Assert.AreEqual(3, _manager.Slots[1].Amount);
+
+            Assert.AreEqual(0, _addedEventCount);
+            Assert.AreEqual(0, _removedEventCount);
+            Assert.AreEqual(0, _changedEventCount);
+        }
+
+        [Test]
+        public void TryPrepareRestore_InvalidData_PreservesCurrentInventory()
+        {
+            _manager.AddItem(PotionId, 7);
+
+            InventorySaveData data = CreateSave(
+                new InventorySlotSaveData
+                {
+                    ItemId = "MissingItem",
+                    Amount = 1
+                }
+            );
+
+            bool success = _manager.TryPrepareRestore(
+                data,
+                out InventoryManager.PreparedRestoreState prepared,
+                out string error);
+
+            Assert.IsFalse(success);
+            Assert.IsNull(prepared);
+            Assert.IsNotEmpty(error);
+
+            Assert.AreEqual(1, _manager.Slots.Count);
+            Assert.AreEqual(PotionId, _manager.Slots[0].ItemId);
+            Assert.AreEqual(7, _manager.Slots[0].Amount);
+        }
+
+        [Test]
+        public void ApplyPreparedRestore_CannotApplySameStateTwice()
+        {
+            InventorySaveData data = CreateSave(
+                new InventorySlotSaveData
+                {
+                    ItemId = KeyId,
+                    Amount = 1
+                }
+            );
+
+            Assert.IsTrue(_manager.TryPrepareRestore(
+                data,
+                out InventoryManager.PreparedRestoreState prepared,
+                out string error), error);
+
+            Assert.IsTrue(_manager.ApplyPreparedRestore(prepared));
+
+            Assert.IsFalse(_manager.ApplyPreparedRestore(prepared));
+
+            Assert.AreEqual(1, _manager.Slots.Count);
+            Assert.AreEqual(KeyId, _manager.Slots[0].ItemId);
+        }
     }
 }

@@ -4099,6 +4099,56 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1203267117}
   m_CullTransparentMesh: 1
+--- !u!1 &1303864971
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1303864972}
+  - component: {fileID: 1303864973}
+  m_Layer: 0
+  m_Name: SaveSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1303864972
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303864971}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.23466, y: 0.90873, z: 13.63}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1303864973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1303864971}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d039815b53fcb3d4ebcfecf1233e41d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Save.SaveLoadCoordinator
+  _statsController: {fileID: 1626474989}
+  _playerMovement: {fileID: 1626474987}
+  _inventoryManager: {fileID: 1138300748}
+  _questManager: {fileID: 1809270929}
+  _narrativePresenter: {fileID: 1308665905}
+  _battleInputPresenter: {fileID: 954819729}
 --- !u!1 &1308665904
 GameObject:
   m_ObjectHideFlags: 0
@@ -7162,3 +7212,4 @@ SceneRoots:
   - {fileID: 511867544}
   - {fileID: 1454384940}
   - {fileID: 1308665906}
+  - {fileID: 1303864972}

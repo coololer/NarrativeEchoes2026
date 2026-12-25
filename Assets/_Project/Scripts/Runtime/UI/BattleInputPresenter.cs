@@ -30,6 +30,11 @@ namespace NarrativeEchoes.UI
         private Button _restartButton;
         private BattleController _battlerController;
         private EnemyAI _enemyAI;
+        //是否处于实际战斗过程中
+        public bool IsBattleActive =>
+            _battlerController != null &&
+            _battlerController.CurrentState != BattleState.None &&
+            !_battlerController.IsBattleOver;
         private BattleUnit _playerUnit;
         private BattleUnit _enemyUnit;
         private BattleUnit _selectedTarget;
