@@ -52,3 +52,6 @@ crashlytics-build.properties
 
 # LLM 密钥（只提交 example 模板）
 /Assets/StreamingAssets/llm_config.json
+
+# 编辑器插件缓存（Codely 等，不入库）
+/.codely-cli/

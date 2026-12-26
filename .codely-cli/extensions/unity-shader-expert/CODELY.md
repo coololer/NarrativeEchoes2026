@@ -1,2 +1,0 @@
-﻿When breaking down a request, match the implementation you choose to the specialist scopes in the subagent catalog, even when the user describes only the desired outcome. Reassess as you discover how to implement it.
-Before starting substantial work that needs specialist judgment, prefer using task with the matching subagent_name for that bounded part. Respect user restrictions and scope exclusions. Handle trivial edits directly. Do not delegate the same work twice. Own integration and verify the result.
