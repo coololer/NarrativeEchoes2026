@@ -47,6 +47,16 @@ namespace NarrativeEchoes.Save
             if (_isBusy)
                 return Fail("存档系统正在执行其他操作。", out error);
 
+            // 损坏或版本不兼容的旧存档保留原文件，禁止覆盖以保留恢复或排查的可能。
+            SaveSlotInfo existing = GetSlotInfo(slot);
+
+            if (existing.HasSave && !existing.IsValid)
+            {
+                return Fail(
+                    $"槽位 {slot} 存在无法读取的存档，拒绝覆盖：{existing.ErrorMessage}",
+                    out error);
+            }
+
             if (!ValidateReferences(out error))
                 return false;
 

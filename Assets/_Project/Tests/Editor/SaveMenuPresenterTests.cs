@@ -145,8 +145,9 @@ namespace NarrativeEchoes.UI.Tests
         [Test]
         public void HandleSlotSelected_CorruptedSlot_DisablesSaveAndLoadButAllowsDelete()
         {
+            const string original = "{ bad json";
             Directory.CreateDirectory(_testDirectory);
-            File.WriteAllText(_saveManager.GetSlotPath(3), "{ bad json");
+            File.WriteAllText(_saveManager.GetSlotPath(3), original);
 
             _refreshButton.onClick.Invoke();
 
@@ -160,6 +161,38 @@ namespace NarrativeEchoes.UI.Tests
             Assert.That(_loadButton.interactable, Is.False);
             Assert.That(_deleteButton.interactable, Is.True);
             Assert.That(_messageText.text, Does.Contain("无法读取"));
+
+            // 即使直接触发保存点击，也不得覆盖损坏文件。
+            _saveButton.onClick.Invoke();
+            Assert.That(_messageText.text, Does.Contain("不能直接保存"));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(3)), Is.EqualTo(original));
+        }
+
+        [Test]
+        public void HandleSlotSelected_UnsupportedVersionSlot_DisablesSaveAndLoadButAllowsDelete()
+        {
+            SaveData oldData = CreateSampleSaveData();
+            oldData.SaveVersion = SaveData.CurrentVersion + 1;
+            string original = Newtonsoft.Json.JsonConvert.SerializeObject(oldData);
+            Directory.CreateDirectory(_testDirectory);
+            File.WriteAllText(_saveManager.GetSlotPath(1), original);
+
+            _refreshButton.onClick.Invoke();
+
+            Assert.That(_slotStatuses[0].text, Is.EqualTo("存档损坏或无法读取"));
+            Assert.That(_slotTimes[0].text, Is.EqualTo("请删除该槽位"));
+            Assert.That(_saveButton.interactable, Is.False);
+            Assert.That(_loadButton.interactable, Is.False);
+            Assert.That(_deleteButton.interactable, Is.True);
+
+            _slotButtons[0].onClick.Invoke();
+            Assert.That(_slotIndicators[0].activeSelf, Is.True);
+            Assert.That(_messageText.text, Does.Contain("版本"));
+
+            // 即使直接触发保存点击，也不得覆盖版本不兼容的旧存档。
+            _saveButton.onClick.Invoke();
+            Assert.That(_messageText.text, Does.Contain("不能直接保存"));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(1)), Is.EqualTo(original));
         }
 
         [Test]
