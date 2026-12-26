@@ -267,14 +267,24 @@ namespace NarrativeEchoes.Save
                 ErrorMessage = string.Empty
             };
 
+            bool hasSave = false;
+
             try
             {
+                if (slot < 1 || slot > SaveManager.SlotCount)
+                {
+                    info.ErrorMessage = "存档槽位无效。";
+                    return info;
+                }
+
                 if (_saveManager == null)
                     _saveManager = new SaveManager();
 
                 if (!_saveManager.Exists(slot))
                     return info;
 
+                // 文件存在即视为槽位已有存档；后续解析或版本校验失败都走 catch。
+                hasSave = true;
                 info.HasSave = true;
 
                 SaveData data = _saveManager.Load(slot);
@@ -303,21 +313,22 @@ namespace NarrativeEchoes.Save
 
                 info.IsValid = true;
                 info.SaveTimeText = saveTime.ToLocalTime().ToString(
-                    "yyyy-MM-dd HH:mm:ss",
+                    "yyyy-MM-dd HH:mm",
                     System.Globalization.CultureInfo.InvariantCulture);
 
                 return info;
             }
             catch (Exception exception)
             {
-                // 文件存在但读取失败时，仍然保留 HasSave = true。
-                info.HasSave = true;
+                // 只有确认文件存在时才保留 HasSave，避免越界等异常被误报成已有存档。
+                info.HasSave = hasSave;
                 info.IsValid = false;
                 info.ErrorMessage = exception.Message;
 
                 return info;
             }
         }
+
         /// <summary>
         /// 检查场景引用是否完整。
         /// </summary>

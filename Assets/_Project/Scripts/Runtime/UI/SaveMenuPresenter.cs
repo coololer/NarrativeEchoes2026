@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using NarrativeEchoes.Save;
 
@@ -19,65 +20,91 @@ namespace NarrativeEchoes.UI
             Delete
         }
 
-        private const int SlotCount = 3;
+        private const int SlotCount = SaveManager.SlotCount;
 
         [Header("Dependencies")]
-        [SerializeField] private SaveLoadCoordinator coordinator;
+        [FormerlySerializedAs("coordinator")]
+        [SerializeField] private SaveLoadCoordinator _coordinator;
 
         [Header("Slot Views")]
+        [FormerlySerializedAs("slotViews")]
         [SerializeField]
-        private SaveSlotView[] slotViews =
+        private SaveSlotView[] _slotViews =
             new SaveSlotView[SlotCount];
 
         [Header("Action Buttons")]
-        [SerializeField] private Button saveButton;
-        [SerializeField] private Button loadButton;
-        [SerializeField] private Button deleteButton;
-        [SerializeField] private Button refreshButton;
+        [FormerlySerializedAs("saveButton")]
+        [SerializeField] private Button _saveButton;
+
+        [FormerlySerializedAs("loadButton")]
+        [SerializeField] private Button _loadButton;
+
+        [FormerlySerializedAs("deleteButton")]
+        [SerializeField] private Button _deleteButton;
+
+        [FormerlySerializedAs("refreshButton")]
+        [SerializeField] private Button _refreshButton;
+
+        [Header("Close")]
+        [SerializeField] private Button _backButton;
 
         [Header("Feedback")]
-        [SerializeField] private TMP_Text messageText;
+        [FormerlySerializedAs("messageText")]
+        [SerializeField] private TMP_Text _messageText;
 
         [Header("Confirmation")]
-        [SerializeField] private GameObject confirmationPanel;
-        [SerializeField] private TMP_Text confirmationText;
-        [SerializeField] private Button confirmButton;
-        [SerializeField] private Button cancelButton;
+        [FormerlySerializedAs("confirmationPanel")]
+        [SerializeField] private GameObject _confirmationPanel;
+
+        [FormerlySerializedAs("confirmationText")]
+        [SerializeField] private TMP_Text _confirmationText;
+
+        [FormerlySerializedAs("confirmButton")]
+        [SerializeField] private Button _confirmButton;
+
+        [FormerlySerializedAs("cancelButton")]
+        [SerializeField] private Button _cancelButton;
 
         private readonly SaveSlotInfo[] _slotInfos =
             new SaveSlotInfo[SlotCount];
 
-        private int _selectedSlot;
+        private int _selectedSlot = 1;
         private PendingAction _pendingAction;
 
         private void Awake()
         {
-            if (saveButton != null)
-                saveButton.onClick.AddListener(HandleSave);
+            if (_saveButton != null)
+                _saveButton.onClick.AddListener(HandleSave);
 
-            if (loadButton != null)
-                loadButton.onClick.AddListener(HandleLoad);
+            if (_loadButton != null)
+                _loadButton.onClick.AddListener(HandleLoad);
 
-            if (deleteButton != null)
-                deleteButton.onClick.AddListener(HandleDelete);
+            if (_deleteButton != null)
+                _deleteButton.onClick.AddListener(HandleDelete);
 
-            if (refreshButton != null)
-                refreshButton.onClick.AddListener(RefreshSlots);
+            if (_refreshButton != null)
+                _refreshButton.onClick.AddListener(RefreshSlots);
 
-            if (confirmButton != null)
-                confirmButton.onClick.AddListener(HandleConfirm);
+            if (_backButton != null)
+                _backButton.onClick.AddListener(Close);
 
-            if (cancelButton != null)
-                cancelButton.onClick.AddListener(CancelConfirmation);
+            if (_confirmButton != null)
+                _confirmButton.onClick.AddListener(HandleConfirm);
 
-            if (confirmationPanel != null)
-                confirmationPanel.SetActive(false);
+            if (_cancelButton != null)
+                _cancelButton.onClick.AddListener(CancelConfirmation);
+
+            if (_confirmationPanel != null)
+                _confirmationPanel.SetActive(false);
         }
 
         private void OnEnable()
         {
             SubscribeSlotViews();
             RefreshSlots();
+
+            if (_coordinator != null)
+                SetMessage($"已选择存档槽位 {_selectedSlot}。");
         }
 
         private void OnDisable()
@@ -88,31 +115,43 @@ namespace NarrativeEchoes.UI
 
         private void OnDestroy()
         {
-            if (saveButton != null)
-                saveButton.onClick.RemoveListener(HandleSave);
+            if (_saveButton != null)
+                _saveButton.onClick.RemoveListener(HandleSave);
 
-            if (loadButton != null)
-                loadButton.onClick.RemoveListener(HandleLoad);
+            if (_loadButton != null)
+                _loadButton.onClick.RemoveListener(HandleLoad);
 
-            if (deleteButton != null)
-                deleteButton.onClick.RemoveListener(HandleDelete);
+            if (_deleteButton != null)
+                _deleteButton.onClick.RemoveListener(HandleDelete);
 
-            if (refreshButton != null)
-                refreshButton.onClick.RemoveListener(RefreshSlots);
+            if (_refreshButton != null)
+                _refreshButton.onClick.RemoveListener(RefreshSlots);
 
-            if (confirmButton != null)
-                confirmButton.onClick.RemoveListener(HandleConfirm);
+            if (_backButton != null)
+                _backButton.onClick.RemoveListener(Close);
 
-            if (cancelButton != null)
-                cancelButton.onClick.RemoveListener(CancelConfirmation);
+            if (_confirmButton != null)
+                _confirmButton.onClick.RemoveListener(HandleConfirm);
+
+            if (_cancelButton != null)
+                _cancelButton.onClick.RemoveListener(CancelConfirmation);
+        }
+
+        /// <summary>
+        /// 关闭存档界面并收起确认弹窗。
+        /// </summary>
+        public void Close()
+        {
+            CancelConfirmation();
+            gameObject.SetActive(false);
         }
 
         private void SubscribeSlotViews()
         {
-            if (slotViews == null)
+            if (_slotViews == null)
                 return;
 
-            foreach (SaveSlotView view in slotViews)
+            foreach (SaveSlotView view in _slotViews)
             {
                 if (view != null)
                     view.OnSelected += HandleSlotSelected;
@@ -121,10 +160,10 @@ namespace NarrativeEchoes.UI
 
         private void UnsubscribeSlotViews()
         {
-            if (slotViews == null)
+            if (_slotViews == null)
                 return;
 
-            foreach (SaveSlotView view in slotViews)
+            foreach (SaveSlotView view in _slotViews)
             {
                 if (view != null)
                     view.OnSelected -= HandleSlotSelected;
@@ -136,7 +175,7 @@ namespace NarrativeEchoes.UI
         /// </summary>
         public void RefreshSlots()
         {
-            if (coordinator == null)
+            if (_coordinator == null)
             {
                 SetMessage("未配置 SaveLoadCoordinator。");
                 UpdateActionButtons();
@@ -146,15 +185,15 @@ namespace NarrativeEchoes.UI
             for (int i = 0; i < SlotCount; i++)
             {
                 int slot = i + 1;
-                SaveSlotInfo info = coordinator.GetSlotInfo(slot);
+                SaveSlotInfo info = _coordinator.GetSlotInfo(slot);
 
                 _slotInfos[i] = info;
 
-                if (slotViews != null &&
-                    i < slotViews.Length &&
-                    slotViews[i] != null)
+                if (_slotViews != null &&
+                    i < _slotViews.Length &&
+                    _slotViews[i] != null)
                 {
-                    slotViews[i].SetInfo(
+                    _slotViews[i].SetInfo(
                         info,
                         _selectedSlot == slot);
                 }
@@ -171,6 +210,18 @@ namespace NarrativeEchoes.UI
             _selectedSlot = slot;
 
             RefreshSlots();
+
+            SaveSlotInfo info = _slotInfos[slot - 1];
+
+            if (info != null &&
+                info.HasSave &&
+                !info.IsValid &&
+                !string.IsNullOrEmpty(info.ErrorMessage))
+            {
+                SetMessage($"槽位 {slot} 的存档无法读取：{info.ErrorMessage}");
+                return;
+            }
+
             SetMessage($"已选择存档槽位 {slot}。");
         }
 
@@ -233,15 +284,19 @@ namespace NarrativeEchoes.UI
             PendingAction action,
             string message)
         {
+            if (_confirmationPanel == null)
+            {
+                _pendingAction = PendingAction.None;
+                SetMessage("未配置确认面板，操作已取消。");
+                return;
+            }
+
             _pendingAction = action;
 
-            if (confirmationText != null)
-                confirmationText.text = message;
+            if (_confirmationText != null)
+                _confirmationText.text = message;
 
-            if (confirmationPanel != null)
-                confirmationPanel.SetActive(true);
-            else
-                SetMessage("未配置确认面板，操作已取消。");
+            _confirmationPanel.SetActive(true);
         }
 
         private void HandleConfirm()
@@ -249,8 +304,8 @@ namespace NarrativeEchoes.UI
             PendingAction action = _pendingAction;
             _pendingAction = PendingAction.None;
 
-            if (confirmationPanel != null)
-                confirmationPanel.SetActive(false);
+            if (_confirmationPanel != null)
+                _confirmationPanel.SetActive(false);
 
             switch (action)
             {
@@ -272,8 +327,8 @@ namespace NarrativeEchoes.UI
         {
             _pendingAction = PendingAction.None;
 
-            if (confirmationPanel != null)
-                confirmationPanel.SetActive(false);
+            if (_confirmationPanel != null)
+                _confirmationPanel.SetActive(false);
         }
 
         private void ExecuteSave()
@@ -288,7 +343,7 @@ namespace NarrativeEchoes.UI
                 return;
             }
 
-            if (!coordinator.TrySave(_selectedSlot, out string error))
+            if (!_coordinator.TrySave(_selectedSlot, out string error))
             {
                 SetMessage($"保存失败：{error}");
                 return;
@@ -309,7 +364,7 @@ namespace NarrativeEchoes.UI
                 return;
             }
 
-            if (!coordinator.TryLoad(_selectedSlot, out string error))
+            if (!_coordinator.TryLoad(_selectedSlot, out string error))
             {
                 SetMessage($"读取失败：{error}");
                 return;
@@ -330,7 +385,7 @@ namespace NarrativeEchoes.UI
                 return;
             }
 
-            if (!coordinator.TryDelete(_selectedSlot, out string error))
+            if (!_coordinator.TryDelete(_selectedSlot, out string error))
             {
                 SetMessage($"删除失败：{error}");
                 return;
@@ -344,7 +399,7 @@ namespace NarrativeEchoes.UI
         {
             info = null;
 
-            if (coordinator == null)
+            if (_coordinator == null)
             {
                 SetMessage("未配置 SaveLoadCoordinator。");
                 return false;
@@ -356,14 +411,14 @@ namespace NarrativeEchoes.UI
                 return false;
             }
 
-            info = coordinator.GetSlotInfo(_selectedSlot);
+            info = _coordinator.GetSlotInfo(_selectedSlot);
             _slotInfos[_selectedSlot - 1] = info;
 
-            if (slotViews != null &&
-                _selectedSlot - 1 < slotViews.Length &&
-                slotViews[_selectedSlot - 1] != null)
+            if (_slotViews != null &&
+                _selectedSlot - 1 < _slotViews.Length &&
+                _slotViews[_selectedSlot - 1] != null)
             {
-                slotViews[_selectedSlot - 1].SetInfo(
+                _slotViews[_selectedSlot - 1].SetInfo(
                     info,
                     true);
             }
@@ -384,23 +439,23 @@ namespace NarrativeEchoes.UI
             bool hasSave = info != null && info.HasSave;
             bool isValid = info != null && info.IsValid;
 
-            if (saveButton != null)
-                saveButton.interactable =
+            if (_saveButton != null)
+                _saveButton.interactable =
                     hasSelection && (!hasSave || isValid);
 
-            if (loadButton != null)
-                loadButton.interactable =
+            if (_loadButton != null)
+                _loadButton.interactable =
                     hasSelection && hasSave && isValid;
 
-            if (deleteButton != null)
-                deleteButton.interactable =
+            if (_deleteButton != null)
+                _deleteButton.interactable =
                     hasSelection && hasSave;
         }
 
         private void SetMessage(string message)
         {
-            if (messageText != null)
-                messageText.text = message;
+            if (_messageText != null)
+                _messageText.text = message;
 
             Debug.Log($"[SaveMenuPresenter] {message}", this);
         }

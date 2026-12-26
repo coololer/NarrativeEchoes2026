@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using NarrativeEchoes.Save;
 
@@ -13,12 +14,24 @@ namespace NarrativeEchoes.UI
     /// </summary>
     public class SaveSlotView : MonoBehaviour
     {
+        private const string InvalidStatusText = "存档损坏或无法读取";
+        private const string InvalidHintText = "请删除该槽位";
+
         [Header("UI References")]
-        [SerializeField] private TMP_Text slotTitleText;
-        [SerializeField] private TMP_Text statusText;
-        [SerializeField] private TMP_Text saveTimeText;
-        [SerializeField] private Button selectButton;
-        [SerializeField] private GameObject selectedIndicator;
+        [FormerlySerializedAs("slotTitleText")]
+        [SerializeField] private TMP_Text _slotTitleText;
+
+        [FormerlySerializedAs("statusText")]
+        [SerializeField] private TMP_Text _statusText;
+
+        [FormerlySerializedAs("saveTimeText")]
+        [SerializeField] private TMP_Text _saveTimeText;
+
+        [FormerlySerializedAs("selectButton")]
+        [SerializeField] private Button _selectButton;
+
+        [FormerlySerializedAs("selectedIndicator")]
+        [SerializeField] private GameObject _selectedIndicator;
 
         public event Action<int> OnSelected;
 
@@ -26,68 +39,67 @@ namespace NarrativeEchoes.UI
 
         private void Awake()
         {
-            if (selectButton != null)
-                selectButton.onClick.AddListener(HandleSelect);
+            if (_selectButton != null)
+                _selectButton.onClick.AddListener(HandleSelect);
         }
 
         private void OnDestroy()
         {
-            if (selectButton != null)
-                selectButton.onClick.RemoveListener(HandleSelect);
+            if (_selectButton != null)
+                _selectButton.onClick.RemoveListener(HandleSelect);
         }
 
         /// <summary>
         /// 更新槽位显示内容。
+        /// 无效存档在卡片上只显示短提示，详细错误交给协调器的摘要信息。
         /// </summary>
         public void SetInfo(SaveSlotInfo info, bool isSelected)
         {
             if (info == null)
             {
-                Debug.LogError(
-                    "[SaveSlotView] Cannot display null slot info.",
-                    this);
+                Debug.LogError("[SaveSlotView] 槽位信息为空，无法刷新显示。", this);
                 return;
             }
 
             _slotIndex = info.SlotIndex;
 
-            if (slotTitleText != null)
-                slotTitleText.text = $"存档槽位 {_slotIndex}";
+            if (_slotTitleText != null)
+                _slotTitleText.text = $"存档槽位 {_slotIndex}";
 
-            if (statusText != null)
+            if (_statusText != null)
             {
                 if (!info.HasSave)
                 {
-                    statusText.text = "空槽位";
+                    _statusText.text = "空槽位";
                 }
                 else if (info.IsValid)
                 {
-                    statusText.text = "已有存档";
+                    _statusText.text = "已有存档";
                 }
                 else
                 {
-                    statusText.text = "存档损坏或无法读取";
+                    _statusText.text = InvalidStatusText;
                 }
             }
 
-            if (saveTimeText != null)
+            if (_saveTimeText != null)
             {
                 if (!info.HasSave)
                 {
-                    saveTimeText.text = string.Empty;
+                    _saveTimeText.text = string.Empty;
                 }
                 else if (info.IsValid)
                 {
-                    saveTimeText.text = info.SaveTimeText;
+                    _saveTimeText.text = info.SaveTimeText ?? string.Empty;
                 }
                 else
                 {
-                    saveTimeText.text = info.ErrorMessage;
+                    _saveTimeText.text = InvalidHintText;
                 }
             }
 
-            if (selectedIndicator != null)
-                selectedIndicator.SetActive(isSelected);
+            if (_selectedIndicator != null)
+                _selectedIndicator.SetActive(isSelected);
         }
 
         private void HandleSelect()

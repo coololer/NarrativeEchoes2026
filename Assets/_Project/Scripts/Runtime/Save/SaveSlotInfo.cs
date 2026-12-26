@@ -21,11 +21,11 @@ namespace NarrativeEchoes.Save
         /// <summary>
         /// 转换为本地时间后的显示文本。
         /// </summary>
-        public string SaveTimeText { get; set; }
+        public string SaveTimeText { get; set; } = string.Empty;
 
         /// <summary>
         /// 无效存档的错误说明。
         /// </summary>
-        public string ErrorMessage { get; set; }
+        public string ErrorMessage { get; set; } = string.Empty;
     }
 }
