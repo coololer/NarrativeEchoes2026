@@ -1160,24 +1160,24 @@ P7 完成后，项目就具备了比较完整的 RPG 基础闭环：
 * 第六周复盘：`docs/Week6_Retro.md`
 * Newtonsoft.Json 序列化配置与 `TypeNameHandling` 安全说明（官方文档）
 
-## 十三、每日实际结果与周末复盘（待填写）
+## 十三、每日实际结果与周末复盘
 
-> 每日完成后在本节追加记录，周末汇总。以下表格在 Day 43–49 执行过程中填写。
+> 每日完成后在本节追加记录，周末汇总。Day 43–49 记录见下。
 
 ### 13.1 每周汇总
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增运行时代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| 存档端到端测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 天（Day 43–49） |
+| 新增运行时代码 | Runtime 36 个文件改动，+2,854 / −111（净增 2,743 行）；其中新增 12 个 `.cs` 与配套 `.meta`，`Save/` 下 9 个归档类、`SaveMenuPresenter` / `SaveSlotView` / `SaveMenuToggle` 共 1,653 行新文件；另改动 `CharacterStats`、`PlayerMovement`、`Inventory`、`InventoryManager`、`QuestManager`、`QuestRuntime` / `QuestObjectiveRuntime` / `QuestRewardRuntime`、`GameContext`、`NarrativePresenter`、`BattleInputPresenter` 的恢复接口与守卫（+1,201 / −111） |
+| 新增测试数量 | **125 例**（Week 6 基线 367 → 492；14 个新测试文件，按 `TestResults.xml` 实际展开：`SaveDataTests` 7、`SaveDataCollectorTests` 6、`SaveDataQuestNarrativeTests` 8、`SaveManagerTests` 16、`CharacterStatsRestoreTests` 19、`InventoryRestoreTests` 19、`GameContextRestoreTests` 9、`QuestManagerRestoreTests` 6、`SaveLoadCoordinatorSlotInfoTests` 11、`SaveSlotViewTests` 6、`SaveMenuPresenterTests` 8、`SaveLoadCoordinatorOverwriteTests` 3、`SaveLoadCoordinatorSlotIsolationTests` 3、`SaveLoadCoordinatorRestoreIntegrationTests` 4；D49 共新增 20 例）。超出计划预估 30–45 例（原目标 397–412），原因是 D47 恢复接口/两端校验、D48 槽位摘要与 UI、D49 异常与集成用例细分覆盖真实分支，未为凑数添加空壳测试 |
+| 测试通过数量 | **492 / 492**（EditMode，0 失败；`TestResults.xml` 2026-12-27 02:18，Unity 6.3 6000.3.28f1） |
+| 存档端到端测试 | Play Mode 完整流程通过（2026-12-27，`TestPlayground`）：UI 删除旧档 → H/M 掉血掉蓝 → 拾取生命药水×2 / 古老钥匙 → 遗迹守卫对话选「调查遗迹」→ 槽位 1 保存 → 继续改 HP/背包/分支 → 退出 Play 重进 → 读取槽位 1；HP/MP/位置/朝向/背包/任务进度恢复一致，无重复拾取/奖励事件，Console 无报错。D48 Play 手测覆盖三槽位独立保存/读取/删除/确认与战斗中拒绝保存/读取 |
+| 发现的主要 Bug | ① `GetSlotInfo` 只判断 JSON 可解析，缺失子 DTO 的存档会被当成有效档展示并可被覆盖；② `TrySave` 可覆盖损坏/未知版本槽位，违背「保留原始文件」；③ `InventoryRestoreTests.Restore_DoesNotRaiseInventoryEvents` 断言与 Notify 需通知 UI 的设计冲突；④ `SaveMenuPresenter.BeginConfirmation` 在确认面板缺失时未清 `_pendingAction`，后续点确认可能误执行旧操作；⑤ D48 UI 首版无打开入口、含占位英文、布局溢出/选中指示器压按钮；⑥ `.codely-cli/` 869 个文件 121 MB 与临时手测脚本 `SaveLoadTestInput.cs` 被误提交；⑦ 计划中的 `SaveResult` 枚举未落地（D43 起统一用 `bool + out string error`）；⑧ 部分槽位边界（越界槽位）提示不明确 |
+| 解决方式 | ① `GetSlotInfo` 在解析后复用 `ValidateSaveData`，越界槽位返回「存档槽位无效。」；② `TrySave` 入口发现槽位已有不可读存档直接拒绝并返回原因，原文件逐字保留（`SaveLoadCoordinatorOverwriteTests` 3 例）；③ 测试改名 `Restore_RaisesOnlyInventoryChangedEvent`（新增 0 / 移除 0 / 变化 1）并补 Notify 重复调用幂等；④ 空确认面板重置待执行操作；⑤ 补 `SaveMenuToggle`（Tab 开关）与关闭按钮、重排 `SaveMenuPanel` 与 `SaveSlot.prefab`、全中文文案；⑥ `.gitignore` 加 `/.codely-cli/`、`git rm --cached` 并删除手测脚本（`bdb2a58`）；⑦ 明确记入偏差与后续版本再议；⑧ 统一校验与提示文案 |
+| 未完成任务 | ① `SaveResult` 枚举未实现（统一 `bool + out string error`，与计划文档存在偏差）；② `.codely-cli/` 121 MB 仍留在远端历史，是否 force push 改写待用户决定；③ Play 流程内剧情变量无写入入口（`NG_Ruins_Guard.asset` 无 Event 节点、场景无其他玩法入口），经确认本期不补 Event 节点，变量持久化由 EditMode 测试覆盖；④ 旧技术债未清：`NG_Ruins_test.asset` 夹带 3 个 D40 手测节点、`Assets/_Recovery/0.unity` 仍在库中 |
+| 技术债 | ① `SaveLoadCoordinator` 497 行、`SaveMenuPresenter` 463 行，均超 300 行拆分建议（待后续提交 extraction，不阻塞 V1）；② `SaveManager` 失败以 ``bool + out string error`` 表达而非枚举；③ 仓库 `.git` 约 125 MB 主要为 `.codely-cli/` 历史包体；④ 运行时测试程序集尚未拆分，Play Mode 自动化测试需先建 asmdef，本周仍为 EditMode 全量 + Play 手测；⑤ 存档不保存世界拾取物/敌人存活状态与 `NarrativeExecutor` 挂起执行态（设计边界） |
+| Git 提交记录 | 本周共 19 次提交（含计划与收官）：`1486e3b` 计划 → `6c603f4` D43 DTO → `b893ba4` D44 玩家/背包采集 → `2caaf1c` D45 任务/剧情采集 → `5f4102f` D46 `SaveManager` JSON → `53abe9c` D47 属性/背包恢复接口 → `50c28cc` D47 任务/剧情恢复接口 → `2d4dd76` D47 协调器与两阶段接线 → `3c16a4a` D47 运行时状态恢复 → `6f58729` D48 三槽位界面 → `bdb2a58` 清理误入库文件 → `065e266` D48 交互校验与测试 → `499e9af` D49 槽位摘要复用完整性校验 → `e998aab` D49 阻止覆盖损坏/不兼容存档 → `f5e9578` D49 三槽位隔离/覆盖/删除测试 → `9568954` D49 恢复失败保护与不重放集成测试 → 本次 `feat:完成 P7 存档系统 V1`（文档收官）；另含两次中间进度文档提交 `d0d6389`、`d6bc913`。全部推送至 `origin/main` |
 
 ### 13.2 每日记录
 
@@ -1189,23 +1189,23 @@ P7 完成后，项目就具备了比较完整的 RPG 基础闭环：
 | Day 46 | `SaveManager`：`slot_01..03.json`、`persistentDataPath/Saves`、临时文件 + 备份替换写入、版本号校验、空文件 / 损坏 JSON 拒绝；`Packages/manifest.json` 安装 `com.unity.nuget.newtonsoft-json` | 新增 `SaveManagerTests` 13 例，共 47 例（提交 `5f4102f`） | `TypeNameHandling.None`（存档 DTO 无多态字段，天然规避 `$type` 风险）；`Save` 会回写入参 `SaveVersion` / `SaveTimeUtc`；`Load` 未校验嵌套数据完整性，留 Day 47 两阶段校验 |
 | Day 47 | 完成（恢复编排 + 场景接线）：新增场景协调器 `SaveLoadCoordinator`（`TrySave` / `TryLoad` / `TryDelete` / `GetSlotInfo`，挂在 `TestPlayground` 的 `SaveSystem`），战斗中与叙事执行中禁止保存/读取（`BattleInputPresenter` 为可选依赖）；四系统统一两阶段恢复：`TryPrepareRestore` 只校验并构建临时状态 → `ApplyPreparedRestore` 一次性替换 → `NotifyPreparedRestore` 通知刷新（背包仅发 `InventoryChangedEvent`，不发新增/移除事件；任务只发 `QuestChangedEvent`，不重复发奖励）；玩家位置与朝向由 `PlayerMovement.ApplyLoadedTransform` 恢复；Apply 前校验版本、四个子 DTO、位置数值有限、属性修正与枚举等整链数据 | 恢复测试 4 份共 53 例（参数化展开后）；全仓 EditMode **454 / 454** 通过；Play Mode 验收：战斗中保存/读取被拒，非战斗保存生成 `slot_01.json`，读取后 HP/MP/位置/朝向/背包/任务/剧情变量与保存前一致且无重复事件 | 提交 `2d4dd76`、`3c16a4a`。`InventoryRestoreTests` 首轮 SetUp 数组属性误用 `objectReferenceValue` 已修为 `arraySize + 逐元素赋值`；`Restore_DoesNotRaiseInventoryEvents` 因 Notify 需通知 UI 改为 `Restore_RaisesOnlyInventoryChangedEvent`（新增 0 / 移除 0 / 变化 1），另补 Notify 重复调用只广播一次。未做：`SaveResult` 枚举（统一用 `bool + out string error`），三槽位 UI 留 D48 |
 | Day 48 | 三槽位存档界面：`SaveSlotInfo` + `SaveLoadCoordinator.GetSlotInfo`（空槽 / 有效存档显示本地时间 `yyyy-MM-dd HH:mm` / 损坏 / 空文件 / 版本不兼容 / 缺时间 / 越界槽位）；`SaveMenuPresenter`（槽位选择、保存/读取/删除/刷新按钮态、覆盖与删除确认弹窗、消息区、关闭按钮、默认选中槽位 1、空确认面板重置待执行操作）、`SaveSlotView`（摘要与选中事件、损坏槽位短提示）、`SaveMenuToggle`（Tab 开关，挂 `SaveSystem`）；`TestPlayground` 重排 `SaveMenuPanel`（黑色 72% 遮罩、标题、提示、三槽位横排、按钮行、关闭按钮），`SaveSlot.prefab` 重排并调字号/关闭换行/选中指示器置底，全部占位文案换中文；`.gitignore` 加 `.codely-cli/`，`git rm --cached` 869 个插件文件并删除临时手测脚本 `SaveLoadTestInput.cs` | 新增 `SaveLoadCoordinatorSlotInfoTests` 7 例、`SaveSlotViewTests` 6 例、`SaveMenuPresenterTests` 5 例，全仓 EditMode **472 / 472** 通过（`TestResults.xml`）；Play Mode 手测 Tab 打开/关闭、三槽位独立保存/读取/删除/确认、槽位选中与按钮态、战斗中拒存拒读均正常 | 提交 `6f58729`（首版 UI）+ 本轮 UI 修复（随文档提交）；注意 `.codely-cli/` 的 121 MB 仍在远端历史中，是否 force push 改写待确认；`SaveMenuPresenter` 463 行 / `SaveLoadCoordinator` 480 行超 300 行建议后续拆分；`SaveResult` 枚举仍未落地，与计划文档不一致 |
-| Day 49 | 待填写 | 待填写 | 待填写 |
+| Day 49 | 完整回归、异常场景补测与最终验收：① `GetSlotInfo` 在解析成功后复用 `ValidateSaveData`（补齐缺失 Player/Inventory/Quest/Narrative 四子 DTO 用例），越界槽位返回「存档槽位无效。」；② `TrySave` 入口拒绝覆盖损坏/未知版本/结构不完整槽位（`SaveLoadCoordinatorOverwriteTests` 3 例，断言原文件逐字保留）；③ 三槽位隔离/覆盖/删除（`SaveManagerTests` +3、`SaveLoadCoordinatorSlotIsolationTests` 3、`SaveMenuPresenterTests` +2）；④ 新增 `SaveLoadCoordinatorRestoreIntegrationTests` 4 例，以真实 `CharacterStatsController` / `PlayerMovement` / `InventoryManager` / `QuestManager` / `NarrativePresenter` / `GameContext` + `SaveLoadCoordinator` 验证：有效档全恢复且仅 1 次 `InventoryChangedEvent` / 1 次 `QuestChangedEvent`、0 次 `ItemAdded/Removed/PickedUp/EnemyKilled/DialogueClosed` 且奖励不重发；重复 `ModifierId` 在 Prepare 被拒；背包容量失败不提前 Apply 已 Prepare 的属性；剧情变量重复 Key 时全部状态/文件/事件不变 | 全仓 EditMode **492 / 492**（0 失败，`TestResults.xml` 2026-12-27 02:18，Unity 6.3）；Play Mode 端到端完整流程通过（2026-12-27 用户实跑） | 提交 `499e9af`、`e998aab`、`f5e9578`、`9568954` + 本次收官文档提交。Play 流程：UI 删除旧 `slot_01` → H/M 掉血掉蓝 → 拾取生命药水×2 / 古老钥匙 → 守卫对话选「调查遗迹」→ 槽位 1 保存 → 继续改 HP/背包/分支 → 退出重进 Play → 读取槽位 1；HP/MP/位置/朝向/背包/任务进度一致，无重复拾取/奖励事件，Console 无报错。剧情变量 Play 中为空（`NG_Ruins_Guard.asset` 无 Event 节点、场景无写入入口），用户确认本期不补 Event 节点，变量持久化由 EditMode 覆盖；运行时未拆 asmdef，Play Mode 仍为人工验收 |
 
 ### 13.3 最终验收核对
 
 | # | 验收标准 | 结果 | 证据 |
 |---|---|---|---|
-| 1 | `SaveData` 数据结构完整 | 待填写 | 待填写 |
-| 2 | 角色状态可以保存和读取 | 待填写 | 待填写 |
-| 3 | 背包可以保存和读取 | 待填写 | 待填写 |
-| 4 | 任务可以保存和读取 | 待填写 | 待填写 |
-| 5 | 剧情变量可以保存和读取 | 待填写 | 待填写 |
-| 6 | 三个槽位互相独立 | 待填写 | 待填写 |
-| 7 | 可以覆盖存档 | 待填写 | 待填写 |
-| 8 | 可以删除存档 | 待填写 | 待填写 |
-| 9 | 可以处理损坏文件 | 待填写 | 待填写 |
-| 10 | 可以检查版本号 | 待填写 | 待填写 |
-| 11 | 读取失败不破坏当前游戏状态 | 待填写 | 待填写 |
-| 12 | Play 模式完整流程通过 | 待填写 | 待填写 |
-| 13 | EditMode 测试全部通过 | 待填写 | 待填写 |
-| 14 | GitHub 提交推送成功 | 待填写 | 待填写 |
+| 1 | `SaveData` 数据结构完整 | ✅ 达成 | `SaveData` 含 `SaveVersion` / `SaveTimeUtc` / `PlayerData`（HP/MP/Modifiers/位置/朝向）/ `InventoryData`（Capacity + 格位列表）/ `QuestData`（任务状态 + 目标进度 + 奖励发放量）/ `NarrativeData`（剧情变量）；`SaveDataTests` 7 例、`SaveDataCollectorTests` 6 例、`SaveDataQuestNarrativeTests` 8 例 |
+| 2 | 角色状态可以保存和读取 | ✅ 达成 | `SaveDataCollector.CapturePlayer` + `CharacterStats.RestoreRuntimeState`（校验 HP/MP/修正后整体替换）+ `PlayerMovement.ApplyLoadedTransform`；`CharacterStatsRestoreTests` 19 例；Play Mode 端到端读取后 HP 80/100、MP 40/50、位置与朝向恢复一致 |
+| 3 | 背包可以保存和读取 | ✅ 达成 | 按格位顺序导出/恢复，校验容量、物品注册表与堆叠上限；`InventoryRestoreTests` 19 例；恢复集成测试确认读档后背包为 `HealthPotion×2 + AncientKey×1` 等价快照，仅 1 次 `InventoryChangedEvent`，`ItemAdded/Removed/PickedUp` 均为 0；Play Mode 读档后背包一致且无新拾取提示 |
+| 4 | 任务可以保存和读取 | ✅ 达成 | `QuestManager.RestoreFromSave` 逐条校验 `QuestRuntime` 状态/目标进度/奖励发放量后整体替换，只发 `QuestChangedEvent`；`QuestManagerRestoreTests` 6 例、集成测试 4 例（奖励不重发）；Play Mode 读档后任务 `quest_help_village` 进行中且 `collect_potion 2/2` 与保存前一致 |
+| 5 | 剧情变量可以保存和读取 | ✅ 达成（EditMode 覆盖） | `GameContext.RestoreStoryVariables` 拒绝空白/重复 Key 后整体替换；`GameContextRestoreTests` 9 例、`SaveDataQuestNarrativeTests` 8 例、恢复集成测试 4 例（含重复 Key 被 Prepare 拒绝且状态/文件不变）。说明：Play 流程内变量无写入入口（`NG_Ruins_Guard.asset` 无 Event 节点），实跑仅验证空变量一致，已确认本期不补 Event 节点 |
+| 6 | 三个槽位互相独立 | ✅ 达成 | 文件按 `slot_01..03.json` 分开写入；`SaveManagerTests` 16 例、`SaveLoadCoordinatorSlotIsolationTests` 3 例、`SaveLoadCoordinatorSlotInfoTests` 11 例；D48 Play Mode 手测三槽位独立保存/读取/删除成功 |
+| 7 | 可以覆盖存档 | ✅ 达成 | 有效存档覆盖需确认弹窗，覆盖后新数据生效；损坏/未知版本/结构不完整槽位拒绝覆盖并保留原文件；`SaveLoadCoordinatorOverwriteTests` 3 例、`SaveMenuPresenterTests` 8 例、`SaveManagerTests` 覆盖写入用例；D48 Play 手测确认覆盖流程正常 |
+| 8 | 可以删除存档 | ✅ 达成 | `TryDelete` 只删目标槽位，损坏槽位可删除，越界槽位返回「删除存档失败」且文件不变；删除确认/取消有单测；Day 49 Play Mode 端到端通过 UI 删除旧槽位 1 成功 |
+| 9 | 可以处理损坏文件 | ✅ 达成 | 空文件/损坏 JSON/缺子 DTO 由 `SaveManager.Load` 与 `ValidateSaveData` 拒绝；`GetSlotInfo` 返回不可读并在 UI 显示「存档损坏或无法读取 / 请删除该槽位」；`SlotInfoTests`、`OverwriteTests`、`SaveMenuPresenterTests` 覆盖，读取/保存均不会破坏当前状态或原文件 |
+| 10 | 可以检查版本号 | ✅ 达成 | 保存写入 `SaveVersion = 1`，读取校验版本，未知版本拒绝读取并提示，且 `TrySave` 不覆盖未知版本槽位、原文件保留；`SaveManagerTests`、`SaveLoadCoordinatorSlotInfoTests`、`SaveLoadCoordinatorOverwriteTests`、`SaveMenuPresenterTests` 均有用例 |
+| 11 | 读取失败不破坏当前游戏状态 | ✅ 达成 | 恢复统一走 Prepare（全部系统只校验并构建临时状态）→ 全部通过才 Apply → Notify；`SaveLoadCoordinatorRestoreIntegrationTests` 4 例验证重复 `ModifierId`、背包容量不匹配（属性已 Prepare 成功也不提前 Apply）、剧情变量重复 Key 时当前状态/运行时引用/事件/存档文件全部不变 |
+| 12 | Play 模式完整流程通过 | ✅ 达成 | 2026-12-27 用户在 Unity Play Mode 实跑通过：UI 删除旧档 → 掉血掉蓝 → 拾取生命药水×2 / 古老钥匙 → 守卫对话选择「调查遗迹」→ 槽位 1 保存 → 继续改变 HP/背包/分支 → 退出 Play 重进 → 读取槽位 1；HP/MP/位置/朝向/背包/任务进度恢复一致，无重复拾取/奖励事件，Console 无报错（按钮与对话选择用鼠标，对话推进 Space，交互 E，存档面板 Tab） |
+| 13 | EditMode 测试全部通过 | ✅ 达成 | **492 / 492**，0 失败（`TestResults.xml` 2026-12-27 02:18；Week 6 基线 367 + Week 7 新增 125） |
+| 14 | GitHub 提交推送成功 | ✅ 达成 | `origin/main` 已同步至 `9568954`（`f5e9578`、`9568954`）及本次收官提交 `feat:完成 P7 存档系统 V1`；本地与 `origin/main` 一致 |
