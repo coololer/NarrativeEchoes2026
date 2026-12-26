@@ -132,6 +132,70 @@ namespace NarrativeEchoes.Save.Tests
         }
 
         [Test]
+        public void Save_ThreeSlots_ShouldKeepDataIndependent()
+        {
+            _saveManager.Save(1, CreateMarkedSaveData(11));
+            _saveManager.Save(2, CreateMarkedSaveData(22));
+            _saveManager.Save(3, CreateMarkedSaveData(33));
+
+            SaveData slot1 = _saveManager.Load(1);
+            SaveData slot2 = _saveManager.Load(2);
+            SaveData slot3 = _saveManager.Load(3);
+
+            Assert.That(slot1.PlayerData.CurrentHP, Is.EqualTo(11));
+            Assert.That(slot2.PlayerData.CurrentHP, Is.EqualTo(22));
+            Assert.That(slot3.PlayerData.CurrentHP, Is.EqualTo(33));
+
+            Assert.That(slot1.InventoryData.Slots[0].ItemId, Is.EqualTo("item_11"));
+            Assert.That(slot2.InventoryData.Slots[0].ItemId, Is.EqualTo("item_22"));
+            Assert.That(slot3.InventoryData.Slots[0].ItemId, Is.EqualTo("item_33"));
+
+            Assert.That(slot1.NarrativeData.Variables[0].Value, Is.EqualTo(11));
+            Assert.That(slot2.NarrativeData.Variables[0].Value, Is.EqualTo(22));
+            Assert.That(slot3.NarrativeData.Variables[0].Value, Is.EqualTo(33));
+        }
+
+        [Test]
+        public void Save_OverwriteOneSlot_ShouldNotAffectOtherSlots()
+        {
+            _saveManager.Save(1, CreateMarkedSaveData(11));
+            _saveManager.Save(2, CreateMarkedSaveData(22));
+            _saveManager.Save(3, CreateMarkedSaveData(33));
+
+            string slot1Before = File.ReadAllText(_saveManager.GetSlotPath(1));
+            string slot3Before = File.ReadAllText(_saveManager.GetSlotPath(3));
+
+            _saveManager.Save(2, CreateMarkedSaveData(99));
+
+            Assert.That(_saveManager.Load(2).PlayerData.CurrentHP, Is.EqualTo(99));
+            Assert.That(_saveManager.Load(1).PlayerData.CurrentHP, Is.EqualTo(11));
+            Assert.That(_saveManager.Load(3).PlayerData.CurrentHP, Is.EqualTo(33));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(1)), Is.EqualTo(slot1Before));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(3)), Is.EqualTo(slot3Before));
+        }
+
+        [Test]
+        public void Delete_OneSlot_ShouldNotAffectOtherSlots()
+        {
+            _saveManager.Save(1, CreateMarkedSaveData(11));
+            _saveManager.Save(2, CreateMarkedSaveData(22));
+            _saveManager.Save(3, CreateMarkedSaveData(33));
+
+            string slot1Before = File.ReadAllText(_saveManager.GetSlotPath(1));
+            string slot3Before = File.ReadAllText(_saveManager.GetSlotPath(3));
+
+            _saveManager.Delete(2);
+
+            Assert.That(_saveManager.Exists(2), Is.False);
+            Assert.That(_saveManager.Exists(1), Is.True);
+            Assert.That(_saveManager.Exists(3), Is.True);
+            Assert.That(_saveManager.Load(1).PlayerData.CurrentHP, Is.EqualTo(11));
+            Assert.That(_saveManager.Load(3).PlayerData.CurrentHP, Is.EqualTo(33));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(1)), Is.EqualTo(slot1Before));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(3)), Is.EqualTo(slot3Before));
+        }
+
+        [Test]
         public void Exists_ShouldReturnFalseWhenSlotDoesNotExist()
         {
             Assert.That(_saveManager.Exists(1), Is.False);
@@ -223,6 +287,26 @@ namespace NarrativeEchoes.Save.Tests
                     Key = "guard_trust",
                     Value = 2
                 });
+
+            return data;
+        }
+
+        /// <summary>
+        /// 为每个槽位生成带可识别标记的存档数据，便于验证互不串扰。
+        /// </summary>
+        private static SaveData CreateMarkedSaveData(int marker)
+        {
+            SaveData data = CreateSampleSaveData();
+
+            data.PlayerData.CurrentHP = marker;
+            data.PlayerData.CurrentMP = marker + 1;
+            data.PlayerData.PositionX = marker * 1.5f;
+            data.PlayerData.RotationY = marker * 10f;
+
+            data.InventoryData.Slots[0].ItemId = "item_" + marker;
+            data.InventoryData.Slots[0].Amount = marker;
+            data.NarrativeData.Variables[0].Key = "key_" + marker;
+            data.NarrativeData.Variables[0].Value = marker;
 
             return data;
         }

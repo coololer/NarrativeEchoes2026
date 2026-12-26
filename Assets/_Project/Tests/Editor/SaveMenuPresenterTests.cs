@@ -230,6 +230,61 @@ namespace NarrativeEchoes.UI.Tests
             Assert.That(_panel.activeSelf, Is.False);
         }
 
+        [Test]
+        public void DeleteConfirmation_RemovesOnlySelectedSlot()
+        {
+            SaveData slot1Data = CreateSampleSaveData();
+            slot1Data.PlayerData.CurrentHP = 11;
+            _saveManager.Save(1, slot1Data);
+            SaveData slot2Data = CreateSampleSaveData();
+            slot2Data.PlayerData.CurrentHP = 22;
+            _saveManager.Save(2, slot2Data);
+
+            string slot1Before = File.ReadAllText(_saveManager.GetSlotPath(1));
+
+            _refreshButton.onClick.Invoke();
+            _slotButtons[1].onClick.Invoke();
+            _deleteButton.onClick.Invoke();
+
+            Assert.That(_confirmationPanel.activeSelf, Is.True);
+            Assert.That(_confirmationText.text, Does.Contain("存档槽位 2"));
+            Assert.That(_saveManager.Exists(2), Is.True);
+
+            _confirmButton.onClick.Invoke();
+
+            Assert.That(_confirmationPanel.activeSelf, Is.False);
+            Assert.That(_saveManager.Exists(2), Is.False);
+            Assert.That(_slotStatuses[1].text, Is.EqualTo("空槽位"));
+            Assert.That(_saveButton.interactable, Is.True);
+            Assert.That(_loadButton.interactable, Is.False);
+            Assert.That(_deleteButton.interactable, Is.False);
+            Assert.That(_messageText.text, Is.EqualTo("存档槽位 2 已删除。"));
+
+            Assert.That(_saveManager.Exists(1), Is.True);
+            Assert.That(_slotStatuses[0].text, Is.EqualTo("已有存档"));
+            Assert.That(File.ReadAllText(_saveManager.GetSlotPath(1)), Is.EqualTo(slot1Before));
+        }
+
+        [Test]
+        public void CancelDeleteConfirmation_KeepsFileAndClearsPendingAction()
+        {
+            _saveManager.Save(1, CreateSampleSaveData());
+            _refreshButton.onClick.Invoke();
+
+            _deleteButton.onClick.Invoke();
+            Assert.That(_confirmationPanel.activeSelf, Is.True);
+
+            _cancelButton.onClick.Invoke();
+
+            Assert.That(_confirmationPanel.activeSelf, Is.False);
+            Assert.That(_saveManager.Exists(1), Is.True);
+
+            // 取消后再次点击确认，不应执行此前待确认的删除操作。
+            _confirmButton.onClick.Invoke();
+            Assert.That(_saveManager.Exists(1), Is.True);
+            Assert.That(_slotStatuses[0].text, Is.EqualTo("已有存档"));
+        }
+
         private void BuildMenu()
         {
             _saveButton = CreateButton("SaveButton", _panel.transform);
