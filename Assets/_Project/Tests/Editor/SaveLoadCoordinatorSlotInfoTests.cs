@@ -165,6 +165,70 @@ namespace NarrativeEchoes.Save.Tests
             Assert.That(tooLarge.ErrorMessage, Is.Not.Empty);
         }
 
+        [Test]
+        public void GetSlotInfo_MissingPlayerData_ReturnsInvalidWithError()
+        {
+            SaveData data = CreateSampleSaveData();
+            data.PlayerData = null;
+
+            SaveSlotInfo info = WriteAndGetSlotInfo(data);
+
+            AssertInvalidWithError(info, "存档缺少角色数据。");
+        }
+
+        [Test]
+        public void GetSlotInfo_MissingInventoryData_ReturnsInvalidWithError()
+        {
+            SaveData data = CreateSampleSaveData();
+            data.InventoryData = null;
+
+            SaveSlotInfo info = WriteAndGetSlotInfo(data);
+
+            AssertInvalidWithError(info, "存档缺少背包数据。");
+        }
+
+        [Test]
+        public void GetSlotInfo_MissingQuestData_ReturnsInvalidWithError()
+        {
+            SaveData data = CreateSampleSaveData();
+            data.QuestData = null;
+
+            SaveSlotInfo info = WriteAndGetSlotInfo(data);
+
+            AssertInvalidWithError(info, "存档缺少任务数据。");
+        }
+
+        [Test]
+        public void GetSlotInfo_MissingNarrativeData_ReturnsInvalidWithError()
+        {
+            SaveData data = CreateSampleSaveData();
+            data.NarrativeData = null;
+
+            SaveSlotInfo info = WriteAndGetSlotInfo(data);
+
+            AssertInvalidWithError(info, "存档缺少剧情数据。");
+        }
+
+        private SaveSlotInfo WriteAndGetSlotInfo(SaveData data)
+        {
+            data.SaveTimeUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+
+            Directory.CreateDirectory(_testDirectory);
+            File.WriteAllText(
+                _saveManager.GetSlotPath(1),
+                JsonConvert.SerializeObject(data));
+
+            return _coordinator.GetSlotInfo(1);
+        }
+
+        private static void AssertInvalidWithError(SaveSlotInfo info, string expectedError)
+        {
+            Assert.That(info.HasSave, Is.True);
+            Assert.That(info.IsValid, Is.False);
+            Assert.That(info.SaveTimeText, Is.Empty);
+            Assert.That(info.ErrorMessage, Is.EqualTo(expectedError));
+        }
+
         private static SaveData CreateSampleSaveData()
         {
             SaveData data = new SaveData();

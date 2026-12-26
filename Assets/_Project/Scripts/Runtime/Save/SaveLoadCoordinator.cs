@@ -295,6 +295,13 @@ namespace NarrativeEchoes.Save
                     return info;
                 }
 
+                // 摘要与 TryLoad 复用同一套 DTO 完整性校验，避免界面显示可读但实际读取失败。
+                if (!ValidateSaveData(data, out string validationError))
+                {
+                    info.ErrorMessage = validationError;
+                    return info;
+                }
+
                 if (string.IsNullOrWhiteSpace(data.SaveTimeUtc))
                 {
                     info.ErrorMessage = "存档时间信息缺失。";
