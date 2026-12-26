@@ -9,7 +9,9 @@ namespace NarrativeEchoes.UI
 {
     /// <summary>
     /// 战斗UI表现层
-    /// 负责接收UI操作并向BattleController发出请求
+    /// 负责接收UI操作并向BattleController发出请求。
+    /// 战斗界面（BattlePanel 与 HUDEnemy）由 BattleStartedEvent / BattleEndedEvent 驱动显隐，
+    /// 本组件所在对象必须常开：把它放进会被隐藏的视觉层会连带丢失事件订阅与按钮监听。
     /// </summary>
     public class BattleInputPresenter : MonoBehaviour
     {
@@ -28,6 +30,15 @@ namespace NarrativeEchoes.UI
         [Tooltip("战斗结束后可用：退出当前战斗并把双方恢复到满状态后重开")]
         [SerializeField]
         private Button _restartButton;
+        [SerializeField]
+        private Button _leaveButton;
+        [Header("战斗界面显隐")]
+        [SerializeField]
+        [Tooltip("战斗视觉层根节点（含 BattlePanel 与 HUDEnemy），探索时隐藏，由战斗事件显隐")]
+        private GameObject _combatRoot;
+        [SerializeField]
+        [Tooltip("进入场景时是否立即开战；关闭后由世界中的战斗入口交互触发")]
+        private bool _autoStartOnStart = false;
         private BattleController _battlerController;
         private EnemyAI _enemyAI;
         //是否处于实际战斗过程中
@@ -55,7 +66,12 @@ namespace NarrativeEchoes.UI
                 enabled = false;
                 return;
             }
-            InitializeBattle();
+            // 探索状态先收起战斗界面，即使场景里忘了关也能回到干净状态
+            SetCombatUIVisible(false);
+            if (_autoStartOnStart)
+            {
+                InitializeBattle();
+            }
         }
         private bool ValidateReferences()
         {
@@ -72,6 +88,11 @@ namespace NarrativeEchoes.UI
             if (_statusText == null || _targetButton == null || _attackButton == null)
             {
                 Debug.LogError("BattleInputPresenter: 战斗UI不完整");
+                return false;
+            }
+            if (_combatRoot == null)
+            {
+                Debug.LogError("BattleInputPresenter: 没有绑定战斗界面根节点");
                 return false;
             }
             if (string.IsNullOrWhiteSpace(_playerUnitId) ||
@@ -115,6 +136,38 @@ namespace NarrativeEchoes.UI
             RunEnemyTurnIfNeeded();
             RefreshBattleStatus();
         }
+
+        /// <summary>
+        /// 世界交互入口：从探索状态开始一场战斗。
+        /// 战斗中、结算界面仍打开或组件未启用时返回 false，不改变任何状态。
+        /// </summary>
+        public bool TryStartBattleFromWorld()
+        {
+            if (!enabled)
+            {
+                return false;
+            }
+            if (IsBattleActive)
+            {
+                return false;
+            }
+            if (_combatRoot != null && _combatRoot.activeSelf)
+            {
+                // 结算界面还开着：必须先「重新开始」或「离开战斗」，避免从背后直接再开一场
+                return false;
+            }
+            if (_battlerController != null && _battlerController.CurrentState != BattleState.None)
+            {
+                if (!_battlerController.ExitBattle())
+                {
+                    return false;
+                }
+                RestoreCombatantsToFull();
+            }
+            InitializeBattle();
+            return IsBattleActive;
+        }
+
         private void RefreshBattleStatus()
         {
             if (_battlerController == null) return;
@@ -133,22 +186,82 @@ namespace NarrativeEchoes.UI
                     : "\n战斗结果：失败";
             }
             _statusText.text =
-                $"战斗状态：{_battlerController.CurrentState}\n" +
+                $"战斗状态：{DescribeState(_battlerController.CurrentState)}\n" +
                 $"当前行动者：{currentUnitName}\n" +
-                $"当前目标：{targetName}" +
-                resultLine;
-            _attackButton.interactable =
-                _battlerController.CurrentState == BattleState.PlayerTurn
-                && _selectedTarget != null &&
-                _selectedTarget.IsAlive &&
-                !_battlerController.IsBattleOver;
+                $"当前目标：{targetName}" + resultLine;
+            RefreshActionButtons();
+        }
+
+        /// <summary>
+        /// 攻击按钮仅在玩家回合可点；重开与离开按钮只在终态出现。
+        /// </summary>
+        private void RefreshActionButtons()
+        {
+            if (_battlerController == null) return;
+            bool isOver = _battlerController.IsBattleOver;
+            if (_attackButton != null)
+            {
+                _attackButton.interactable =
+                    _battlerController.CurrentState == BattleState.PlayerTurn &&
+                    _selectedTarget != null &&
+                    _selectedTarget.IsAlive &&
+                    !isOver;
+            }
             if (_restartButton != null)
             {
-                _restartButton.interactable = _battlerController.IsBattleOver;
+                _restartButton.gameObject.SetActive(isOver);
+                _restartButton.interactable = isOver;
+            }
+            if (_leaveButton != null)
+            {
+                _leaveButton.gameObject.SetActive(isOver);
+                _leaveButton.interactable = isOver;
             }
         }
+
+        /// <summary>战斗阶段的中文名。枚举名直接上屏对玩家没有意义，映射属于表现层职责。</summary>
+        private static string DescribeState(BattleState state)
+        {
+            switch (state)
+            {
+                case BattleState.None: return "未开始";
+                case BattleState.Initializing: return "准备中";
+                case BattleState.TurnStarting: return "回合开始";
+                case BattleState.PlayerTurn: return "玩家回合";
+                case BattleState.EnemyTurn: return "敌方回合";
+                case BattleState.Resolving: return "结算中";
+                case BattleState.Victory:
+                case BattleState.Defeat:
+                    return "战斗结束";
+                default: return state.ToString();
+            }
+        }
+
+        private void SetCombatUIVisible(bool visible)
+        {
+            if (_combatRoot != null && _combatRoot.activeSelf != visible)
+            {
+                _combatRoot.SetActive(visible);
+            }
+        }
+
+        private void OnBattleStarted(BattleStartedEvent evt)
+        {
+            SetCombatUIVisible(true);
+            RefreshActionButtons();
+        }
+
+        private void OnBattleEnded(BattleEndedEvent evt)
+        {
+            // 终态留在界面上展示胜负与重开/离开按钮，直到玩家主动离开
+            SetCombatUIVisible(true);
+            RefreshActionButtons();
+        }
+
         private void OnEnable()
         {
+            EventBus.Subscribe<BattleStartedEvent>(OnBattleStarted);
+            EventBus.Subscribe<BattleEndedEvent>(OnBattleEnded);
             if (_targetButton != null)
             {
                 _targetButton.onClick.AddListener(OnTargetButtonClicked);
@@ -161,9 +274,15 @@ namespace NarrativeEchoes.UI
             {
                 _restartButton.onClick.AddListener(OnRestartButtonClicked);
             }
+            if (_leaveButton != null)
+            {
+                _leaveButton.onClick.AddListener(OnLeaveButtonClicked);
+            }
         }
         private void OnDisable()
         {
+            EventBus.Unsubscribe<BattleStartedEvent>(OnBattleStarted);
+            EventBus.Unsubscribe<BattleEndedEvent>(OnBattleEnded);
             if (_targetButton != null)
             {
                 _targetButton.onClick.RemoveListener(OnTargetButtonClicked);
@@ -175,6 +294,10 @@ namespace NarrativeEchoes.UI
             if (_restartButton != null)
             {
                 _restartButton.onClick.RemoveListener(OnRestartButtonClicked);
+            }
+            if (_leaveButton != null)
+            {
+                _leaveButton.onClick.RemoveListener(OnLeaveButtonClicked);
             }
         }
         private void OnTargetButtonClicked()
@@ -229,6 +352,38 @@ namespace NarrativeEchoes.UI
                 _statusText.text = "退出战斗失败";
                 return;
             }
+            RestoreCombatantsToFull();
+            InitializeBattle();
+        }
+
+        /// <summary>
+        /// 离开战斗：只在终态可用。退出战斗状态并收起战斗界面回到探索。
+        /// 敌方恢复满状态以便再次挑战；玩家保留剩余 HP，若已阵亡则一并恢复
+        /// （当前没有死亡流程，避免以 0 HP 继续探索）。
+        /// </summary>
+        private void OnLeaveButtonClicked()
+        {
+            if (_battlerController == null || !_battlerController.IsBattleOver) return;
+            if (!_battlerController.ExitBattle())
+            {
+                _statusText.text = "退出战斗失败";
+                return;
+            }
+            if (_enemyStatsController != null && _enemyStatsController.Stats != null)
+            {
+                _enemyStatsController.Stats.ResetToFull();
+            }
+            if (_playerStatsController != null &&
+                _playerStatsController.Stats != null &&
+                _playerStatsController.Stats.IsDead)
+            {
+                _playerStatsController.Stats.ResetToFull();
+            }
+            SetCombatUIVisible(false);
+        }
+
+        private void RestoreCombatantsToFull()
+        {
             if (_playerStatsController != null && _playerStatsController.Stats != null)
             {
                 _playerStatsController.Stats.ResetToFull();
@@ -237,7 +392,6 @@ namespace NarrativeEchoes.UI
             {
                 _enemyStatsController.Stats.ResetToFull();
             }
-            InitializeBattle();
         }
     }
 }

@@ -146,6 +146,16 @@ namespace NarrativeEchoes.UI
             gameObject.SetActive(false);
         }
 
+        /// <summary>确认弹窗是否正在显示，供窗口管理器分层处理 ESC。</summary>
+        public bool IsConfirmationOpen =>
+            _confirmationPanel != null && _confirmationPanel.activeSelf;
+
+        /// <summary>取消当前待确认操作并收起确认弹窗，存档面板保持打开。</summary>
+        public void CancelPendingConfirmation()
+        {
+            CancelConfirmation();
+        }
+
         private void SubscribeSlotViews()
         {
             if (_slotViews == null)

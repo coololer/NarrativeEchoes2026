@@ -23,7 +23,8 @@ namespace NarrativeEchoes.Character
             }
             CharacterStats stats=_statsController.Stats;
 
-            if (Keyboard.current.hKey.wasPressedThisFrame)
+            // 手测键统一放在 F1–F4，把 H/J/M/K 让给玩法快捷键（尤其 J 已给任务面板）
+            if (Keyboard.current.f1Key.wasPressedThisFrame)
             {
                 if (stats.CurrentHP > 0)
                 {
@@ -33,18 +34,18 @@ namespace NarrativeEchoes.Character
                 }
             }
 
-            if(Keyboard.current.jKey.wasPressedThisFrame)
+            if(Keyboard.current.f2Key.wasPressedThisFrame)
             {
                 //bool used = _inventoryManager.UseConsumable(data);
                 stats.Heal(30);
                 //Debug.Log($"[TestInput] Heal(30) CurrentHP: {stats.CurrentHP}");
             }
-            if (Keyboard.current.mKey.wasPressedThisFrame)
+            if (Keyboard.current.f3Key.wasPressedThisFrame)
             {
                 bool success = stats.UseMana(10);
                 Debug.Log($"[TestInput] UseMana(10) success: {success}");
             }
-            if (Keyboard.current.kKey.wasPressedThisFrame)
+            if (Keyboard.current.f4Key.wasPressedThisFrame)
             {
                 //bool used = _inventoryManager.UseConsumable(data);
                 stats.RestoreMana(20);

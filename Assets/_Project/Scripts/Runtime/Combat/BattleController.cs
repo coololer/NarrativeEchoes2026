@@ -157,7 +157,14 @@ namespace NarrativeEchoes.Combat
         /// </summary>
         public bool ExitBattle()
         {
-            return _stateMachine.ExitBattle();
+            if (!_stateMachine.ExitBattle())
+            {
+                return false;
+            }
+
+            // 终态只是分出胜负，真正回到探索靠这次退出通知交互检测等系统恢复
+            EventBus.Raise(new BattleExitedEvent());
+            return true;
         }
 
         /// <summary>目标是否在给定名单中。用循环而非 LINQ：与项目内其他判定保持一致。</summary>

@@ -275,6 +275,30 @@ namespace NarrativeEchoes.Core
     }
 
     /// <summary>
+    /// 一场战斗已正式退出：结算后离开或重开前先退出，战斗状态回到 None。
+    /// 与 BattleEndedEvent 区分：Ended 只表示分出胜负、战斗界面仍可停留展示结算，
+    /// Exited 才代表真正回到探索，交互检测等系统据此恢复。
+    /// </summary>
+    public readonly struct BattleExitedEvent
+    {
+    }
+
+    /// <summary>
+    /// 功能窗口（背包 / 任务 / 存档）整体显隐状态变化。
+    /// 任意功能窗口打开时 IsAnyOpen 为 true；玩家移动与交互检测据此暂停输入，
+    /// 全部关闭后恢复。对话与战斗各有独立事件，不由本事件表达。
+    /// </summary>
+    public readonly struct UIWindowStateChangedEvent
+    {
+        public readonly bool IsAnyOpen;
+
+        public UIWindowStateChangedEvent(bool isAnyOpen)
+        {
+            IsAnyOpen = isAnyOpen;
+        }
+    }
+
+    /// <summary>
     /// 一名敌方单位被击败。由 BattleController 在伤害结算后判定并发布，
     /// 一次攻击造成的「存活 → 死亡」转移只对应一次事件；玩家阵亡不发布此事件，
     /// 整场失败由 <see cref="BattleEndedEvent"/> 表达。

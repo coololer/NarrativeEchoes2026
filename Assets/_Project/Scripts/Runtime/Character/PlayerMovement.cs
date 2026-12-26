@@ -19,8 +19,9 @@ namespace NarrativeEchoes.Character
         private CharacterController _characterController;
         private Vector3 _verticalVelocity;
 
-        // 对话期间锁输入，重力仍然生效，避免角色悬空
+        // 对话期间、功能窗口打开期间都锁输入，重力仍然生效，避免角色悬空
         private bool _inputLocked;
+        private bool _windowLocked;
 
         void Awake()
         {
@@ -32,6 +33,7 @@ namespace NarrativeEchoes.Character
             EventBus.Subscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Subscribe<DialogueClosedEvent>(OnDialogueClosed);
             EventBus.Subscribe<DialogueAbortedEvent>(OnDialogueAborted);
+            EventBus.Subscribe<UIWindowStateChangedEvent>(OnWindowStateChanged);
         }
 
         private void OnDisable()
@@ -39,6 +41,12 @@ namespace NarrativeEchoes.Character
             EventBus.Unsubscribe<DialogueOpenedEvent>(OnDialogueOpened);
             EventBus.Unsubscribe<DialogueClosedEvent>(OnDialogueClosed);
             EventBus.Unsubscribe<DialogueAbortedEvent>(OnDialogueAborted);
+            EventBus.Unsubscribe<UIWindowStateChangedEvent>(OnWindowStateChanged);
+        }
+
+        private void OnWindowStateChanged(UIWindowStateChangedEvent evt)
+        {
+            _windowLocked = evt.IsAnyOpen;
         }
 
         private void OnDialogueOpened(DialogueOpenedEvent evt)
@@ -93,7 +101,7 @@ namespace NarrativeEchoes.Character
         void HandleMovement()
         {
             Vector2 input = Vector2.zero;
-            if(!_inputLocked && Keyboard.current!=null)
+            if(!_inputLocked && !_windowLocked && Keyboard.current!=null)
             {
                 if(Keyboard.current.wKey.isPressed)
                 {
