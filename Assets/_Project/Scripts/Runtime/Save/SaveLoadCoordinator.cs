@@ -252,7 +252,72 @@ namespace NarrativeEchoes.Save
                 _isBusy = false;
             }
         }
+        /// <summary>
+        /// 查询槽位摘要，供存档 UI 刷新列表使用。
+        /// 只读取文件，不修改游戏运行时状态。
+        /// </summary>
+        public SaveSlotInfo GetSlotInfo(int slot)
+        {
+            SaveSlotInfo info = new SaveSlotInfo
+            {
+                SlotIndex = slot,
+                HasSave = false,
+                IsValid = false,
+                SaveTimeText = string.Empty,
+                ErrorMessage = string.Empty
+            };
 
+            try
+            {
+                if (_saveManager == null)
+                    _saveManager = new SaveManager();
+
+                if (!_saveManager.Exists(slot))
+                    return info;
+
+                info.HasSave = true;
+
+                SaveData data = _saveManager.Load(slot);
+
+                if (data == null)
+                {
+                    info.ErrorMessage = "存档数据为空。";
+                    return info;
+                }
+
+                if (string.IsNullOrWhiteSpace(data.SaveTimeUtc))
+                {
+                    info.ErrorMessage = "存档时间信息缺失。";
+                    return info;
+                }
+
+                if (!DateTime.TryParse(
+                    data.SaveTimeUtc,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.RoundtripKind,
+                    out DateTime saveTime))
+                {
+                    info.ErrorMessage = "存档时间格式无效。";
+                    return info;
+                }
+
+                info.IsValid = true;
+                info.SaveTimeText = saveTime.ToLocalTime().ToString(
+                    "yyyy-MM-dd HH:mm:ss",
+                    System.Globalization.CultureInfo.InvariantCulture);
+
+                return info;
+            }
+            catch (Exception exception)
+            {
+                // 文件存在但读取失败时，仍然保留 HasSave = true。
+                info.HasSave = true;
+                info.IsValid = false;
+                info.ErrorMessage = exception.Message;
+
+                return info;
+            }
+        }
         /// <summary>
         /// 检查场景引用是否完整。
         /// </summary>
