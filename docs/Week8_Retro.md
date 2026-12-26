@@ -4,9 +4,11 @@
 > 周期：Day 50–56 · 预计 7 天 · 单人开发 · Gameplay + AI
 > 引擎：Unity 6.3 LTS（6000.3.28f1）+ URP 17
 > 语言：C# 9 / .NET Standard 2.1
-> 前置阶段：P1–P7 已完成（P7 存档系统 V1 于 2026-12-27 收官，EditMode 492 / 492 测试通过）
+> 前置阶段：P1–P7 已完成（P7 存档系统 V1 于 2026-12-27 收官，EditMode 492 / 492 测试通过）；场景 UI 整理（UI Day1–4）已于 2026-12-27 完成，详见文末 §9.4
 
 注意：本文件先作为开发计划与开发基线使用，每日完成后在末节追加实际结果，周末再汇总复盘。本周延续第一、二周的教学节奏：为什么要做 → 原理与知识点 → 检查现有代码 → 编写代码 → Unity 点击级配置 → 测试验证 → Git 提交 → 当天复盘。本次计划阶段不提前修改仓库；开始 Day 50 时，再根据当前仓库实际内容逐个文件落实。
+
+> **Week 8 开始前的独立阶段（已完成）**：为让 Day 54 的 AI 动态对话直接接入规范化的 `NarrativeRoot`，在 Day 50 之前先完成「场景 UI 整理与体验优化」UI Day1–4：Canvas 五段层级、`WindowManager` 统一快捷键与 ESC 分层关闭、窗口互斥、`UIWindowStateChangedEvent` 输入锁、战斗改 E 交互触发、HUD/背包/任务/战斗/叙事/存档统一深色+金色视觉。三轮 Play Mode 验收通过，EditMode 用例数未变（492）；逐日记录见 §9.4。开始 Day 50 时按原计划先读现有叙事与 NPC 代码再动工，不改动本阶段交付的 UI 结构与事件契约（若需在对话中嵌入自由输入框，见 §9.4 遗留事项）。
 
 ---
 
@@ -878,3 +880,28 @@ Narrative Echoes · 项目能力进度：
 | 13 | EditMode 测试全部通过 | 待填写 | 待填写 |
 | 14 | Play Mode 完整流程通过 | 待填写 | 待填写 |
 | 15 | 密钥和本地配置没有误提交 | 待填写 | 待填写 |
+
+### 9.4 Week 8 前的场景 UI 整理记录（已完成，2026-12-27）
+
+> 本阶段不属于 P8 交付内容，记录在此便于 Week 8 接入时追溯 UI 契约与提交。
+
+| 日期 | 完成内容 | 验证结果 | 提交 |
+|---|---|---|---|
+| UI Day 1 | Canvas 重排为 `HUDRoot` / `NarrativeRoot` / `WindowRoot` / `CombatRoot` / `BattleControllerHost`；新增 `WindowManager`（I 背包 / J 任务 / Tab 存档互斥、ESC 分层关闭、对话/战斗/结算时拒绝打开、系统按钮入口）、`BattleTriggerInteractable`（E 交互测试敌人开战）、`UIWindowStateChangedEvent`、`BattleExitedEvent`；`BattleInputPresenter` 拆常开宿主与视觉层、去自动开战、状态中文化、终态显示重开/离开；`PlayerMovement` / `InteractionDetector` 接入窗口锁与战斗暂停；删除 `SaveMenuToggle`；`CharacterStatsTestInput` 改 F1–F4 | Play 验收通过（曾修复 `BattlePanel` 误挂宿主导致常驻，已改挂 `CombatRoot`）；离线编译 0 错 0 警 | `dbea2ff` |
+| UI Day 2 | 统一配色（面板 `#171B24` / 次级 `#252C38` / 金色 `#D6AD62` / 正文 `#F0E8D8` / 次要 `#A9B0BC` / HP `#C94C4C` / MP `#4B8FD8`）与 CanvasScaler Match 0.5；HUD 血蓝条 + `CharacterStatsUI._hpFill/_mpFill`；`InventorySlotView` 可点击选中、`InventoryUI` 右侧详情；背包/任务 760×560 深色面板、任务左右分栏与金色提交按钮；系统按钮与关闭按钮统一深色 ColorBlock | Play 验收通过；离线编译 0 错 0 警 | `ef118f8` |
+| UI Day 3 | `HUDEnemy` 顶部居中敌人卡片（名称 + HP/MP 条）；`BattlePanel` 底部 780×270；`DialoguePanel` 1400×196 金色说话人 + 换行正文 + 空格提示；`ChoicePanel` 深遮罩与纵向选项；`SaveMenuPanel` 1040×680 居中卡片、返回按钮、全屏确认卡片；`SaveSlotView` 空/有效/损坏状态着色；改写 `SaveSlot.prefab` 与 `ChoiceButtonPrefab.prefab` | Play 验收通过；离线编译 0 错 0 警 | `a8af8a4` |
+| UI Day 4 | 快捷键、互斥、ESC 分层与输入锁全链路审计（含存档确认弹窗 ESC 只取消、切窗时 `OnDisable` 取消待确认、窗口开关事件同步）；分辨率核算（见下表）；更新 `AGENTS.md` §7/§9/§12 与本文档；提交收尾 | Runtime + 全部 EditMode 测试离线编译 0 错 0 警；EditMode 用例未增删（492，待 Unity Test Runner 复跑）；待用户做 P1–P7 最终 Play 回归 | 本次文档提交 |
+
+**分辨率核算（CanvasScaler Scale With Screen Size，参考 1920×1080，Match 0.5）**
+
+| 屏幕 | scale | 逻辑画布 | 关键面板适配 |
+|---|---|---|---|
+| 1920×1080（16:9） | 1.000 | 1920×1080 | 基准 |
+| 1920×1200（16:10） | 1.054 | 1822×1138 | 对话框 1400 宽、存档卡 1040×680、战斗面板 780×270 均有余量 |
+| 1280×1024（5:4） | 0.795 | 1610×1288 | 逻辑宽度最小 1610 > 对话框 1400；高度充足 |
+| 1024×768（4:3） | 0.616 | 1662×1247 | 背包/任务 760×560 左上锚定，对话框 1400、存档卡 1040 均容纳 |
+| 2560×1080（21:9） | 1.155 | 2217×935 | 逻辑高度最小 935：存档卡 680 居中上下各留 127、战斗面板 270 底边距 28、对话框 196 底边距 40、敌人卡片顶边距 20 均不裁切 |
+
+**Week 8 接入注意**：`WindowManager.Update` 直接读取 `Keyboard.current` 的 I/J/Tab/ESC。Day 54 在对话区域嵌入自由输入框（TMP_InputField）后，需在输入框聚焦时让快捷键让位（例如让 `WindowManager` 检测 `EventSystem.current.currentSelectedGameObject` 上的输入框）；当前阶段无输入框故未实现。
+
+**遗留**：`BattleInputPresenter` 397 行、`SaveMenuPresenter` 473 行超 300 行建议后续拆分；P1–P7 完整 Play 回归待用户在 Day 50 前人工确认。
