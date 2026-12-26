@@ -1,12 +1,14 @@
 using NarrativeEchoes.Character;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NarrativeEchoes.UI
 {
     /// <summary>
     /// 文字版 HUD：显示 HP / MP。订阅 CharacterStats 的局部事件，
     /// 进入场景时先主动渲染一次，否则属性未变化前两行文本一直是空的。
+    /// 可选绑定血条/蓝条填充图（Image.fillAmount），未绑定时只显示文字。
     /// </summary>
     public class CharacterStatsUI : MonoBehaviour
     {
@@ -18,6 +20,14 @@ namespace NarrativeEchoes.UI
 
         [SerializeField]
         private TMP_Text _mpText;
+
+        [SerializeField]
+        [Tooltip("HP 条填充图，Image 类型需为 Filled/Horizontal；可留空")]
+        private Image _hpFill;
+
+        [SerializeField]
+        [Tooltip("MP 条填充图，Image 类型需为 Filled/Horizontal；可留空")]
+        private Image _mpFill;
 
         private CharacterStats _stats;
 
@@ -62,6 +72,9 @@ namespace NarrativeEchoes.UI
 
         private void RenderHealth(int currentHP, int maxHP)
         {
+            if (_hpFill != null)
+                _hpFill.fillAmount = maxHP > 0 ? Mathf.Clamp01((float)currentHP / maxHP) : 0f;
+
             if (_hpText == null)
             {
                 Debug.LogError("[属性UI] 未绑定 HP 文本", this);
@@ -72,6 +85,9 @@ namespace NarrativeEchoes.UI
 
         private void RenderMana(int currentMP, int maxMP)
         {
+            if (_mpFill != null)
+                _mpFill.fillAmount = maxMP > 0 ? Mathf.Clamp01((float)currentMP / maxMP) : 0f;
+
             if (_mpText == null)
             {
                 Debug.LogError("[属性UI] 未绑定 MP 文本", this);

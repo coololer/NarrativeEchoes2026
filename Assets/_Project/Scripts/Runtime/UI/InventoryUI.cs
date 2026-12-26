@@ -9,6 +9,7 @@ namespace NarrativeEchoes.UI
 {
     /// <summary>
     /// 背包面板：把背包的格子按容量铺成固定网格，每格显示物品名与本格数量。
+    /// 点击格位后在右侧详情区显示该物品的名称、类型、描述与效果。
     /// 只读数据，不持有任何数量；数量与格位的唯一来源是 Inventory。
     /// 未绑定格位模板时退回旧的文字列表，避免配置缺失导致面板全空。
     /// </summary>
@@ -27,6 +28,11 @@ namespace NarrativeEchoes.UI
         [SerializeField]
         private GameObject _slotTemplate;
 
+        [Header("物品详情（可留空）")]
+        [Tooltip("点击格位后显示物品详情的文本")]
+        [SerializeField]
+        private TMP_Text _detailText;
+
         [Header("降级显示（未绑定格位时生效）")]
         [SerializeField]
         private TMP_Text _listText;
@@ -40,14 +46,19 @@ namespace NarrativeEchoes.UI
 
         private readonly List<InventorySlotView> _slotViews =
             new List<InventorySlotView>();
-        private readonly StringBuilder _builder = new StringBuilder(256);
+        private readonly StringBuilder _builder = new StringBuilder(512);
 
         private bool _usesGrid;
+
+        // 当前查看详情的格位下标；-1 表示未选中
+        private int _selectedIndex = -1;
 
         private void OnEnable()
         {
             EventBus.Subscribe<InventoryChangedEvent>(OnInventoryChanged);
             EnsureSlotViews();
+            // 每次打开面板回到未选中态，避免显示上次打开时残留的详情
+            _selectedIndex = -1;
             Refresh();
         }
 
@@ -113,6 +124,7 @@ namespace NarrativeEchoes.UI
                 InventorySlotView view = clone.GetComponent<InventorySlotView>();
                 if (view == null)
                     view = clone.AddComponent<InventorySlotView>();
+                view.Bind(i, OnSlotClicked);
                 _slotViews.Add(view);
 
                 clone.SetActive(true);
@@ -136,11 +148,20 @@ namespace NarrativeEchoes.UI
                 RefreshGrid();
             else
                 RefreshText();
+            RefreshDetail();
         }
 
         private void RefreshGrid()
         {
             IReadOnlyList<InventorySlot> slots = _inventory.Slots;
+
+            // 物品被消耗或移走后，不能继续展示已不存在格子的详情
+            if (_selectedIndex >= 0 &&
+                (_selectedIndex >= slots.Count || slots[_selectedIndex].Amount <= 0))
+            {
+                _selectedIndex = -1;
+            }
+
             for (int i = 0; i < _slotViews.Count; i++)
             {
                 if (i < slots.Count)
@@ -154,7 +175,97 @@ namespace NarrativeEchoes.UI
                 {
                     _slotViews[i].ShowEmpty();
                 }
+                _slotViews[i].SetSelected(i == _selectedIndex);
             }
+        }
+
+        /// <summary>点击格位：有物品则选中查看详情，空格或越界则取消选中。</summary>
+        private void OnSlotClicked(int index)
+        {
+            if (_inventory == null)
+                return;
+
+            IReadOnlyList<InventorySlot> slots = _inventory.Slots;
+            if (index >= 0 && index < slots.Count && slots[index].Amount > 0)
+                _selectedIndex = index;
+            else
+                _selectedIndex = -1;
+            Refresh();
+        }
+
+        /// <summary>详情区只读当前选中格子的物品配置，不复制任何数据。</summary>
+        private void RefreshDetail()
+        {
+            if (_detailText == null)
+                return;
+
+            if (_inventory == null)
+            {
+                _detailText.text = "未绑定背包数据";
+                return;
+            }
+
+            IReadOnlyList<InventorySlot> slots = _inventory.Slots;
+            if (_selectedIndex < 0 || _selectedIndex >= slots.Count ||
+                slots[_selectedIndex].Amount <= 0)
+            {
+                _detailText.text = "点击左侧格子查看物品详情";
+                return;
+            }
+
+            InventorySlot slot = slots[_selectedIndex];
+            ItemData data = _inventory.GetItemData(slot.ItemId);
+            string displayName = data != null ? data.DisplayName : slot.ItemId;
+
+            _builder.Clear();
+            _builder.Append("<size=24><color=#D6AD62>").Append(displayName).Append("</color></size>\n\n");
+            _builder.Append("数量：").Append(slot.Amount);
+            if (data != null)
+                _builder.Append(" / ").Append(data.MaxStack).Append("（单格上限）");
+            _builder.Append('\n');
+            _builder.Append("类型：")
+                .Append(DescribeItemType(data != null ? data.ItemType : ItemType.Consumable))
+                .Append('\n');
+            _builder.Append("描述：")
+                .Append(data != null && !string.IsNullOrWhiteSpace(data.Description)
+                    ? data.Description
+                    : "暂无描述")
+                .Append('\n');
+
+            if (data != null)
+            {
+                string effectText = BuildEffectText(data);
+                if (effectText.Length > 0)
+                    _builder.Append("效果：").Append(effectText).Append('\n');
+
+                string[] tags = data.Tags;
+                if (tags != null && tags.Length > 0)
+                    _builder.Append("标签：").Append(string.Join("、", tags)).Append('\n');
+            }
+
+            _detailText.text = _builder.ToString();
+        }
+
+        private static string DescribeItemType(ItemType itemType)
+        {
+            switch (itemType)
+            {
+                case ItemType.Consumable: return "消耗品";
+                case ItemType.QuestItem: return "任务物品";
+                case ItemType.NarrativeKey: return "叙事关键物品";
+                default: return itemType.ToString();
+            }
+        }
+
+        private static string BuildEffectText(ItemData data)
+        {
+            if (data.HealAmount > 0 && data.ManaAmount > 0)
+                return $"恢复生命 +{data.HealAmount}、恢复魔力 +{data.ManaAmount}";
+            if (data.HealAmount > 0)
+                return $"恢复生命 +{data.HealAmount}";
+            if (data.ManaAmount > 0)
+                return $"恢复魔力 +{data.ManaAmount}";
+            return string.Empty;
         }
 
         /// <summary>降级路径：按 ID 聚合成多行文字，与格位化之前的行为一致。</summary>
