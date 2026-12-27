@@ -144,6 +144,22 @@ namespace NarrativeEchoes.LLM.Tests
                     null, null, null, "你好"));
         }
 
+        [Test]
+        public void BuildMessages_ShouldIncludeStructuredResponseFormat()
+        {
+            var messages = _builder.BuildMessages(
+                _npc, null, null, "请告诉我真相");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("Response Format", system);
+            StringAssert.Contains("favorabilityDelta", system);
+            StringAssert.Contains("at most 500 characters", system);
+            StringAssert.Contains(
+                "Neutral, Happy, Sad, Angry, Curious, Afraid",
+                system);
+        }
+
         private void SetField(string fieldName, object value)
         {
             var field = typeof(NPCDialogueData).GetField(

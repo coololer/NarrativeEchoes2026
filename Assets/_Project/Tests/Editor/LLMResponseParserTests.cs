@@ -105,6 +105,59 @@ namespace NarrativeEchoes.Tests.EditMode.LLM
             AssertInvalid(json);
         }
 
+        [TestCase("3")]
+        [TestCase("0")]
+        [TestCase("-1")]
+        [TestCase("Happy, Sad")]
+        [TestCase("Happy,Sad")]
+        public void TryParse_NumericOrCombinedEmotion_ShouldFail(string emotion)
+        {
+            string json =
+                "{\"text\":\"Hello\",\"emotion\":\"" + emotion +
+                "\",\"favorabilityDelta\":1}";
+
+            AssertInvalid(json);
+        }
+
+        [Test]
+        public void TryParse_TextAtMaxLength_ShouldSucceed()
+        {
+            string text = new string('a', LLMResponseParser.MaxTextLength);
+            string json =
+                "{\"text\":\"" + text +
+                "\",\"emotion\":\"Happy\",\"favorabilityDelta\":0}";
+
+            bool success = LLMResponseParser.TryParse(
+                json, out LLMDialogueResponse response, out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.AreEqual(text, response.Text);
+        }
+
+        [Test]
+        public void TryParse_TextExceedsMaxLength_ShouldFail()
+        {
+            string text = new string('a', LLMResponseParser.MaxTextLength + 1);
+            string json =
+                "{\"text\":\"" + text +
+                "\",\"emotion\":\"Happy\",\"favorabilityDelta\":0}";
+
+            AssertInvalid(json);
+        }
+
+        [Test]
+        public void TryParse_PaddedText_ShouldTrim()
+        {
+            const string json =
+                "{\"text\":\"  Hello  \",\"emotion\":\"Happy\",\"favorabilityDelta\":0}";
+
+            bool success = LLMResponseParser.TryParse(
+                json, out LLMDialogueResponse response, out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.AreEqual("Hello", response.Text);
+        }
+
         [Test]
         public void TryParse_EmotionCaseInsensitive_ShouldSucceed()
         {

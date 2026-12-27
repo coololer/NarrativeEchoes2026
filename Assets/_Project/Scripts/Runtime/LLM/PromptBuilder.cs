@@ -130,7 +130,7 @@ The JSON object must contain exactly these three fields:
 Field requirements:
 
 1. text:
-   - A non-empty string.
+   - A non-empty string (at most 500 characters, after trimming).
    - Contains only the NPC dialogue.
    - Responds naturally according to the NPC personality.
 

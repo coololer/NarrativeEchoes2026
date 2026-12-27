@@ -10,6 +10,8 @@ namespace NarrativeEchoes.LLM
     /// </summary>
     public static class LLMResponseParser
     {
+        public const int MaxTextLength = 500;
+
         public static bool TryParse(
             string json,
             out LLMDialogueResponse response,
@@ -41,11 +43,19 @@ namespace NarrativeEchoes.LLM
                     return false;
                 }
 
-                string text = textToken.Value<string>();
+                string text = (textToken.Value<string>() ?? string.Empty)
+                    .Trim();
 
-                if (string.IsNullOrWhiteSpace(text))
+                if (text.Length == 0)
                 {
                     error = "Field 'text' cannot be empty.";
+                    return false;
+                }
+
+                if (text.Length > MaxTextLength)
+                {
+                    error =
+                        $"Field 'text' exceeds maximum length of {MaxTextLength}.";
                     return false;
                 }
 
@@ -56,18 +66,11 @@ namespace NarrativeEchoes.LLM
                     return false;
                 }
 
-                if (!Enum.TryParse(
+                if (!TryParseEmotion(
                     emotionToken.Value<string>(),
-                    true,
                     out DialogueEmotion emotion))
                 {
                     error = "Field 'emotion' contains an unknown value.";
-                    return false;
-                }
-
-                if (!Enum.IsDefined(typeof(DialogueEmotion), emotion))
-                {
-                    error = "Field 'emotion' contains an unsupported value.";
                     return false;
                 }
 
@@ -113,6 +116,37 @@ namespace NarrativeEchoes.LLM
                 error = "Unexpected error while parsing LLM response.";
                 return false;
             }
+        }
+
+        private static bool TryParseEmotion(
+            string value,
+            out DialogueEmotion emotion)
+        {
+            emotion = DialogueEmotion.Neutral;
+
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return false;
+            }
+
+            string name = value.Trim();
+
+            foreach (string definedName in Enum.GetNames(
+                typeof(DialogueEmotion)))
+            {
+                if (string.Equals(
+                    definedName,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    emotion = (DialogueEmotion)Enum.Parse(
+                        typeof(DialogueEmotion),
+                        definedName);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static string RemoveMarkdownCodeBlock(string input)
