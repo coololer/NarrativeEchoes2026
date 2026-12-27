@@ -185,5 +185,58 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(0, exception.StatusCode);
             Assert.AreEqual(0, handler.CallCount);
         }
+
+        [Test]
+        public async Task SendAsync_JsonModeRequest_ShouldSerializeResponseFormat()
+        {
+            LLMConfig config = LLMClientTestSupport.CreateOllamaConfig();
+
+            StubHandler handler =
+                new StubHandler(
+                    (request, token) => Task.FromResult(
+                        LLMClientTestSupport.JsonResponse(
+                            HttpStatusCode.OK,
+                            LLMClientTestSupport.ValidResponseJson,
+                            "OK")));
+
+            LLMRequest request = LLMClientTestSupport.CreateRequest();
+            request.ResponseFormat = LLMResponseFormat.JsonObject();
+
+            using (LLMClient client = new LLMClient(config, handler))
+            {
+                await client.SendAsync(request);
+            }
+
+            JObject body = JObject.Parse(handler.RequestBody);
+
+            Assert.IsNotNull(body["response_format"]);
+            Assert.AreEqual(
+                "json_object",
+                (string)body["response_format"]["type"]);
+        }
+
+        [Test]
+        public async Task SendAsync_WithoutJsonMode_ShouldOmitResponseFormat()
+        {
+            LLMConfig config = LLMClientTestSupport.CreateOllamaConfig();
+
+            StubHandler handler =
+                new StubHandler(
+                    (request, token) => Task.FromResult(
+                        LLMClientTestSupport.JsonResponse(
+                            HttpStatusCode.OK,
+                            LLMClientTestSupport.ValidResponseJson,
+                            "OK")));
+
+            using (LLMClient client = new LLMClient(config, handler))
+            {
+                await client.SendAsync(
+                    LLMClientTestSupport.CreateRequest());
+            }
+
+            JObject body = JObject.Parse(handler.RequestBody);
+
+            Assert.IsNull(body["response_format"]);
+        }
     }
 }

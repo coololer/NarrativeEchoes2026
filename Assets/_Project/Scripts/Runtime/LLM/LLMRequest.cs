@@ -20,5 +20,11 @@ namespace NarrativeEchoes.LLM
 
         [JsonProperty("max_tokens")]
         public int MaxTokens { get; set; } = 512;
+
+        // 为 null 时不写入请求体，兼容不支持 JSON 模式的旧服务。
+        [JsonProperty(
+            "response_format",
+            NullValueHandling = NullValueHandling.Ignore)]
+        public LLMResponseFormat ResponseFormat { get; set; }
     }
 }
