@@ -1,0 +1,9 @@
+{
+  "provider": 0,
+  "baseUrl": "https://api.openai.com/v1",
+  "model": "gpt-4o-mini",
+  "apiKey": "",
+  "timeoutSeconds": 8,
+  "maxTokens": 512,
+  "temperature": 0.7
+}
