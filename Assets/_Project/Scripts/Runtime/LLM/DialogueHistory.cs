@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 
 namespace NarrativeEchoes.LLM
 {
@@ -38,12 +39,60 @@ namespace NarrativeEchoes.LLM
             }
         }
 
+        private readonly object _syncRoot = new object();
+
         private readonly Dictionary<string, List<DialogueTurn>>
             _historyByNpc =
                 new Dictionary<string, List<DialogueTurn>>();
 
         /// <summary>
+        /// 原子添加一轮完整对话。
+        /// 如果取消先于提交被观察到，则不会写入任何消息。
+        /// </summary>
+        public bool TryAddCompletedTurn(
+            string npcId,
+            string userContent,
+            string assistantContent,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(npcId) ||
+                string.IsNullOrWhiteSpace(userContent) ||
+                string.IsNullOrWhiteSpace(assistantContent))
+            {
+                return false;
+            }
+
+            lock (_syncRoot)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return false;
+                }
+
+                npcId = npcId.Trim();
+
+                List<DialogueTurn> turns =
+                    GetOrCreateTurns(npcId);
+
+                DialogueTurn turn =
+                    new DialogueTurn(userContent.Trim());
+
+                if (!turn.TrySetAssistantReply(
+                    assistantContent.Trim()))
+                {
+                    return false;
+                }
+
+                turns.Add(turn);
+                TrimOldestTurns(turns);
+
+                return true;
+            }
+        }
+
+        /// <summary>
         /// 添加一条玩家消息，开启新的一轮对话。
+        /// 保留此 API 以兼容已有调用。
         /// </summary>
         public bool AddUserMessage(string npcId, string content)
         {
@@ -53,20 +102,25 @@ namespace NarrativeEchoes.LLM
                 return false;
             }
 
-            npcId = npcId.Trim();
+            lock (_syncRoot)
+            {
+                npcId = npcId.Trim();
 
-            List<DialogueTurn> turns = GetOrCreateTurns(npcId);
+                List<DialogueTurn> turns =
+                    GetOrCreateTurns(npcId);
 
-            turns.Add(new DialogueTurn(content));
+                turns.Add(new DialogueTurn(content.Trim()));
 
-            TrimOldestTurns(turns);
+                TrimOldestTurns(turns);
 
-            return true;
+                return true;
+            }
         }
 
         /// <summary>
         /// 为该 NPC 最近一轮尚未回复的玩家消息添加回复。
         /// 不允许在没有玩家消息时单独添加 NPC 回复。
+        /// 保留此 API 以兼容已有调用。
         /// </summary>
         public bool AddAssistantMessage(string npcId, string content)
         {
@@ -76,54 +130,62 @@ namespace NarrativeEchoes.LLM
                 return false;
             }
 
-            npcId = npcId.Trim();
-
-            if (!_historyByNpc.TryGetValue(
-                npcId,
-                out List<DialogueTurn> turns))
+            lock (_syncRoot)
             {
-                return false;
+                npcId = npcId.Trim();
+
+                if (!_historyByNpc.TryGetValue(
+                    npcId,
+                    out List<DialogueTurn> turns))
+                {
+                    return false;
+                }
+
+                if (turns.Count == 0)
+                {
+                    return false;
+                }
+
+                DialogueTurn latestTurn =
+                    turns[turns.Count - 1];
+
+                return latestTurn.TrySetAssistantReply(
+                    content.Trim());
             }
-
-            if (turns.Count == 0)
-            {
-                return false;
-            }
-
-            DialogueTurn latestTurn = turns[turns.Count - 1];
-
-            return latestTurn.TrySetAssistantReply(content);
         }
 
         /// <summary>
         /// 获取指定 NPC 的历史消息快照。
-        /// 返回值只包含消息副本列表，不允许外部修改内部历史。
         /// </summary>
         public IReadOnlyList<LLMMessage> GetMessages(string npcId)
         {
-            List<LLMMessage> messages = new List<LLMMessage>();
+            List<LLMMessage> messages =
+                new List<LLMMessage>();
 
             if (string.IsNullOrWhiteSpace(npcId))
             {
                 return messages;
             }
 
-            npcId = npcId.Trim();
-
-            if (!_historyByNpc.TryGetValue(
-                npcId,
-                out List<DialogueTurn> turns))
+            lock (_syncRoot)
             {
-                return messages;
-            }
+                npcId = npcId.Trim();
 
-            foreach (DialogueTurn turn in turns)
-            {
-                messages.Add(turn.UserMessage);
-
-                if (turn.HasAssistantReply)
+                if (!_historyByNpc.TryGetValue(
+                    npcId,
+                    out List<DialogueTurn> turns))
                 {
-                    messages.Add(turn.AssistantMessage);
+                    return messages;
+                }
+
+                foreach (DialogueTurn turn in turns)
+                {
+                    messages.Add(turn.UserMessage);
+
+                    if (turn.HasAssistantReply)
+                    {
+                        messages.Add(turn.AssistantMessage);
+                    }
                 }
             }
 
@@ -140,16 +202,21 @@ namespace NarrativeEchoes.LLM
                 return;
             }
 
-            _historyByNpc.Remove(npcId.Trim());
+            lock (_syncRoot)
+            {
+                _historyByNpc.Remove(npcId.Trim());
+            }
         }
 
         /// <summary>
         /// 清除所有 NPC 的历史。
-        /// 适用于开始新游戏或重置对话会话。
         /// </summary>
         public void ClearAll()
         {
-            _historyByNpc.Clear();
+            lock (_syncRoot)
+            {
+                _historyByNpc.Clear();
+            }
         }
 
         /// <summary>
@@ -162,15 +229,20 @@ namespace NarrativeEchoes.LLM
                 return 0;
             }
 
-            if (!_historyByNpc.TryGetValue(
-                npcId.Trim(),
-                out List<DialogueTurn> turns))
+            lock (_syncRoot)
             {
-                return 0;
-            }
+                if (!_historyByNpc.TryGetValue(
+                    npcId.Trim(),
+                    out List<DialogueTurn> turns))
+                {
+                    return 0;
+                }
 
-            return turns.Count;
+                return turns.Count;
+            }
         }
+
+        // 以下辅助方法只允许在持有 _syncRoot 时调用。
 
         private List<DialogueTurn> GetOrCreateTurns(string npcId)
         {

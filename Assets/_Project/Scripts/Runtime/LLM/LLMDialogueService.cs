@@ -41,7 +41,7 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 向指定 NPC 发送玩家输入，并获取结构化对话结果。
-        /// 只有成功解析后，才提交本轮对话历史。
+        /// 只有成功解析且未被取消，才原子提交本轮历史。
         /// </summary>
         public async Task<LLMDialogueResponse> SendDialogueAsync(
             NPCDialogueData npc,
@@ -81,6 +81,8 @@ namespace NarrativeEchoes.LLM
                 _history,
                 normalizedInput);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             // 2. 创建请求。
             LLMRequest request = new LLMRequest
             {
@@ -88,7 +90,6 @@ namespace NarrativeEchoes.LLM
                 Messages = messages,
                 Temperature = _config.Temperature,
                 MaxTokens = _config.MaxTokens,
-                // 要求服务端强制 JSON 输出，防止模型只回纯文本导致解析失败
                 ResponseFormat = LLMResponseFormat.JsonObject()
             };
 
@@ -119,25 +120,22 @@ namespace NarrativeEchoes.LLM
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            // 6. 请求成功且解析成功后，才保存历史。
-            bool userAdded = _history.AddUserMessage(
+            // 6. 原子提交完整对话。
+            // 玩家问题与 NPC 回复要么一起写入，要么都不写入。
+            bool historyAdded = _history.TryAddCompletedTurn(
                 npc.NpcId,
-                normalizedInput);
+                normalizedInput,
+                dialogueResponse.Text,
+                cancellationToken);
 
-            if (!userAdded)
+            if (!historyAdded)
             {
-                throw new InvalidOperationException(
-                    "无法保存玩家对话历史。");
-            }
+                // 如果失败是因为请求取消，保留取消语义，
+                // 不把取消误报成历史保存错误。
+                cancellationToken.ThrowIfCancellationRequested();
 
-            bool assistantAdded = _history.AddAssistantMessage(
-                npc.NpcId,
-                dialogueResponse.Text);
-
-            if (!assistantAdded)
-            {
                 throw new InvalidOperationException(
-                    "无法保存 NPC 对话历史。");
+                    "无法原子保存本轮 NPC 对话历史。");
             }
 
             return dialogueResponse;

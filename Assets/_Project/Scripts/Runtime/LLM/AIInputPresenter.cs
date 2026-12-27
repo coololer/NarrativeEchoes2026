@@ -34,9 +34,15 @@ namespace NarrativeEchoes.LLM
 
         private LLMDialogueService _dialogueService;
         private NPCDialogueData _currentNpc;
+        private readonly FallbackDialogueProvider _fallbackProvider =
+            new FallbackDialogueProvider();
 
         private CancellationTokenSource _requestCts;
 
+        // 每次请求启动或失效时递增。
+        // 旧请求只能操作属于自己的请求资源，不能修改新请求 UI。
+        private readonly DialogueRequestGeneration _requestGeneration =
+            new DialogueRequestGeneration();
         private bool _isRequesting;
         private bool _isOpen;
         private bool _isInitialized;
@@ -154,9 +160,6 @@ namespace NarrativeEchoes.LLM
             }
         }
 
-        /// <summary>
-        /// 响应 NPC 交互入口的 AI 对话请求，打开对应人设的面板。
-        /// </summary>
         private void OnAIDialogueRequested(AIDialogueRequestedEvent evt)
         {
             if (evt.NpcData == null)
@@ -172,7 +175,6 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 打开指定 NPC 的 AI 对话面板。
-        /// 由 NPC 交互入口通过 AIDialogueRequestedEvent 触发。
         /// </summary>
         public void OpenDialogue(NPCDialogueData npc)
         {
@@ -181,10 +183,8 @@ namespace NarrativeEchoes.LLM
                 return;
             }
 
-            if (_isRequesting)
-            {
-                CancelRequest();
-            }
+            // 无论当前是否正在请求，都让之前的请求代次失效。
+            CancelRequest();
 
             if (!npc.Validate(out string error))
             {
@@ -221,8 +221,7 @@ namespace NarrativeEchoes.LLM
 
             UpdateButtons();
 
-            // 只在面板真正打开时发布一次，锁定玩家移动与交互；
-            // 重复发送消息不重复发布。
+            // 只在面板真正打开时发布一次。
             if (_panel != null && !_isOpen)
             {
                 _isOpen = true;
@@ -232,7 +231,6 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 关闭 AI 对话面板。
-        /// 发布 DialogueAbortedEvent 只恢复玩家输入，
         /// 不发布 DialogueClosedEvent，避免误推进 TalkToNPC 任务。
         /// </summary>
         public void CloseDialogue()
@@ -282,7 +280,8 @@ namespace NarrativeEchoes.LLM
 
             if (!_isInitialized && !InitializeService())
             {
-                SetStatus("AI 服务未就绪，请检查配置。");
+                // AI 服务不可用时仍能通过本地备用回复继续对话。
+                ShowFallbackReply(_currentNpc);
                 return;
             }
 
@@ -293,22 +292,31 @@ namespace NarrativeEchoes.LLM
         {
             if (_narrativePresenter == null)
             {
-                SetStatus("NarrativePresenter 未配置。");
+                Debug.LogWarning(
+                    "[AIInputPresenter] 未配置 NarrativePresenter。",
+                    this);
+                ShowFallbackReply(_currentNpc);
                 return;
             }
 
             if (!_narrativePresenter.TryGetGameContext(
                 out GameContext context))
             {
-                SetStatus("无法获取当前游戏上下文。");
+                Debug.LogWarning(
+                    "[AIInputPresenter] 无法获取当前游戏上下文。",
+                    this);
+                ShowFallbackReply(_currentNpc);
                 return;
             }
 
             NPCDialogueData requestNpc = _currentNpc;
 
-            _requestCts = new CancellationTokenSource();
-            CancellationToken token = _requestCts.Token;
+            // 为本次请求分配唯一代次和独立 CTS。
+            int requestGeneration = _requestGeneration.BeginRequest();
+            var requestCts = new CancellationTokenSource();
+            CancellationToken token = requestCts.Token;
 
+            _requestCts = requestCts;
             _isRequesting = true;
 
             if (_inputField != null)
@@ -328,10 +336,11 @@ namespace NarrativeEchoes.LLM
                         playerInput,
                         token);
 
-                // await 恢复到 Unity 主线程后再操作 UI。
-                if (_disposed ||
-                    token.IsCancellationRequested ||
-                    requestNpc != _currentNpc)
+                // 只有当前有效请求可以更新 UI。
+                if (!IsCurrentRequest(
+                    requestGeneration,
+                    requestNpc,
+                    token))
                 {
                     return;
                 }
@@ -347,32 +356,40 @@ namespace NarrativeEchoes.LLM
             }
             catch (OperationCanceledException)
             {
-                if (!_disposed && requestNpc == _currentNpc)
-                {
-                    SetStatus("对话请求已取消。");
-                }
+                // 主动取消时界面已由 CancelRequest 处理，
+                // 这里只吞掉取消异常，不能触发失败降级。
             }
             catch (Exception exception)
             {
-                if (!_disposed && requestNpc == _currentNpc)
+                if (IsCurrentRequest(
+                    requestGeneration,
+                    requestNpc,
+                    token))
                 {
-                    SetStatus("AI 请求失败，请稍后重试。");
                     Debug.LogWarning(
                         $"[AIInputPresenter] {exception.Message}",
                         this);
+
+                    // 超时、断网、服务端错误或解析失败均降级为本地回复。
+                    ShowFallbackReply(requestNpc);
                 }
             }
             finally
             {
-                if (_requestCts != null &&
-                    _requestCts.Token == token)
-                {
-                    _requestCts.Dispose();
-                    _requestCts = null;
-                }
+                // 只释放本次请求创建的 CTS。
+                // 不操作其他请求的 CancellationTokenSource。
+                requestCts.Dispose();
 
-                if (!_disposed && requestNpc == _currentNpc)
+                // 旧请求的 finally 不允许解锁新请求的 UI。
+                if (_requestGeneration.IsCurrent(requestGeneration) &&
+                    !_disposed &&
+                    requestNpc == _currentNpc)
                 {
+                    if (ReferenceEquals(_requestCts, requestCts))
+                    {
+                        _requestCts = null;
+                    }
+
                     _isRequesting = false;
 
                     if (_inputField != null)
@@ -386,17 +403,75 @@ namespace NarrativeEchoes.LLM
         }
 
         /// <summary>
-        /// 取消当前请求。
+        /// 使用 NPC 配置的本地备用回复完成一次降级展示。
+        /// 不写入对话历史，也不修改任何游戏状态。
         /// </summary>
-        public void CancelRequest()
+        private void ShowFallbackReply(NPCDialogueData npc)
         {
-            if (_requestCts == null)
+            string fallback = npc == null
+                ? string.Empty
+                : _fallbackProvider.GetFallbackReply(
+                    npc.NpcId,
+                    npc.FallbackReplies);
+
+            if (string.IsNullOrEmpty(fallback))
             {
+                SetStatus("AI 服务不可用，且未配置本地备用回复。");
                 return;
             }
 
-            _requestCts.Cancel();
-            SetStatus("正在取消请求……");
+            if (_replyText != null)
+            {
+                _replyText.text = fallback;
+            }
+
+            SetStatus("AI 服务不可用，已切换为本地回复。");
+        }
+
+        /// <summary>
+        /// 判断请求是否仍然拥有当前 UI 的操作权。
+        /// </summary>
+        private bool IsCurrentRequest(
+            int requestGeneration,
+            NPCDialogueData requestNpc,
+            CancellationToken token)
+        {
+            return !_disposed &&
+                   _requestGeneration.IsCurrent(requestGeneration) &&
+                   !token.IsCancellationRequested &&
+                   requestNpc == _currentNpc;
+        }
+
+        /// <summary>
+        /// 取消当前请求，使当前请求代次立即失效。
+        /// 不关闭对话面板。
+        /// </summary>
+        public void CancelRequest()
+        {
+            // 立即使所有旧请求失去 UI 操作权。
+            _requestGeneration.Invalidate();
+
+            CancellationTokenSource requestCts = _requestCts;
+            _requestCts = null;
+
+            if (requestCts != null)
+            {
+                // CTS 由对应请求自己的 finally 释放。
+                requestCts.Cancel();
+
+                // 被取消的旧请求不会再更新界面，
+                // 因此取消后的最终状态由这里负责。
+                SetStatus("对话请求已取消。");
+            }
+
+            _isRequesting = false;
+
+            if (_inputField != null)
+            {
+                _inputField.interactable = true;
+            }
+
+            UpdateButtons();
         }
 
         private void UpdateButtons()
