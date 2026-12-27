@@ -830,56 +830,56 @@ Narrative Echoes · 项目能力进度：
 
 ---
 
-## 九、每日实际结果与周末复盘（待填写）
+## 九、每日实际结果与周末复盘（已完成，2026-12-28）
 
-> 每日完成后在本节追加记录，周末汇总。
+> 每日实际交付已归档于本节；详细验收记录见 `docs/Week8_Day51.md`、`docs/Week8_Day53.md`、`docs/Week8_Day54_TestReport.md`、`docs/Week8_Day56_TestReport.md`。
 
 ### 9.1 每周汇总
 
 | 项目 | 实际结果 |
 |---|---|
-| 本周完成天数 | 待填写 |
-| 新增运行时代码 | 待填写 |
-| 新增测试数量 | 待填写 |
-| 测试通过数量 | 待填写 |
-| AI 动态对话端到端测试 | 待填写 |
-| 发现的主要 Bug | 待填写 |
-| 解决方式 | 待填写 |
-| 未完成任务 | 待填写 |
-| 技术债 | 待填写 |
-| Git 提交记录 | 待填写 |
+| 本周完成天数 | 7 / 7（Day 50–56） |
+| 新增运行时代码 | `Runtime/LLM/` 22 个脚本、2624 行（含 `AIInputPresenter` 498 行、`DialogueTypewriter` 157 行）；`NPCInteractable` 增加 AI 对话分支；4 份 NPC 人设资产（`NPCDialogueData_Yan/Zhuo/Lan/Ya`）；`TestPlayground.unity` 新增 AI 对话面板、AI Dialogue Manager、4 个 AI NPC 与 1 个固定对话回归 NPC |
+| 新增测试数量 | 115 例（10 个测试类 + 1 个测试支撑类；EditMode 492 → 607） |
+| 测试通过数量 | Unity EditMode **607 / 607** 全绿（2026-12-28 00:22 用户确认）；离线全量编译 0 错 0 警；LLM 测试 harness 55 / 55（Day55） |
+| AI 动态对话端到端测试 | 通过：本机 Ollama `qwen2.5:7b` 真实请求，4 名 NPC（砚 / 灼 / 澜 / 芽）全部走真实模型；上下文、多轮隔离、断网 / 超时 / 取消、普通与叙事剧情、P7 存档回归均通过（Day56 手动验收 6 / 6） |
+| 发现的主要 Bug | 7 项：配置文件名与运行时约定不一致、初版网络实现不合规、解析器校验过宽、7B 模型忽略 JSON-only 指令、取消状态死代码、代次 0 有效、离线降级缺失；另有打字机速度缺陷未修（见 §9.6） |
+| 解决方式 | 逐项修复并补测试：重写为 HttpClient 版 `LLMClient`、严格白名单与长度上限、增加 `response_format` JSON 模式、修正取消状态与代次判定、接入 `FallbackDialogueProvider`（详见 §9.6） |
+| 未完成任务 | 打字机逐字显示未接入 `AIInputPresenter`；Day56 计划表中 `DialogueService` / `UI` 的自动化集成测试未补齐；好感度持久化与长期记忆不在 V1 范围 |
+| 技术债 | 10 项，见 §9.7（与 `docs/Week8_Day56_TestReport.md` §6 一致） |
+| Git 提交记录 | Week 8 共 8 次提交（Day50–56，Day53 含 1 次修复），99 个文件变更、+8530 / -510 行（含 `.meta`、场景 YAML、资产与文档）；明细见 §9.5 |
 
 ### 9.2 每日记录
 
 | 日期 | 完成内容 | 测试结果 | 备注 |
 |---|---|---|---|
-| Day 50 | 待填写 | 待填写 | 待填写 |
-| Day 51 | 待填写 | 待填写 | 待填写 |
-| Day 52 | 待填写 | 待填写 | 待填写 |
-| Day 53 | 待填写 | 待填写 | 待填写 |
-| Day 54 | 待填写 | 待填写 | 待填写 |
-| Day 55 | 待填写 | 待填写 | 待填写 |
-| Day 56 | 待填写 | 待填写 | 待填写 |
+| Day 50 | LLM 配置系统、Provider 枚举、请求 / 响应 / 消息 DTO、NPC 人设 ScriptableObject（`LLMConfig`、`LLMProviderType`、`LLMRequest`、`LLMResponse`、`LLMChoice`、`LLMMessage`、`NPCDialogueData`） | Unity 编译通过；配置 / DTO 套件建立（最终 `LLMConfigTests` 15 例 + `LLMResponseTests` 5 例） | 提交 `97587fd`（14 文件 +457 / -0） |
+| Day 51 | `HttpClient` 版 `LLMClient` 重写与拆文件、配置双路径（StreamingAssets 优先 → persistentDataPath 回退）、可注入 `HttpMessageHandler` 测试桩 | EditMode **522 / 522**；新增 15 例（Client 5 + Error 5 + Config 路径 5）；本机 Ollama + mock 7 项 HTTP 场景复测通过 | 提交 `e48ea9f`（22 文件 +1519 / -19）；修复 `llm_config.ollama.json` 文件名问题并补 `.gitignore` |
+| Day 52 | 4 份 NPC 人设资产（Yan / Zhuo / Lan / Ya）；`PromptBuilder` 拼装人设边界 + 游戏上下文（属性 / 背包 / 任务 / 剧情变量）+ 历史 | Prompt 检查 50 / 50 项通过（4 份人设边界 + 4 条通用行为约束） | 提交 `446c318`（21 文件 +1178 / -0） |
+| Day 53 | 结构化 `DialogueEmotion` / `LLMDialogueResponse` / `LLMResponseParser`；`PromptBuilder` 追加 JSON 输出指令；修复严格情绪白名单与 `text` 500 字上限 | 解析器 37 例、`PromptBuilderTests` 10 例通过；补 9 例回归测试 | 提交 `b9bd87f`（9 文件 +417 / -1）与 `6192797`（5 文件 +294 / -11，含 `Week8_Day53.md`） |
+| Day 54 | 独立 AI 对话面板、`AIInputPresenter`、`DialogueTypewriter`、`AIDialogueRequestedEvent`、`LLMDialogueService`、`LLMResponseFormat`（Ollama JSON 模式）；`NPCInteractable` AI 分支；场景新增面板 / Manager / `NPC_Yan` | 离线编译 0 错 0 警；场景校验通过；手动验收 7 项 AI 流程 + 3 项兼容性 + 3 条架构约束通过 | 提交 `7504cc6`（15 文件 +3447 / -384，含 `Week8_Day54_TestReport.md`） |
+| Day 55 | 请求代次隔离（`DialogueRequestGeneration`）、独立 CTS 与取消状态修正、`DialogueHistory` 加锁 + `TryAddCompletedTurn` 原子提交、`FallbackDialogueProvider` 离线降级接入 | EditMode **607 / 607**（2026-12-28 00:22 确认全绿）；新增 20 例（Generation 7 + Fallback 7 + History 6）；harness 55 / 55 | 提交 `2e9d89e`（12 文件 +680 / -95） |
+| Day 56 | 场景新增 `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya`（AI）与 `NPC_Plain`（固定对话回归）；执行六项手动验收；补齐 Day56 测试报告与本复盘 §9 | 场景校验 ALL CHECKS PASSED（621 → 645 文档）；EditMode 607 / 607；手动验收 6 / 6 通过 | 场景提交 `0afed0f`（1 文件 +538 / -0）；文档提交 `docs:补齐Day56测试报告与Week8复盘（W8D56）` |
 
 ### 9.3 最终验收核对
 
 | # | 验收标准 | 结果 | 证据 |
 |---|---|---|---|
-| 1 | 至少一个 NPC 完成真实 AI 动态对话 | 待填写 | 待填写 |
-| 2 | 支持 OpenAI 兼容接口 | 待填写 | 待填写 |
-| 3 | 支持 Ollama 兼容接口 | 待填写 | 待填写 |
-| 4 | NPC 人设和游戏上下文能够影响回答 | 待填写 | 待填写 |
-| 5 | AI 输出结构化 JSON | 待填写 | 待填写 |
-| 6 | 情绪和好感度变化经过校验 | 待填写 | 待填写 |
-| 7 | 玩家可以连续多轮自由输入 | 待填写 | 待填写 |
-| 8 | 有对话历史上限 | 待填写 | 待填写 |
-| 9 | 请求超时和取消有效 | 待填写 | 待填写 |
-| 10 | 离线降级正常 | 待填写 | 待填写 |
-| 11 | 传统叙事系统没有被破坏 | 待填写 | 待填写 |
-| 12 | P7 存档功能没有回归问题 | 待填写 | 待填写 |
-| 13 | EditMode 测试全部通过 | 待填写 | 待填写 |
-| 14 | Play Mode 完整流程通过 | 待填写 | 待填写 |
-| 15 | 密钥和本地配置没有误提交 | 待填写 | 待填写 |
+| 1 | 至少一个 NPC 完成真实 AI 动态对话 | ✅ 通过 | 4 个 AI NPC 经本机 Ollama `qwen2.5:7b` 真实请求成功（Day56 手动验收） |
+| 2 | 支持 OpenAI 兼容接口 | ✅ 通过 | `/chat/completions` + `response_format`；`LLMClientTests` 7 例、`LLMClientErrorTests` 5 例 |
+| 3 | 支持 Ollama 兼容接口 | ✅ 通过 | 本地配置 `http://127.0.0.1:11434/v1` 实测；`llm_config.json` 未入库 |
+| 4 | NPC 人设和游戏上下文能够影响回答 | ✅ 通过 | `PromptBuilderTests` 10 例；手动验收：拾取前后背包 / 任务上下文回复变化 |
+| 5 | AI 输出结构化 JSON | ✅ 通过 | `LLMResponseParserTests` 37 例；Ollama JSON 模式 |
+| 6 | 情绪和好感度变化经过校验 | ✅ 通过 | 情绪枚举名白名单、`favorabilityDelta` 仅 -5..5 整数；仅展示不改游戏状态 |
+| 7 | 玩家可以连续多轮自由输入 | ✅ 通过 | `DialogueHistoryTests` 14 例；手动验收多轮记忆通过 |
+| 8 | 有对话历史上限 | ✅ 通过 | `DialogueHistory.MaxTurns = 6`，按 NPC 隔离；手动切换 NPC 不串话 |
+| 9 | 请求超时和取消有效 | ✅ 通过 | `LLMClientErrorTests`；手动验收断网 / 超时 / 取消语义正确 |
+| 10 | 离线降级正常 | ✅ 通过 | `FallbackDialogueProviderTests` 7 例；手动验收触发本地备用回复 |
+| 11 | 传统叙事系统没有被破坏 | ✅ 通过 | 普通 NPC 固定对话、`TestNPC` 叙事 Choice 与 ESC 手动回归通过 |
+| 12 | P7 存档功能没有回归问题 | ✅ 通过 | 保存 → 退出 → 重进 → 读取手动回归通过 |
+| 13 | EditMode 测试全部通过 | ✅ 通过 | 607 / 607（2026-12-28 00:22） |
+| 14 | Play Mode 完整流程通过 | ✅ 通过 | Day56 六项手动验收全部通过 |
+| 15 | 密钥和本地配置没有误提交 | ✅ 通过 | 远端 `StreamingAssets` 仅 `llm_config.example.json`；`llm_config.json` 及 `.meta` 已忽略，`apiKey` 为空 |
 
 ### 9.4 Week 8 前的场景 UI 整理记录（已完成，2026-12-27）
 
@@ -905,3 +905,47 @@ Narrative Echoes · 项目能力进度：
 **Week 8 接入注意**：`WindowManager.Update` 直接读取 `Keyboard.current` 的 I/J/Tab/ESC。Day 54 在对话区域嵌入自由输入框（TMP_InputField）后，需在输入框聚焦时让快捷键让位（例如让 `WindowManager` 检测 `EventSystem.current.currentSelectedGameObject` 上的输入框）；当前阶段无输入框故未实现。
 
 **遗留**：`BattleInputPresenter` 397 行、`SaveMenuPresenter` 473 行超 300 行建议后续拆分；P1–P7 完整 Play 回归待用户在 Day 50 前人工确认。
+
+
+### 9.5 Week 8 Git 提交记录
+
+| 日期 | 提交 | 提交信息 | 规模 |
+|---|---|---|---:|
+| 2026-12-27 | `97587fd` | `feat:建立LLM架构与配置系统（W8D50）` | 14 文件 +457 / -0 |
+| 2026-12-27 | `e48ea9f` | `feat:实现LLM HTTP通信客户端（W8D51）` | 22 文件 +1519 / -19 |
+| 2026-12-27 | `446c318` | `feat:实现NPC人设与游戏上下文Prompt（W8D52）` | 21 文件 +1178 / -0 |
+| 2026-12-27 | `b9bd87f` | `feat:实现LLM结构化响应与解析（W8D53）` | 9 文件 +417 / -1 |
+| 2026-12-27 | `6192797` | `fix:严格校验LLM结构化响应并补Day53文档（W8D53）` | 5 文件 +294 / -11 |
+| 2026-12-27 | `7504cc6` | `feat:接入AI动态对话UI（W8D54）` | 15 文件 +3447 / -384 |
+| 2026-12-28 | `2e9d89e` | `feat:完善LLM取消机制与离线降级（W8D55）` | 12 文件 +680 / -95 |
+| 2026-12-28 | `0afed0f` | `feat:补充AI NPC场景实例与Day56验收配置（W8D56）` | 1 文件 +538 / -0 |
+| 2026-12-28 | 本次文档提交 | `docs:补齐Day56测试报告与Week8复盘（W8D56）` | `docs/Week8_Day56_TestReport.md`、`docs/Week8_Retro.md` |
+
+说明：一周 8 次功能提交合计 99 个文件变更、+8530 / -510 行（包含 `.meta`、场景 YAML、资产与文档，不等于纯 C# 代码行）。`git push` 受代理 SSL `unexpected eof` 影响，统一经 GitHub API 推送并对齐本地引用，上表 SHA 为远端 `main` 实际提交。Day56 计划中的提交信息为 `feat:完成P8 LLM动态对话系统V1（W8D56）`，实际拆为场景提交 `0afed0f` 与本次文档提交。
+
+### 9.6 主要 Bug 与修复
+
+| # | 问题 | 定位与修复 |
+|---|---|---|
+| 1 | 运行时警告 `LLM 配置加载失败：未找到 LLM 配置文件`（`TryLoad=False`） | `Assets/StreamingAssets/` 实际放了 `llm_config.ollama.json`，与约定的 `llm_config.json` 不一致；改名恢复，并在 `.gitignore` 补 `llm_config.json.meta` |
+| 2 | Day51 初版 LLM 网络实现使用 `UnityWebRequest`、单文件多类型、`async void`，违反架构红线 | 重写为 `HttpClient` 版 `LLMClient`，每类一文件，`async Task`，拆出错误类型 / 异常 / 响应 DTO，构造函数支持注入 `HttpMessageHandler` 测试桩 |
+| 3 | 解析器情绪校验过宽（`Enum.TryParse` 接受 `"3"`、`"Happy, Sad"`），`text` 无长度上限 | 改为 `Enum.GetNames` 白名单（忽略大小写）、`MaxTextLength = 500`、先 `Trim()` 再校验，补 9 例回归测试 |
+| 4 | 本机 `qwen2.5:7b` 忽略“只输出 JSON”的 Prompt 指令返回纯文本，报 `Response is not valid JSON.` | 新增 `LLMResponseFormat`，请求体加入 `response_format: {"type":"json_object"}`（实测 3 组输入均返回合法三字段 JSON）；本地 `maxTokens` 128 → 384 避免中文 JSON 被截断（仅本地配置，不入库） |
+| 5 | 场景缺少 AI 对话面板与 AI NPC 实例，无法验收 | 用脚本写入 `AIDialoguePanel`、`AI Dialogue Manager`、`NPC_Yan`（Day54），Day56 再补 `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya` / `NPC_Plain`，每次均校验文档与引用 |
+| 6 | Day55 取消后状态停在“正在取消请求……”（OCE 分支中 `IsCurrentRequest` 因 `!token.IsCancellationRequested` 永为 false）、`DialogueRequestGeneration.IsCurrent(0)` 返回 true、离线降级未实现 | `CancelRequest` 直接落最终状态“对话请求已取消。”、OCE 分支只吞异常不降级；`IsCurrent(0)` 永无效化并补测试；新增 `FallbackDialogueProvider` 并在失败 / 未初始化 / 上下文获取失败时展示本地备用回复（不写历史、不改状态） |
+| 7 | `DialogueTypewriter.TypeRoutine` 尾判 `if (_maxVisible < i)` 使速度退化为每帧 1 字（**未修**） | 已记录为技术债 #2；同时该类尚未接入 `AIInputPresenter`，需在 V2 修正并接入 |
+
+### 9.7 遗留技术债与后续计划
+
+| # | 技术债 | 影响 | 建议处理时机 |
+|---|---|---|---|
+| 1 | `AIInputPresenter.cs` 498 行，超出 300 行拆分建议 | 展示与请求生命周期耦合 | 下一阶段拆出展示层与请求会话层 |
+| 2 | `DialogueTypewriter` 未接入且速度 bug | 计划中的逐字显示 / 跳过动画未生效 | 接入回复展示并改为时间累加式逐字显示，补测试 |
+| 3 | 服务层 / UI 自动化集成测试缺失（`LLMDialogueService` 无法注入桩 client） | 失败 / 超时 / 取消的 service 级行为仅靠手动验收 | 增加可注入 `LLMClient` 的构造重载并补测试 |
+| 4 | Prompt 任务上下文无目标进度；剧情变量注入缺专项用例 | 模型无法准确回答任务进度 | 扩展 `AppendQuests` 并补 PromptBuilder 测试 |
+| 5 | 好感度 / 情绪不落库；历史仅会话内存，不随存档 | 退出或读档后记忆丢失 | P8 V2 规划 `SaveData` 版本升级与旧档迁移 |
+| 6 | 解析器超范围拒绝 vs DTO `ClampFavorabilityDelta` 策略不一致 | 不同入口语义不同 | 统一策略并补文档 |
+| 7 | 解析器错误文案为英文 | 与中文日志 / 状态不统一 | 统一中文或错误码 + 映射 |
+| 8 | `response_format` 硬编码开启 | 不支持 JSON 模式的服务会 400 降级 | 配置增加 `useJsonMode` 开关 |
+| 9 | `LLMConfig` 以 `File.ReadAllText` 读 StreamingAssets | Android 平台读取失败 | 跨平台验收前做平台适配 |
+| 10 | `PromptBuilder` 286 行接近阈值；场景验收 NPC 仅测试用途 | 正式关卡需替换并清理 | 正式关卡整理时处理；必要时拆 `GameContextFormatter` |
