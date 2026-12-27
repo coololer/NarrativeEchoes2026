@@ -29,13 +29,22 @@ namespace NarrativeEchoes.LLM
         [JsonProperty("temperature")]
         public float Temperature = 0.7f;
 
-        private const string ConfigFileName = "llm_config.json";
+        public const string ConfigFileName = "llm_config.json";
 
         /// <summary>
-        /// 本地配置文件路径。
-        /// 不放在 StreamingAssets，因为移动平台的 StreamingAssets 通常只读。
+        /// 主配置路径：StreamingAssets/llm_config.json。
+        /// 该文件已被 .gitignore 忽略，仓库内只保留 example 模板。
         /// </summary>
         public static string ConfigPath =>
+            Path.Combine(
+                Application.streamingAssetsPath,
+                ConfigFileName);
+
+        /// <summary>
+        /// 本地回退配置路径：persistentDataPath/llm_config.json。
+        /// 主配置缺失时读取，同时也是 TrySaveLocal 的写入位置。
+        /// </summary>
+        public static string LocalConfigPath =>
             Path.Combine(
                 Application.persistentDataPath,
                 ConfigFileName);
@@ -50,29 +59,62 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 加载本地配置。
-        /// 配置不存在时返回默认配置，但不自动覆盖用户文件。
+        /// 读取顺序：StreamingAssets/llm_config.json 为主，
+        /// 缺失时回退 persistentDataPath/llm_config.json。
+        /// 两处都不存在时返回默认配置，但不自动覆盖用户文件。
         /// </summary>
         public static bool TryLoad(
+            out LLMConfig config,
+            out string error)
+        {
+            return TryLoadFromPaths(
+                ConfigPath,
+                LocalConfigPath,
+                out config,
+                out error);
+        }
+
+        /// <summary>
+        /// 按显式路径加载配置，供主/回退路径约定使用及测试注入。
+        /// 主路径存在但内容无效时直接失败，不会静默改用回退路径。
+        /// </summary>
+        public static bool TryLoadFromPaths(
+            string primaryPath,
+            string fallbackPath,
             out LLMConfig config,
             out string error)
         {
             config = null;
             error = null;
 
+            string sourcePath = null;
+
+            if (!string.IsNullOrWhiteSpace(primaryPath) &&
+                File.Exists(primaryPath))
+            {
+                sourcePath = primaryPath;
+            }
+            else if (!string.IsNullOrWhiteSpace(fallbackPath) &&
+                     File.Exists(fallbackPath))
+            {
+                sourcePath = fallbackPath;
+            }
+
+            if (sourcePath == null)
+            {
+                config = CreateDefault();
+                error = "未找到 LLM 配置文件，当前使用默认配置。" +
+                        $"已查找：{primaryPath}；{fallbackPath}";
+                return false;
+            }
+
             try
             {
-                if (!File.Exists(ConfigPath))
-                {
-                    config = CreateDefault();
-                    error = "本地配置文件不存在，当前使用默认配置。";
-                    return false;
-                }
-
-                string json = File.ReadAllText(ConfigPath);
+                string json = File.ReadAllText(sourcePath);
 
                 if (string.IsNullOrWhiteSpace(json))
                 {
-                    error = "LLM 配置文件为空。";
+                    error = $"LLM 配置文件为空：{sourcePath}";
                     return false;
                 }
 
@@ -80,13 +122,15 @@ namespace NarrativeEchoes.LLM
 
                 if (config == null)
                 {
-                    error = "LLM 配置解析结果为空。";
+                    config = null;
+                    error = $"LLM 配置解析结果为空：{sourcePath}";
                     return false;
                 }
 
-                if (!config.Validate(out error))
+                if (!config.Validate(out string validationError))
                 {
                     config = null;
+                    error = $"LLM 配置无效（{sourcePath}）：{validationError}";
                     return false;
                 }
 
@@ -94,14 +138,15 @@ namespace NarrativeEchoes.LLM
             }
             catch (Exception exception)
             {
-                error = $"读取 LLM 配置失败：{exception.Message}";
+                error = $"读取 LLM 配置失败（{sourcePath}）：{exception.Message}";
                 config = null;
                 return false;
             }
         }
 
         /// <summary>
-        /// 将当前配置写入本地文件。
+        /// 将当前配置写入可写的本地回退路径。
+        /// 若 StreamingAssets 主配置存在，读取时会优先使用主配置。
         /// 仅用于本地开发配置，不应把真实密钥提交到 Git。
         /// </summary>
         public bool TrySaveLocal(out string error)
@@ -115,7 +160,8 @@ namespace NarrativeEchoes.LLM
                     return false;
                 }
 
-                string directory = Path.GetDirectoryName(ConfigPath);
+                string directory =
+                    Path.GetDirectoryName(LocalConfigPath);
 
                 if (!string.IsNullOrEmpty(directory))
                 {
@@ -126,7 +172,7 @@ namespace NarrativeEchoes.LLM
                     this,
                     Formatting.Indented);
 
-                File.WriteAllText(ConfigPath, json);
+                File.WriteAllText(LocalConfigPath, json);
                 return true;
             }
             catch (Exception exception)
