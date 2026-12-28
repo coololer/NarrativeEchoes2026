@@ -43,8 +43,8 @@ NarrativeEchoes2026/
 ├── LICENSE                         # 开源协议（见「许可证」）
 ├── Packages/                       # manifest.json / packages-lock.json
 ├── ProjectSettings/                # 含 ProjectVersion.txt
-├── docs/                           # 13 份文档，见「文档导航」
-└── Assets/
+├── docs/                           # 14 份文档，见「文档导航」
+└── Assets/                       # 模板残留（TutorialInfo / Scenes / _Recovery）与旧宝箱目录已清理
     ├── _Project/                   # 项目自产资源，与第三方 / 模板资源隔离
     │   ├── Art/{Fonts,Materials,Models,Sprites,Textures}/
     │   ├── Audio/{Ambience,Music,SFX}/
@@ -279,6 +279,7 @@ P8 之后的增量（非 P 编号）：
 |---|---|
 | [AGENTS.md](AGENTS.md) | 架构红线、目录规范、代码风格、禁止事项、当前阶段（AI 协作契约） |
 | [docs/Story_DuskCourt.md](docs/Story_DuskCourt.md) | 暮色回声庭 V2 剧情：核心设定、五幕流程、四段证词、三结局、变量表、节点速查 |
+| [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md) | 第三方资产来源、授权状态（方案 A：个人非商业作品集展示）与再分发边界 |
 | [docs/Week1_Retro.md](docs/Week1_Retro.md) | P1 核心框架与角色复盘 |
 | [docs/Week2_Retro.md](docs/Week2_Retro.md) | P2 角色属性与背包复盘 |
 | [docs/Week3_Retro.md](docs/Week3_Retro.md) | P3 回合制战斗 V1 开发计划与验收 |
@@ -313,8 +314,8 @@ P8 之后的增量（非 P 编号）：
 - **LLM 数据边界**：对话历史仅会话内内存（每 NPC 6 轮），情绪 / 好感不落库；若需持久化需升级 `SaveData` 并处理旧档迁移。解析器超范围拒绝与 DTO `ClampFavorabilityDelta` 策略不一致，错误文案为英文；`response_format` 固定开启，不支持 JSON 模式的服务会返回 400 后降级。
 - **平台**：`LLMConfig` 用 `File.ReadAllText` 读取 `StreamingAssets`，Android 上不适用；当前仅在 Windows Editor 与 Windows（Mono + D3D12）验证。运行时未拆 asmdef，Play Mode 暂无自动化测试。
 - **编辑器侧遗留**：`DuskCourtAssetFactory` 仍有 1 处 `JsonUtility` 读取图集数据（违反「禁用 JsonUtility」约定，待改 Newtonsoft）；部分类接近或超过 300 行拆分建议（如 `SaveMenuPresenter`、`SaveLoadCoordinator`、`PromptBuilder`）。
-- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`TestNPC`）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 与 `Assets/_Recovery/0.unity` 为历史遗留；正式关卡前需整理。
-- **美术与音频授权**：暮色回声庭部分肖像、植物图谱、模型与音频的来源 / 授权尚未全部确认（见 `Assets/_Project/Art/Textures/DuskCourt_Sources.md`、`Assets/_Project/Audio/DuskCourt_Audio_Sources.md`），当前仅作内部原型使用；公开发布前需完成授权核对或替换。
+- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`TestNPC`）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 为历史遗留；正式关卡前需整理。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
+- **美术与音频授权**：教程来源的肖像、植物图谱、模型与音频按方案 A 保留用于个人非商业作品集展示（教程活动页注明「免费授权商用」，但无独立许可全文与再分发条款）；字体按 OFL 1.1 使用、8 个环境音为 CC0。完整来源与再分发边界见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)；商业发行或对外再分发原文件前须重新确认或替换。
 - **范围边界（设计决定）**：单场景、少量敌人与 NPC、无联网 / 大地图 / 装备强化合成；结局尾声回望 UI 与结局后 AI NPC 反应尚未实现（结局变量已写入，可供后续消费）。
 
 **后续路线**
@@ -329,4 +330,4 @@ P8 之后的增量（非 P 编号）：
 
 本项目采用 [MIT License](LICENSE)，Copyright (c) 2026 coololer。
 
-> 注意：代码与文档的 MIT 许可**不覆盖**来源 / 授权尚未确认的第三方美术与音频资源（见「已知限制」），再分发前请先核对 `Assets/_Project/Art/Textures/DuskCourt_Sources.md` 与 `Assets/_Project/Audio/DuskCourt_Audio_Sources.md`。
+> 注意：代码与文档的 MIT 许可**不覆盖**第三方美术、音频、模型与字体资源。它们来自外部教程工程（活动页注明「免费授权商用」，无独立许可全文）或按其自身许可（OFL 1.1 / CC0）使用，本项目仅作个人非商业作品集展示；完整来源、授权状态与再分发限制见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)。

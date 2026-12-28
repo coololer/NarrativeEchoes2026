@@ -56,3 +56,7 @@ crashlytics-build.properties
 
 # 编辑器插件缓存（Codely 等，不入库）
 /.codely-cli/
+
+# Unity 崩溃恢复产物（不入库）
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

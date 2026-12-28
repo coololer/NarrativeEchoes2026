@@ -1,8 +1,8 @@
 # 暮色回声庭资源来源
 
-本目录中的角色肖像与植物图谱取自本机教程工程
-`F:\TuanjieCowork2026PublicProject\花间旅伴\huajianlvban-tutorial`，
-仅作为《叙事回响》内部原型阶段的风格验证资源。
+本目录中的角色肖像与植物图谱取自外部教程工程《花间旅伴》（`huajianlvban-tutorial`），
+作为《叙事回响》个人作品集展示项目（非商业用途）的风格验证资源保留。
+授权核查与使用边界见 `docs/THIRD_PARTY_ASSETS.md`。
 
 ## 角色肖像
 
@@ -24,11 +24,11 @@
 - `MeadowBotany.png` 与 `MeadowBotanyRects.json`
 - `SakuraCanopy.png` 与 `SakuraCanopyRects.json`
 
-## 发布前核对
+## 授权核查（2026-12-29 更新）
 
-教程工程内只确认到字体 OFL 与动作捕捉来源说明，未发现覆盖全部
-生成肖像和植物图谱的完整授权文件。内部原型可以使用这些本地副本；
-公开发行或再分发前，应先确认这些生成美术的使用与署名条件。
+教程工程内只确认到字体 OFL 与动作捕捉来源说明，未发现覆盖全部生成肖像和植物图谱的独立授权文件。
+活动页说明为「全套项目素材（免费授权商用）」。本项目按方案 A 保留这些资源用于个人非商业作品集展示；
+若将来商业发行或再次对外分发素材原文件，须先确认再分发与署名条件。完整台账见 `docs/THIRD_PARTY_ASSETS.md`。
 
 ## 2026-12-28 B6 核对记录
 
@@ -37,15 +37,16 @@
 - 已确认：`Portraits/DuskCourt/` 8 张肖像齐备，映射与上表一致。
 - 已确认：`Environment/DuskCourt/` 植物图谱 2 张及其切图坐标文件齐备。
 - 已确认：TMP 自带 `LiberationSans - OFL.txt` 与 `EmojiOne Attribution.txt` 在仓库内。
-- 未决：`Art/Fonts/NotoSansSC-VF.ttf` 与 `NotoSansSC SDF.asset` 在仓库内没有配套许可文件，
-  需回溯来源并确认 OFL 条件（含可否再分发 TTF 原文件）。
-- 未决：8 张肖像与 2 张植物图谱没有完整授权文件，公开发行前须确认生成美术的使用与署名条件。
-- 未决：`Icons/DuskCourt/` 5 个图标（AncientKey / EncryptedLog / HealthPotion / ManaPotion / Default）
-  来源记录缺失，需补来源或确认自制。
+- 已处理（2026-12-29）：`Art/Fonts/NotoSansSC-VF.ttf` 内嵌版权为 Adobe「Noto Sans SC 2.04」并按
+  SIL OFL 1.1 授权，仓库已补 `Art/Fonts/NotoSansSC-OFL.txt`；`NotoSansSC SDF.asset` 由该字体生成。
+- 已决策（2026-12-29）：8 张肖像与 2 张植物图谱按方案 A 保留用于个人非商业作品集展示，
+  商业发行或再分发原文件前须重新确认授权（见 `docs/THIRD_PARTY_ASSETS.md`）。
+- 已确认（2026-12-29）：`Icons/DuskCourt/` 5 个图标（AncientKey / EncryptedLog / HealthPotion / ManaPotion / Default）
+  由 `Editor/Presentation/DuskCourtIconFactory.cs` 程序绘制生成（96×96 透明 PNG），属项目自产。
 
 ## 2026-12-28 主角模型试穿素材
 
-主角试穿使用的 Liyin 原始素材同样来自本机教程工程，只拷贝原始文件，
+主角试穿使用的 Liyin 原始素材同样来自外部教程工程，只拷贝原始文件，
 未拷贝教程工程生成的 `.meta`、控制器、预制体与其他派生资产：
 
 - `Art/Models/Characters/Liyin/Liyin.fbx`
@@ -62,13 +63,13 @@
 
 授权提示：`CMU-Mocap-Credits.txt` 说明 CMU 动捕数据可用于商业项目，
 但不得转售动作数据本身；教程工程内未找到 Liyin 模型与贴图的授权文件。
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的授权。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）；CMU 动捕数据不得单独转售。
 当前仅绑定 Idle / Walk / Run（Throw 保留待用）；两个动捕 FBX 已随附拷贝，
 尚未在导入管线中切片绑定。
 
 ## 2026-12-28 四守护者模型试穿素材
 
-四名守护者试穿使用的怪物原始模型同样来自本机教程工程，只拷贝原始 `.star3d` 文件，
+四名守护者试穿使用的怪物原始模型同样来自外部教程工程，只拷贝原始 `.star3d` 文件，
 未拷贝教程工程生成的 `.meta`、材质、预制体、控制器等派生资产：
 
 - `Art/Models/Characters/Guardians/mon_mossling.star3d` → NPC_Yan
@@ -86,7 +87,7 @@
 未引入教程自定义着色器 `Starwhisper/Illustrated Surface`。
 
 授权提示：教程工程内未找到四个怪物模型的独立授权文件，
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的使用与署名条件。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）。
 
 ## 2026-12-28 其余 NPC 与敌人模型试穿素材
 
@@ -104,7 +105,7 @@
 动画、预制体与 `CreatureRigVisual` 待机相位在本工程内重新生成。
 
 授权提示：教程工程内未找到这些怪物模型的独立授权文件，
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的使用与署名条件。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）。
 
 ## 2026-12-28 场景树木与植被试穿素材
 
@@ -123,7 +124,7 @@
   两张图谱的导入设置同步改为 Mipmap + Preserve Coverage + Aniso 8 + CompressedHQ。
 
 授权提示：教程工程内未找到 `prop_sacred_tree` 与两张植物图谱的独立授权文件，
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的使用与署名条件。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）。
 
 ## 2026-12-28 地面场景试穿素材
 
@@ -150,7 +151,7 @@
   消除原 1.44 米重叠带铺贴图后的闪面。
 
 授权提示：教程工程内未找到 `MeadowGround.png` 与 `world_map.star3d` 的独立授权文件，
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的使用与署名条件。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）。
 
 ## 2026-12-28 拾取物试穿素材
 
@@ -188,7 +189,7 @@ TextMeshPro 字体材质，不是书本网格），拾取物改用教程发光�
   `TestItemHealthPotion`（amount = 2）一次 +2 且提示为「拾取「生命药水」×2」。
 
 授权提示：教程工程内未找到 `world_map.star3d` 中这些零件与材质的独立授权文件，
-目前只用于内部原型试穿，公开发行前须确认模型与贴图的使用与署名条件。
+授权状态：按方案 A 保留用于个人非商业作品集展示，商业发行或再分发前须重新确认（见 `docs/THIRD_PARTY_ASSETS.md`）。
 
 ## 2026-12-28 主角贴地与第三人称相机（复用教程视角）
 
@@ -215,3 +216,12 @@ TextMeshPro 字体材质，不是书本网格），拾取物改用教程发光�
   滚轮一格 4.8 → 4.224；`ClearDistance` 朝地 0.97、朝后 10；真实鼠标右键拖动 100px → yaw +23.5°；
   按住 W（相机朝 +X）水平移动 3.525m 且 `isGrounded` 保持 true。
 - 说明：教程里旋转还支持右键单击切换光标锁定，本工程 UI 频繁用鼠标点击，只保留按住右键拖动。
+
+## 2026-12-29 授权决定（方案 A）
+
+- 本项目定位为个人作品集 / 面试展示，非商业用途；教程来源素材按方案 A 保留，来源、授权状态与
+  未确认事项统一登记在 `docs/THIRD_PARTY_ASSETS.md`。
+- 教程工程与活动页（<https://learn.u3d.cn/tutorial/ai-workshop-2026/?tab=materials>）说明为
+  「全套项目素材（免费授权商用）」，但未提供独立许可全文，未明确原文件再分发、抽取改造与署名条件。
+- 因此：不把美术 / 音频原文件作为独立素材包对外分发；转为商业发行或对外再分发原文件前，须重新确认授权
+  或按方案 B / C 替换、剥离。
