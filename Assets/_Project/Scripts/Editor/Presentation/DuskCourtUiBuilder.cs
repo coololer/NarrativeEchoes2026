@@ -13,6 +13,38 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string ClassicCardName = "DuskCourtClassicPortrait";
         private const string AiCardName = "DuskCourtAiPortrait";
 
+        // 四个 AI 守护者用自身 NPC ID；固定叙事（NPC_Plain、守门者、留声灯、回响核心）
+        // 复用同一批肖像，让经典对话卡也能按说话者切换
+        private static readonly string[] PortraitNpcIds =
+        {
+            "yan",
+            "zhuo",
+            "lan",
+            "ya",
+            "plain_guard",
+            "npc_ruins_guard",
+            "testimony_yan",
+            "testimony_zhuo",
+            "testimony_lan",
+            "testimony_ya",
+            "dusk_core"
+        };
+
+        private static readonly string[] PortraitFiles =
+        {
+            "Yan.png",
+            "Zhuo.png",
+            "Lan.png",
+            "Ya.png",
+            "PlainGuard.png",
+            "Yan.png",
+            "Yan.png",
+            "Zhuo.png",
+            "Lan.png",
+            "Ya.png",
+            "GuardianCore.png"
+        };
+
         public static void Build()
         {
             Transform dialoguePanel = Find("DialoguePanel");
@@ -79,23 +111,15 @@ namespace NarrativeEchoes.Editor.Presentation
 
             SerializedProperty portraits =
                 serialized.FindProperty("_portraits");
-            portraits.arraySize = 4;
-            SetPortrait(
-                portraits.GetArrayElementAtIndex(0),
-                "yan",
-                DuskCourtAssetFactory.LoadPortrait("Yan.png"));
-            SetPortrait(
-                portraits.GetArrayElementAtIndex(1),
-                "zhuo",
-                DuskCourtAssetFactory.LoadPortrait("Zhuo.png"));
-            SetPortrait(
-                portraits.GetArrayElementAtIndex(2),
-                "lan",
-                DuskCourtAssetFactory.LoadPortrait("Lan.png"));
-            SetPortrait(
-                portraits.GetArrayElementAtIndex(3),
-                "ya",
-                DuskCourtAssetFactory.LoadPortrait("Ya.png"));
+            portraits.arraySize = PortraitNpcIds.Length;
+            for (int i = 0; i < PortraitNpcIds.Length; i++)
+            {
+                SetPortrait(
+                    portraits.GetArrayElementAtIndex(i),
+                    PortraitNpcIds[i],
+                    DuskCourtAssetFactory.LoadPortrait(
+                        PortraitFiles[i]));
+            }
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

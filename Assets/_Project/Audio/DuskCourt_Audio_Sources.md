@@ -29,6 +29,18 @@
 
 ## 发布前核对
 
-- 环境音 11 个：CC0，逐条来源见 `Ambience/Sources.txt`；Crystal Chime 1–3 为源工程自制。
+- 环境音 11 个：8 个 CC0（Meadow Canopy / Open Valley Wind / Starfall Cascade 为 Thimras，
+  Mirror Lake Shore 为 RandomMind，Woodland Insects 为 syncopika，Canopy Call 1–3 为 isaiah658；
+  逐条来源见 `Ambience/Sources.txt`）+ 3 个自制（Crystal Chime 1–3 为源工程制作）。
 - 音乐 3 首与战斗/界面音效 17 个：源工程内未找到覆盖它们的独立授权文件，
   内部原型可使用；公开发行或再分发前需先确认授权与署名条件。
+
+## 2026-12-28 B6 核对记录
+
+本轮只核对仓库内文件，未回到源教程工程复查。
+
+- 已确认：`Ambience/Sources.txt` 逐条标明 8 个 CC0 素材的作者、名称与 OpenGameArt 链接；
+  Crystal Chime 1–3 为自制（已修正此前「环境音 11 个均为 CC0」的记录错误）。
+- 已确认：音乐 3 首、战斗/界面音效 17 个与 `Ambience/` 11 个文件在本目录齐备。
+- 未决：音乐 3 首与战斗/界面音效 17 个在仓库内无独立授权文件，公开发行前须确认授权与署名。
+- 未决：自制 Crystal Chime 1–3 无制作记录文件，需补制作者与生成方式留档。
