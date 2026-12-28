@@ -270,6 +270,24 @@ namespace NarrativeEchoes.Narrative.Tests
         }
 
         [Test]
+        public void AcceptQuestAction_AlreadyAccepted_KeepsQuestInProgress()
+        {
+            // Arrange：任务已在进行中时再次执行接取动作（重复交谈走到同一事件节点）
+            QuestData data = MakeQuest("quest_accept_repeat");
+            Assert.IsTrue(_questManager.RegisterQuest(data));
+            var action = new AcceptQuestAction { QuestId = "quest_accept_repeat" };
+
+            // Act
+            action.Execute(_context);
+            action.Execute(_context);
+
+            // Assert：保持进行中且不产生新的运行时。
+            Assert.IsTrue(_questManager.TryGetQuestState(
+                "quest_accept_repeat", out QuestState state));
+            Assert.AreEqual(QuestState.InProgress, state);
+        }
+
+        [Test]
         public void TurnInQuestAction_TurnsInCompletedQuest()
         {
             // Arrange

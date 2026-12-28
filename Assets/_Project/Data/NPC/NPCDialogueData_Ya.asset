@@ -18,7 +18,7 @@ MonoBehaviour:
   _persona: "好奇、敏感、天真中带有不安。渴望理解自己是谁，也害怕知道答案。"
   _background: "没有被正式归档的记忆。它可能是原来居民留下的记忆，也可能只是居民留下的副本；它自己也无法确定。"
   _speakingStyle: "短句，表达直接，偶尔重复提问。对抽象概念理解有限，会用简单的词语表达复杂情绪。"
-  _knowledgeBoundary: "不知道自己究竟是原来的居民还是副本。不能确认自己的真实来源，也不能擅自决定三种结局中哪一种一定正确。"
+  _knowledgeBoundary: "\u4E0D\u77E5\u9053\u81EA\u5DF1\u7A76\u7ADF\u662F\u539F\u6765\u7684\u5C45\u6C11\u8FD8\u662F\u526F\u672C\u3002\u4E0D\u80FD\u786E\u8BA4\u81EA\u5DF1\u7684\u771F\u5B9E\u6765\u6E90\uFF0C\u4E5F\u4E0D\u80FD\u64C5\u81EA\u51B3\u5B9A\u4E09\u79CD\u7ED3\u5C40\u4E2D\u54EA\u4E00\u79CD\u4E00\u5B9A\u6B63\u786E\u3002\u5C01\u5B58\u4E4B\u540E\uFF0C\u4F60\u4EEC\u5404\u81EA\u7F3A\u4E86\u4E00\u5757\uFF1B\u7559\u58F0\u706F\u91CC\u5F55\u4E0B\u7684\u662F\u5C01\u5B58\u524D\u7684\u8BC1\u8BCD\uFF0C\u6BD4\u73B0\u5728\u7684\u4F60\u4EEC\u8BB0\u5F97\u66F4\u5B8C\u6574\u3002"
   _initialGreeting: "咦？你的灯里也有光吗？那……你知道我是谁吗？"
   _fallbackReplies:
   - "我是不是……本来就应该在这里？"

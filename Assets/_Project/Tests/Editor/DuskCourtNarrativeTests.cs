@@ -358,13 +358,40 @@ namespace NarrativeEchoes.Tests
             int endingCount = 0;
             bool hasKeyGate = false;
             bool hasLogGate = false;
+            bool hasSealConfirm = false;
+            bool hasRestartConfirm = false;
             HashSet<string> variableKeys = new HashSet<string>();
+            HashSet<string> endingVariableKeys = new HashSet<string>();
 
             foreach (NarrativeNode node in graph.Nodes)
             {
                 if (node is EndNode end && !string.IsNullOrEmpty(end.EndingId))
                 {
                     endingCount++;
+                }
+
+                if (node is DialogueNode dialogue)
+                {
+                    if (dialogue.NodeId == "ask_seal_confirm")
+                    {
+                        hasSealConfirm = true;
+                    }
+                    else if (dialogue.NodeId == "ask_restart_confirm")
+                    {
+                        hasRestartConfirm = true;
+                    }
+                }
+
+                if (node is EventNode eventNode && eventNode.Actions != null)
+                {
+                    foreach (IStoryAction action in eventNode.Actions)
+                    {
+                        if (action is SetStoryVariableAction set
+                            && set.VariableKey.StartsWith("ending_"))
+                        {
+                            endingVariableKeys.Add(set.VariableKey);
+                        }
+                    }
                 }
 
                 if (node is ConditionNode condition)
@@ -397,6 +424,8 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(3, endingCount);
             Assert.IsTrue(hasKeyGate, "缺少古旧钥匙门槛");
             Assert.IsTrue(hasLogGate, "缺少加密日志门槛");
+            Assert.IsTrue(hasSealConfirm, "缺少封存二次确认节点");
+            Assert.IsTrue(hasRestartConfirm, "缺少重启二次确认节点");
             CollectionAssert.AreEquivalent(
                 new[]
                 {
@@ -406,6 +435,14 @@ namespace NarrativeEchoes.Tests
                     DuskCourtNarrativeBuilder.TestimonyYaVariable
                 },
                 variableKeys);
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    DuskCourtNarrativeBuilder.EndingSealReachedVariable,
+                    DuskCourtNarrativeBuilder.EndingRestartReachedVariable,
+                    DuskCourtNarrativeBuilder.EndingRetellReachedVariable
+                },
+                endingVariableKeys);
         }
 
         [Test]
@@ -454,6 +491,77 @@ namespace NarrativeEchoes.Tests
         // =====================================================
 
         [Test]
+        public void GuardOpening_WithoutKeys_ShowsOpeningDialogue()
+        {
+            NarrativeGraphData graph = LoadGraph(GuardPath);
+            InventoryManager inventory = CreateTestInventory();
+            NarrativeExecutor executor =
+                new NarrativeExecutor(new GameContext(null, inventory, null));
+
+            NarrativeExecutionResult result = executor.StartNarrative(graph);
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.AreEqual(NarrativeExecutionState.WaitingForDialogue, executor.State);
+            Assert.AreEqual("node_dialogue", executor.CurrentNodeId);
+            Assert.AreEqual("守门者·砚", executor.CurrentDialogue.Speaker);
+        }
+
+        [Test]
+        public void GuardOpening_WithThreeKeys_RedirectsToReadyDialogue()
+        {
+            NarrativeGraphData graph = LoadGraph(GuardPath);
+            InventoryManager inventory = CreateTestInventory();
+            Assert.AreEqual(3, inventory.AddItem(DuskCourtNarrativeBuilder.KeysItemId, 3));
+            NarrativeExecutor executor =
+                new NarrativeExecutor(new GameContext(null, inventory, null));
+
+            executor.StartNarrative(graph);
+
+            Assert.AreEqual(NarrativeExecutionState.WaitingForDialogue, executor.State);
+            Assert.AreEqual("dialogue_ready", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
+            Assert.AreEqual(string.Empty, executor.ReachedEndingId);
+        }
+
+        [Test]
+        public void GuardOpening_AcceptsCollectKeysQuestOnce()
+        {
+            NarrativeGraphData graph = LoadGraph(GuardPath);
+            InventoryManager inventory = CreateTestInventory();
+            GameObject questObject = new GameObject("DuskCourtNarrativeTests_Quest");
+            QuestManager questManager = questObject.AddComponent<QuestManager>();
+            QuestData questData = AssetDatabase.LoadAssetAtPath<QuestData>(
+                "Assets/_Project/Data/Quest/Quest_CollectAncientKey.asset");
+            Assert.IsNotNull(questData);
+            Assert.IsTrue(questManager.RegisterQuest(questData));
+
+            try
+            {
+                NarrativeExecutor executor = new NarrativeExecutor(
+                    new GameContext(null, inventory, questManager));
+
+                executor.StartNarrative(graph);
+                Assert.IsTrue(questManager.TryGetQuestState(
+                    DuskCourtNarrativeBuilder.CollectKeysQuestId, out QuestState acceptedState));
+                Assert.AreEqual(QuestState.InProgress, acceptedState);
+                executor.Continue();
+                executor.SelectChoice("option_b");
+                executor.Continue();
+
+                // 重复交谈再次走到接取动作时保持进行中，不重复创建任务
+                executor.StartNarrative(graph);
+                Assert.IsTrue(questManager.TryGetQuestState(
+                    DuskCourtNarrativeBuilder.CollectKeysQuestId, out QuestState state));
+                Assert.AreEqual(QuestState.InProgress, state);
+            }
+            finally
+            {
+                Object.DestroyImmediate(questObject);
+            }
+        }
+
+        [Test]
         public void EndingsFlow_WithoutKeys_ShowsLockedIntro()
         {
             NarrativeGraphData graph = LoadGraph(EndingsPath);
@@ -474,13 +582,13 @@ namespace NarrativeEchoes.Tests
         }
 
         [Test]
-        public void EndingsFlow_WithThreeKeys_SealAndRestart_ReachTheirEndings()
+        public void EndingsFlow_WithThreeKeys_SealAndRestart_PromptWhenTestimoniesMissing()
         {
             NarrativeGraphData graph = LoadGraph(EndingsPath);
             InventoryManager inventory = CreateTestInventory();
             Assert.AreEqual(3, inventory.AddItem(DuskCourtNarrativeBuilder.KeysItemId, 3));
-            NarrativeExecutor executor =
-                new NarrativeExecutor(new GameContext(null, inventory, null));
+            GameContext context = new GameContext(null, inventory, null);
+            NarrativeExecutor executor = new NarrativeExecutor(context);
 
             executor.StartNarrative(graph);
             Assert.AreEqual("core_intro", executor.CurrentNodeId);
@@ -488,19 +596,34 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(NarrativeExecutionState.WaitingForChoice, executor.State);
             Assert.AreEqual("choice_endings", executor.CurrentNodeId);
 
+            // 证词一段都没听：封存前核心追问，确认后仍可进入结局并写入达成变量
             executor.SelectChoice("option_seal");
+            Assert.AreEqual("ask_seal_confirm", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual("choice_seal_confirm", executor.CurrentNodeId);
+            executor.SelectChoice("option_seal_confirm");
             Assert.AreEqual("dialogue_seal", executor.CurrentNodeId);
             executor.Continue();
             Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
             Assert.AreEqual(DuskCourtEndingPalette.SealEndingId, executor.ReachedEndingId);
+            Assert.IsTrue(context.TryGetStoryVariable(
+                DuskCourtNarrativeBuilder.EndingSealReachedVariable, out int sealReached));
+            Assert.AreEqual(1, sealReached);
 
+            // 重启同样需要二次确认
             executor.StartNarrative(graph);
             executor.Continue();
             executor.SelectChoice("option_restart");
+            Assert.AreEqual("ask_restart_confirm", executor.CurrentNodeId);
+            executor.Continue();
+            executor.SelectChoice("option_restart_confirm");
             Assert.AreEqual("dialogue_restart", executor.CurrentNodeId);
             executor.Continue();
             Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
             Assert.AreEqual(DuskCourtEndingPalette.RestartEndingId, executor.ReachedEndingId);
+            Assert.IsTrue(context.TryGetStoryVariable(
+                DuskCourtNarrativeBuilder.EndingRestartReachedVariable, out int restartReached));
+            Assert.AreEqual(1, restartReached);
 
             // 离开分支不产生结局，也不清掉已有背包物品
             executor.StartNarrative(graph);
@@ -510,6 +633,67 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
             Assert.AreEqual(string.Empty, executor.ReachedEndingId);
             Assert.AreEqual(3, inventory.GetItemCount(DuskCourtNarrativeBuilder.KeysItemId));
+        }
+
+        [Test]
+        public void EndingsFlow_AllTestimoniesHeard_SkipsConfirmation()
+        {
+            NarrativeGraphData graph = LoadGraph(EndingsPath);
+            InventoryManager inventory = CreateTestInventory();
+            Assert.AreEqual(3, inventory.AddItem(DuskCourtNarrativeBuilder.KeysItemId, 3));
+            GameContext context = new GameContext(null, inventory, null);
+            SetAllTestimonies(context);
+            NarrativeExecutor executor = new NarrativeExecutor(context);
+
+            executor.StartNarrative(graph);
+            executor.Continue();
+            executor.SelectChoice("option_seal");
+            Assert.AreEqual("dialogue_seal", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual(DuskCourtEndingPalette.SealEndingId, executor.ReachedEndingId);
+
+            executor.StartNarrative(graph);
+            executor.Continue();
+            executor.SelectChoice("option_restart");
+            Assert.AreEqual("dialogue_restart", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual(DuskCourtEndingPalette.RestartEndingId, executor.ReachedEndingId);
+        }
+
+        [Test]
+        public void EndingsFlow_PartialTestimonies_DeclineReturnsToChoiceThenConfirmProceeds()
+        {
+            NarrativeGraphData graph = LoadGraph(EndingsPath);
+            InventoryManager inventory = CreateTestInventory();
+            Assert.AreEqual(3, inventory.AddItem(DuskCourtNarrativeBuilder.KeysItemId, 3));
+            GameContext context = new GameContext(null, inventory, null);
+            context.SetStoryVariable(DuskCourtNarrativeBuilder.TestimonyYanVariable, 1);
+            context.SetStoryVariable(DuskCourtNarrativeBuilder.TestimonyZhuoVariable, 1);
+            context.SetStoryVariable(DuskCourtNarrativeBuilder.TestimonyLanVariable, 1);
+            NarrativeExecutor executor = new NarrativeExecutor(context);
+
+            executor.StartNarrative(graph);
+            executor.Continue();
+
+            // 缺芽的证词：封存被追问，选择先回去听
+            executor.SelectChoice("option_seal");
+            Assert.AreEqual("ask_seal_confirm", executor.CurrentNodeId);
+            executor.Continue();
+            executor.SelectChoice("option_seal_back");
+            Assert.AreEqual(NarrativeExecutionState.WaitingForChoice, executor.State);
+            Assert.AreEqual("choice_endings", executor.CurrentNodeId);
+
+            // 仍缺证词时选重启，仍会追问；这次坚持重启
+            executor.SelectChoice("option_restart");
+            Assert.AreEqual("ask_restart_confirm", executor.CurrentNodeId);
+            executor.Continue();
+            executor.SelectChoice("option_restart_confirm");
+            Assert.AreEqual("dialogue_restart", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual(DuskCourtEndingPalette.RestartEndingId, executor.ReachedEndingId);
+            Assert.IsTrue(context.TryGetStoryVariable(
+                DuskCourtNarrativeBuilder.EndingRestartReachedVariable, out int restartReached));
+            Assert.AreEqual(1, restartReached);
         }
 
         [Test]
@@ -563,6 +747,9 @@ namespace NarrativeEchoes.Tests
 
             Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
             Assert.AreEqual(DuskCourtEndingPalette.RetellEndingId, executor.ReachedEndingId);
+            Assert.IsTrue(context.TryGetStoryVariable(
+                DuskCourtNarrativeBuilder.EndingRetellReachedVariable, out int retellReached));
+            Assert.AreEqual(1, retellReached);
         }
 
         [Test]
@@ -576,9 +763,16 @@ namespace NarrativeEchoes.Tests
                 executor.StartNarrative(LoadGraph(YanPath));
             Assert.IsTrue(yanResult.IsSuccess);
             Assert.AreEqual(NarrativeExecutionState.WaitingForDialogue, executor.State);
+            Assert.AreEqual("dialogue_testimony", executor.CurrentNodeId);
             Assert.IsTrue(context.TryGetStoryVariable(
                 DuskCourtNarrativeBuilder.TestimonyYanVariable, out int yanValue));
             Assert.AreEqual(1, yanValue);
+
+            // 证词扩为三句连续对话，最后一句后结束
+            executor.Continue();
+            Assert.AreEqual("dialogue_testimony_2", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual("dialogue_testimony_3", executor.CurrentNodeId);
             executor.Continue();
             Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
             Assert.AreEqual(string.Empty, executor.ReachedEndingId);
@@ -597,6 +791,12 @@ namespace NarrativeEchoes.Tests
             Assert.IsTrue(context.TryGetStoryVariable(
                 DuskCourtNarrativeBuilder.TestimonyLanVariable, out int lanValue));
             Assert.AreEqual(1, lanValue);
+            executor.Continue();
+            Assert.AreEqual("dialogue_testimony_2", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual("dialogue_testimony_3", executor.CurrentNodeId);
+            executor.Continue();
+            Assert.AreEqual(NarrativeExecutionState.Completed, executor.State);
         }
 
         // =====================================================
@@ -622,6 +822,18 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(expectedEndingId, end.EndingId);
         }
 
+        private static void SetAllTestimonies(GameContext context)
+        {
+            context.SetStoryVariable(
+                DuskCourtNarrativeBuilder.TestimonyYanVariable, 1);
+            context.SetStoryVariable(
+                DuskCourtNarrativeBuilder.TestimonyZhuoVariable, 1);
+            context.SetStoryVariable(
+                DuskCourtNarrativeBuilder.TestimonyLanVariable, 1);
+            context.SetStoryVariable(
+                DuskCourtNarrativeBuilder.TestimonyYaVariable, 1);
+        }
+
         private static void AssertTestimonyGraph(
             string path,
             string narrativeId,
@@ -633,9 +845,17 @@ namespace NarrativeEchoes.Tests
 
             bool foundAction = false;
             bool foundLogGate = false;
+            int testimonyDialogueCount = 0;
 
             foreach (NarrativeNode node in graph.Nodes)
             {
+                if (node is DialogueNode dialogue
+                    && (dialogue.NodeId == "dialogue_testimony"
+                        || dialogue.NodeId.StartsWith("dialogue_testimony_")))
+                {
+                    testimonyDialogueCount++;
+                }
+
                 if (node is EventNode eventNode && eventNode.Actions != null)
                 {
                     foreach (IStoryAction action in eventNode.Actions)
@@ -667,6 +887,7 @@ namespace NarrativeEchoes.Tests
 
             Assert.IsTrue(foundAction, path + " 未设置剧情变量 " + variableKey);
             Assert.AreEqual(requiresLog, foundLogGate, path + " 的日志门槛配置不符");
+            Assert.AreEqual(3, testimonyDialogueCount, path + " 的证词应扩为三句");
         }
 
         private NarrativeGraphData CreateGraph(params NarrativeNode[] nodes)

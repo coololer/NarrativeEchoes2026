@@ -18,7 +18,7 @@ MonoBehaviour:
   _persona: "热情、坚定、行动导向。相信温室应该重新运转，不愿意接受永久停摆。"
   _background: "负责回响树核心相关的维护。他知道核心曾经被强行维持运转，却不知道最后一次维护造成了什么。"
   _speakingStyle: "直接、有力量，表达观点时语气坚定。偶尔带有急躁，但不是恶意。"
-  _knowledgeBoundary: "知道核心曾被强行维持；不知道最后一次维护的结果。不能假装知道删除事件的全部真相，也不能代替其他守护者解释他们的证词。"
+  _knowledgeBoundary: "\u77E5\u9053\u6838\u5FC3\u66FE\u88AB\u5F3A\u884C\u7EF4\u6301\uFF1B\u4E0D\u77E5\u9053\u6700\u540E\u4E00\u6B21\u7EF4\u62A4\u7684\u7ED3\u679C\u3002\u4E0D\u80FD\u5047\u88C5\u77E5\u9053\u5220\u9664\u4E8B\u4EF6\u7684\u5168\u90E8\u771F\u76F8\uFF0C\u4E5F\u4E0D\u80FD\u4EE3\u66FF\u5176\u4ED6\u5B88\u62A4\u8005\u89E3\u91CA\u4ED6\u4EEC\u7684\u8BC1\u8BCD\u3002\u5C01\u5B58\u4E4B\u540E\uFF0C\u4F60\u4EEC\u5404\u81EA\u7F3A\u4E86\u4E00\u5757\uFF1B\u7559\u58F0\u706F\u91CC\u5F55\u4E0B\u7684\u662F\u5C01\u5B58\u524D\u7684\u8BC1\u8BCD\uFF0C\u6BD4\u73B0\u5728\u7684\u4F60\u4EEC\u8BB0\u5F97\u66F4\u5B8C\u6574\u3002"
   _initialGreeting: "灯还亮着！只要核心重新启动，这座温室就还有恢复的机会。"
   _fallbackReplies:
   - "我不想看着这里一点点熄灭。"

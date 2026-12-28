@@ -28,6 +28,15 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string InteractableLayerName = "Interactable";
         private const float PickupHeight = 0.5f;
 
+        // 三把古旧钥匙分别落在南庭、中庭、北庭；其余同名拾取物在重建时移除
+        private const string AncientKeyItemId = "AncientKey";
+        private static readonly string[] KeptKeyPickupNames =
+        {
+            "TestItemKey",
+            "TestItemKey (1)",
+            "Pickup_AncientKey_01"
+        };
+
         private enum PickupKind
         {
             HealthPotion,
@@ -57,8 +66,53 @@ namespace NarrativeEchoes.Editor.Presentation
         {
             Parts parts = LoadParts();
             RemovePreviousRoot();
+            PruneExtraKeyPickups();
             RebuildExistingPickups(parts);
             BuildAddedPickups(parts);
+        }
+
+        /// <summary>
+        /// 只保留南庭、中庭、北庭三把钥匙，移除早期测试留在场景里的多余钥匙。
+        /// </summary>
+        private static void PruneExtraKeyPickups()
+        {
+            GameObject[] roots =
+                SceneManager.GetActiveScene().GetRootGameObjects();
+
+            for (int i = roots.Length - 1; i >= 0; i--)
+            {
+                ItemPickup pickup = roots[i].GetComponent<ItemPickup>();
+
+                if (pickup == null)
+                {
+                    continue;
+                }
+
+                if (ReadItemId(pickup) != AncientKeyItemId)
+                {
+                    continue;
+                }
+
+                if (IsKeptKeyPickup(roots[i].name))
+                {
+                    continue;
+                }
+
+                UnityEngine.Object.DestroyImmediate(roots[i]);
+            }
+        }
+
+        private static bool IsKeptKeyPickup(string pickupName)
+        {
+            for (int i = 0; i < KeptKeyPickupNames.Length; i++)
+            {
+                if (KeptKeyPickupNames[i] == pickupName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // =====================================================

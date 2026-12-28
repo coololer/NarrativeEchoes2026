@@ -15,37 +15,52 @@ MonoBehaviour:
   NarrativeId: dusk_court_endings
   StartNodeId: node_start
   Nodes:
-  - rid: 1422645542545523014
-  - rid: 1422645542545523015
-  - rid: 1422645542545523017
-  - rid: 1422645542545523018
-  - rid: 1422645542545523019
-  - rid: 1422645542545523020
-  - rid: 1422645542545523021
-  - rid: 1422645542545523022
-  - rid: 1422645542545523024
-  - rid: 1422645542545523025
-  - rid: 1422645542545523026
-  - rid: 1422645542545523027
-  - rid: 1422645542545523029
-  - rid: 1422645542545523030
-  - rid: 1422645542545523031
-  - rid: 1422645542545523032
-  - rid: 1422645542545523034
-  - rid: 1422645542545523035
-  - rid: 1422645542545523037
-  - rid: 1422645542545523038
-  - rid: 1422645542545523040
-  - rid: 1422645542545523041
-  - rid: 1422645542545523043
-  - rid: 1422645542545523044
-  - rid: 1422645542545523046
-  - rid: 1422645542545523047
-  - rid: 1422645542545523049
-  - rid: 1422645542545523050
-  - rid: 1422645542545523051
-  - rid: 1422645542545523052
-  - rid: 1422645542545523053
+  - rid: 1422645542545525000
+  - rid: 1422645542545525001
+  - rid: 1422645542545525003
+  - rid: 1422645542545525004
+  - rid: 1422645542545525005
+  - rid: 1422645542545525006
+  - rid: 1422645542545525007
+  - rid: 1422645542545525008
+  - rid: 1422645542545525010
+  - rid: 1422645542545525011
+  - rid: 1422645542545525013
+  - rid: 1422645542545525015
+  - rid: 1422645542545525017
+  - rid: 1422645542545525019
+  - rid: 1422645542545525020
+  - rid: 1422645542545525021
+  - rid: 1422645542545525022
+  - rid: 1422645542545525024
+  - rid: 1422645542545525025
+  - rid: 1422645542545525027
+  - rid: 1422645542545525028
+  - rid: 1422645542545525030
+  - rid: 1422645542545525032
+  - rid: 1422645542545525034
+  - rid: 1422645542545525036
+  - rid: 1422645542545525037
+  - rid: 1422645542545525038
+  - rid: 1422645542545525039
+  - rid: 1422645542545525041
+  - rid: 1422645542545525042
+  - rid: 1422645542545525044
+  - rid: 1422645542545525045
+  - rid: 1422645542545525047
+  - rid: 1422645542545525048
+  - rid: 1422645542545525050
+  - rid: 1422645542545525051
+  - rid: 1422645542545525053
+  - rid: 1422645542545525054
+  - rid: 1422645542545525056
+  - rid: 1422645542545525057
+  - rid: 1422645542545525059
+  - rid: 1422645542545525060
+  - rid: 1422645542545525061
+  - rid: 1422645542545525063
+  - rid: 1422645542545525064
+  - rid: 1422645542545525065
   NodePositions:
   - NodeId: node_start
     Position: {x: 0, y: 0}
@@ -62,21 +77,49 @@ MonoBehaviour:
   - NodeId: jump_back_choice
     Position: {x: 760, y: 400}
   - NodeId: check_seal
-    Position: {x: 880, y: -520}
+    Position: {x: 880, y: -560}
   - NodeId: hint_seal
-    Position: {x: 1120, y: -420}
+    Position: {x: 1060, y: -440}
+  - NodeId: check_seal_yan
+    Position: {x: 1060, y: -660}
+  - NodeId: check_seal_zhuo
+    Position: {x: 1240, y: -660}
+  - NodeId: check_seal_lan
+    Position: {x: 1420, y: -660}
+  - NodeId: check_seal_ya
+    Position: {x: 1600, y: -660}
+  - NodeId: ask_seal_confirm
+    Position: {x: 1420, y: -520}
+  - NodeId: choice_seal_confirm
+    Position: {x: 1640, y: -520}
   - NodeId: dialogue_seal
-    Position: {x: 1120, y: -600}
+    Position: {x: 1880, y: -660}
+  - NodeId: event_seal_reached
+    Position: {x: 2100, y: -660}
   - NodeId: end_seal
-    Position: {x: 1360, y: -600}
+    Position: {x: 2320, y: -660}
   - NodeId: check_restart
-    Position: {x: 880, y: -240}
+    Position: {x: 880, y: -280}
   - NodeId: hint_restart
-    Position: {x: 1120, y: -140}
+    Position: {x: 1060, y: -160}
+  - NodeId: check_restart_yan
+    Position: {x: 1060, y: -380}
+  - NodeId: check_restart_zhuo
+    Position: {x: 1240, y: -380}
+  - NodeId: check_restart_lan
+    Position: {x: 1420, y: -380}
+  - NodeId: check_restart_ya
+    Position: {x: 1600, y: -380}
+  - NodeId: ask_restart_confirm
+    Position: {x: 1420, y: -240}
+  - NodeId: choice_restart_confirm
+    Position: {x: 1640, y: -240}
   - NodeId: dialogue_restart
-    Position: {x: 1120, y: -320}
+    Position: {x: 1880, y: -380}
+  - NodeId: event_restart_reached
+    Position: {x: 2100, y: -380}
   - NodeId: end_restart
-    Position: {x: 1360, y: -320}
+    Position: {x: 2320, y: -380}
   - NodeId: check_retell_keys
     Position: {x: 880, y: 40}
   - NodeId: hint_retell_keys
@@ -103,8 +146,10 @@ MonoBehaviour:
     Position: {x: 1980, y: 220}
   - NodeId: dialogue_retell
     Position: {x: 2200, y: 40}
-  - NodeId: end_retell
+  - NodeId: event_retell_reached
     Position: {x: 2420, y: 40}
+  - NodeId: end_retell
+    Position: {x: 2640, y: 40}
   - NodeId: leave_dialogue
     Position: {x: 880, y: 520}
   - NodeId: end_leave
@@ -112,44 +157,44 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 1422645542545523014
+    - rid: 1422645542545525000
       type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: node_start
         NextNodeId: gate_keys
-    - rid: 1422645542545523015
+    - rid: 1422645542545525001
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: gate_keys
         TrueNodeId: core_intro
         FalseNodeId: intro_locked
         Condition:
-          rid: 1422645542545523016
-    - rid: 1422645542545523016
+          rid: 1422645542545525002
+    - rid: 1422645542545525002
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         ItemId: AncientKey
         Amount: 3
-    - rid: 1422645542545523017
+    - rid: 1422645542545525003
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: intro_locked
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u6838\u5FC3\u88AB\u4E09\u9053\u9501\u94FE\u7D27\u7D27\u7F20\u4F4F\uFF0C\u8FD8\u7F3A\u5C11\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u3002"
+        Text: "\u6838\u5FC3\u88AB\u4E09\u9053\u9501\u94FE\u7D27\u7D27\u7F20\u4F4F\uFF0C\u8FD8\u7F3A\u5C11\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u3002\u9501\u5B54\u65C1\u7684\u706F\u5F71\u91CC\uFF0C\u50CF\u662F\u6709\u8C01\u5728\u7B49\u5B83\u88AB\u91CD\u65B0\u6253\u5F00\u3002"
         NextNodeId: end_locked
-    - rid: 1422645542545523018
+    - rid: 1422645542545525004
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: end_locked
         EndingId: 
-    - rid: 1422645542545523019
+    - rid: 1422645542545525005
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: core_intro
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u5728\u706F\u4E0B\u6CDB\u7740\u5FAE\u5149\u3002\u6838\u5FC3\u4F4E\u58F0\u9053\uFF1A\u300C\u4F60\u6253\u7B97\u5982\u4F55\u56DE\u7B54\u8FD9\u6BB5\u88AB\u5220\u53BB\u7684\u8BB0\u5FC6\uFF1F\u300D"
+        Text: "\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u5728\u706F\u4E0B\u6CDB\u7740\u5FAE\u5149\uFF0C\u9501\u94FE\u677E\u5F00\u4E86\u6700\u540E\u4E00\u73AF\u3002\u4E09\u7968\u8D5E\u6210\uFF0C\u4E00\u5C01\u5B58\uFF0C\u4E00\u4E2A\u4E0D\u518D\u5B8C\u6574\u7684\u5B69\u5B50\u2014\u2014\u90A3\u4E00\u591C\u7559\u4E0B\u7684\uFF0C\u5C31\u662F\u8FD9\u4E9B\u3002\u6838\u5FC3\u4F4E\u58F0\u9053\uFF1A\u300C\u4F60\u6253\u7B97\u5982\u4F55\u56DE\u7B54\u8FD9\u6BB5\u88AB\u5220\u53BB\u7684\u8BB0\u5FC6\uFF1F\u300D"
         NextNodeId: choice_endings
-    - rid: 1422645542545523020
+    - rid: 1422645542545525006
       type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: choice_endings
@@ -166,215 +211,391 @@ MonoBehaviour:
         - OptionId: option_leave
           DisplayText: "\u6682\u4E14\u79BB\u5F00"
           NextNodeId: leave_dialogue
-    - rid: 1422645542545523021
+    - rid: 1422645542545525007
       type: {class: JumpNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: jump_back_choice
         TargetNodeId: choice_endings
-    - rid: 1422645542545523022
+    - rid: 1422645542545525008
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_seal
-        TrueNodeId: dialogue_seal
+        TrueNodeId: check_seal_yan
         FalseNodeId: hint_seal
         Condition:
-          rid: 1422645542545523023
-    - rid: 1422645542545523023
+          rid: 1422645542545525009
+    - rid: 1422645542545525009
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         ItemId: AncientKey
         Amount: 3
-    - rid: 1422645542545523024
+    - rid: 1422645542545525010
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_seal
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u8981\u5C01\u5B58\u6838\u5FC3\uFF0C\u9700\u8981\u96C6\u9F50\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523025
+    - rid: 1422645542545525011
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_seal_yan
+        TrueNodeId: check_seal_zhuo
+        FalseNodeId: ask_seal_confirm
+        Condition:
+          rid: 1422645542545525012
+    - rid: 1422645542545525012
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_yan
+        ExpectedTrue: 1
+    - rid: 1422645542545525013
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_seal_zhuo
+        TrueNodeId: check_seal_lan
+        FalseNodeId: ask_seal_confirm
+        Condition:
+          rid: 1422645542545525014
+    - rid: 1422645542545525014
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_zhuo
+        ExpectedTrue: 1
+    - rid: 1422645542545525015
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_seal_lan
+        TrueNodeId: check_seal_ya
+        FalseNodeId: ask_seal_confirm
+        Condition:
+          rid: 1422645542545525016
+    - rid: 1422645542545525016
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_lan
+        ExpectedTrue: 1
+    - rid: 1422645542545525017
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_seal_ya
+        TrueNodeId: dialogue_seal
+        FalseNodeId: ask_seal_confirm
+        Condition:
+          rid: 1422645542545525018
+    - rid: 1422645542545525018
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_ya
+        ExpectedTrue: 1
+    - rid: 1422645542545525019
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: ask_seal_confirm
+        Speaker: "\u56DE\u54CD\u6838\u5FC3"
+        Text: "\u6838\u5FC3\u7684\u5149\u6697\u4E86\u4E00\u77AC\uFF1A\u300C\u8FD8\u6709\u4EBA\u4E0D\u66FE\u5F00\u53E3\uFF0C\u4F60\u8981\u66FF\u4ED6\u4EEC\u56DE\u7B54\u5417\uFF1F\u4E00\u65E6\u5C01\u5B58\uFF0C\u4ED6\u4EEC\u7684\u58F0\u97F3\u5C31\u518D\u4E5F\u8FDB\u4E0D\u4E86\u8FD9\u76CF\u706F\u3002\u300D"
+        NextNodeId: choice_seal_confirm
+    - rid: 1422645542545525020
+      type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: choice_seal_confirm
+        Options:
+        - OptionId: option_seal_confirm
+          DisplayText: "\u4ECD\u8981\u5C01\u5B58"
+          NextNodeId: dialogue_seal
+        - OptionId: option_seal_back
+          DisplayText: "\u5148\u53BB\u542C\u4ED6\u4EEC\u8BF4\u5B8C"
+          NextNodeId: jump_back_choice
+    - rid: 1422645542545525021
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: dialogue_seal
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u94A5\u5319\u9010\u4E00\u5D4C\u5165\u9501\u5B54\u3002\u6E29\u5BA4\u505C\u6B62\u4E86\u8870\u8D25\uFF0C\u6240\u6709\u8BB0\u5FC6\u88AB\u5B8C\u597D\u51BB\u7ED3\u2014\u2014\u5B89\u5168\u3001\u6709\u5E8F\uFF0C\u53EF\u518D\u6CA1\u6709\u4EBA\u80FD\u51B3\u5B9A\u81EA\u5DF1\u7684\u8BB0\u5FC6\u3002"
+        Text: "\u94A5\u5319\u9010\u4E00\u5D4C\u5165\u9501\u5B54\uFF0C\u4E09\u9053\u9501\u94FE\u540C\u65F6\u5408\u62E2\u3002\u6E29\u5BA4\u505C\u6B62\u4E86\u8870\u8D25\uFF0C\u6240\u6709\u8BB0\u5FC6\u88AB\u5B8C\u597D\u51BB\u7ED3\u2014\u2014\u5B89\u5168\u3001\u6709\u5E8F\uFF0C\u53EF\u518D\u6CA1\u6709\u4EBA\u80FD\u51B3\u5B9A\u81EA\u5DF1\u7684\u8BB0\u5FC6\u3002\u63D0\u706F\u91CC\u7684\u5149\u6697\u4E0B\u53BB\uFF0C\u56DB\u76CF\u7559\u58F0\u706F\u5728\u66AE\u8272\u91CC\u4E00\u9F50\u5664\u58F0\u3002"
+        NextNodeId: event_seal_reached
+    - rid: 1422645542545525022
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: event_seal_reached
+        Actions:
+        - rid: 1422645542545525023
         NextNodeId: end_seal
-    - rid: 1422645542545523026
+    - rid: 1422645542545525023
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: ending_seal_reached
+        Value: 1
+    - rid: 1422645542545525024
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: end_seal
         EndingId: ending_seal
-    - rid: 1422645542545523027
+    - rid: 1422645542545525025
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_restart
-        TrueNodeId: dialogue_restart
+        TrueNodeId: check_restart_yan
         FalseNodeId: hint_restart
         Condition:
-          rid: 1422645542545523028
-    - rid: 1422645542545523028
+          rid: 1422645542545525026
+    - rid: 1422645542545525026
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         ItemId: AncientKey
         Amount: 3
-    - rid: 1422645542545523029
+    - rid: 1422645542545525027
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_restart
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u8981\u91CD\u542F\u56DE\u58F0\uFF0C\u9700\u8981\u96C6\u9F50\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523030
+    - rid: 1422645542545525028
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_restart_yan
+        TrueNodeId: check_restart_zhuo
+        FalseNodeId: ask_restart_confirm
+        Condition:
+          rid: 1422645542545525029
+    - rid: 1422645542545525029
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_yan
+        ExpectedTrue: 1
+    - rid: 1422645542545525030
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_restart_zhuo
+        TrueNodeId: check_restart_lan
+        FalseNodeId: ask_restart_confirm
+        Condition:
+          rid: 1422645542545525031
+    - rid: 1422645542545525031
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_zhuo
+        ExpectedTrue: 1
+    - rid: 1422645542545525032
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_restart_lan
+        TrueNodeId: check_restart_ya
+        FalseNodeId: ask_restart_confirm
+        Condition:
+          rid: 1422645542545525033
+    - rid: 1422645542545525033
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_lan
+        ExpectedTrue: 1
+    - rid: 1422645542545525034
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: check_restart_ya
+        TrueNodeId: dialogue_restart
+        FalseNodeId: ask_restart_confirm
+        Condition:
+          rid: 1422645542545525035
+    - rid: 1422645542545525035
+      type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_ya
+        ExpectedTrue: 1
+    - rid: 1422645542545525036
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: ask_restart_confirm
+        Speaker: "\u56DE\u54CD\u6838\u5FC3"
+        Text: "\u6838\u5FC3\u7684\u5149\u6697\u4E86\u4E00\u77AC\uFF1A\u300C\u8FD8\u6709\u4EBA\u4E0D\u66FE\u5F00\u53E3\uFF0C\u4F60\u8981\u66FF\u4ED6\u4EEC\u56DE\u7B54\u5417\uFF1F\u91CD\u542F\u4E4B\u540E\uFF0C\u6240\u6709\u88AB\u5220\u53BB\u7684\u75BC\u75DB\u90FD\u4F1A\u4E00\u8D77\u56DE\u6765\uFF0C\u800C\u4ED6\u4EEC\u8FD8\u672A\u66FE\u4EB2\u53E3\u540C\u610F\u3002\u300D"
+        NextNodeId: choice_restart_confirm
+    - rid: 1422645542545525037
+      type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: choice_restart_confirm
+        Options:
+        - OptionId: option_restart_confirm
+          DisplayText: "\u4ECD\u8981\u91CD\u542F"
+          NextNodeId: dialogue_restart
+        - OptionId: option_restart_back
+          DisplayText: "\u5148\u53BB\u542C\u4ED6\u4EEC\u8BF4\u5B8C"
+          NextNodeId: jump_back_choice
+    - rid: 1422645542545525038
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: dialogue_restart
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u4E09\u628A\u94A5\u5319\u540C\u65F6\u8F6C\u52A8\uFF0C\u56DE\u54CD\u6811\u91CD\u65B0\u8FD0\u8F6C\u3002\u6240\u6709\u771F\u5B9E\u8BB0\u5F55\u91CD\u65B0\u6D41\u901A\u2014\u2014\u5C45\u6C11\u91CD\u83B7\u4E8B\u5B9E\uFF0C\u4E5F\u5FC5\u987B\u91CD\u65B0\u627F\u53D7\u66FE\u88AB\u9690\u85CF\u7684\u75BC\u75DB\u3002"
+        Text: "\u4E09\u628A\u94A5\u5319\u540C\u65F6\u8F6C\u52A8\uFF0C\u56DE\u54CD\u6811\u91CD\u65B0\u8FD0\u8F6C\u3002\u6240\u6709\u771F\u5B9E\u8BB0\u5F55\u91CD\u65B0\u6D41\u901A\u2014\u2014\u5C45\u6C11\u91CD\u83B7\u4E8B\u5B9E\uFF0C\u4E5F\u5FC5\u987B\u91CD\u65B0\u627F\u53D7\u66FE\u88AB\u9690\u85CF\u7684\u75BC\u75DB\u3002\u82BD\u5728\u5149\u91CC\u7741\u5F00\u773C\uFF0C\u7EC8\u4E8E\u80FD\u81EA\u5DF1\u51B3\u5B9A\u8981\u4E0D\u8981\u8BB0\u4F4F\u8FD9\u4E00\u591C\u3002"
+        NextNodeId: event_restart_reached
+    - rid: 1422645542545525039
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: event_restart_reached
+        Actions:
+        - rid: 1422645542545525040
         NextNodeId: end_restart
-    - rid: 1422645542545523031
+    - rid: 1422645542545525040
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: ending_restart_reached
+        Value: 1
+    - rid: 1422645542545525041
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: end_restart
         EndingId: ending_restart
-    - rid: 1422645542545523032
+    - rid: 1422645542545525042
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_keys
         TrueNodeId: check_retell_log
         FalseNodeId: hint_retell_keys
         Condition:
-          rid: 1422645542545523033
-    - rid: 1422645542545523033
+          rid: 1422645542545525043
+    - rid: 1422645542545525043
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         ItemId: AncientKey
         Amount: 3
-    - rid: 1422645542545523034
+    - rid: 1422645542545525044
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_keys
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u8981\u5171\u8FF0\u56DE\u58F0\uFF0C\u9700\u8981\u96C6\u9F50\u4E09\u628A\u53E4\u65E7\u94A5\u5319\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523035
+    - rid: 1422645542545525045
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_log
         TrueNodeId: check_retell_yan
         FalseNodeId: hint_retell_log
         Condition:
-          rid: 1422645542545523036
-    - rid: 1422645542545523036
+          rid: 1422645542545525046
+    - rid: 1422645542545525046
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         ItemId: EncryptedLog
         Amount: 1
-    - rid: 1422645542545523037
+    - rid: 1422645542545525047
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_log
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u8FD8\u7F3A\u90A3\u4EFD\u52A0\u5BC6\u65E5\u5FD7\u2014\u2014\u5B83\u8BB0\u5F55\u7740\u8BB0\u5FC6\u88AB\u5220\u53BB\u7684\u771F\u76F8\u3002"
+        Text: "\u8FD8\u7F3A\u90A3\u4EFD\u52A0\u5BC6\u65E5\u5FD7\u2014\u2014\u5B83\u8BB0\u5F55\u7740\u4E09\u7968\u8D5E\u6210\u7684\u8868\u51B3\uFF0C\u4E5F\u8BB0\u5F55\u7740\u8BB0\u5FC6\u88AB\u5220\u53BB\u7684\u771F\u76F8\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523038
+    - rid: 1422645542545525048
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_yan
         TrueNodeId: check_retell_zhuo
         FalseNodeId: hint_retell_yan
         Condition:
-          rid: 1422645542545523039
-    - rid: 1422645542545523039
+          rid: 1422645542545525049
+    - rid: 1422645542545525049
       type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         VariableKey: testimony_yan
         ExpectedTrue: 1
-    - rid: 1422645542545523040
+    - rid: 1422645542545525050
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_yan
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u5B88\u95E8\u8005\u781A\u8FD8\u6CA1\u6709\u8BF4\u51FA\u4ED6\u7684\u8BC1\u8BCD\u3002\u53BB\u8046\u542C\u781A\u7684\u7559\u58F0\u706F\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523041
+    - rid: 1422645542545525051
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_zhuo
         TrueNodeId: check_retell_lan
         FalseNodeId: hint_retell_zhuo
         Condition:
-          rid: 1422645542545523042
-    - rid: 1422645542545523042
+          rid: 1422645542545525052
+    - rid: 1422645542545525052
       type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         VariableKey: testimony_zhuo
         ExpectedTrue: 1
-    - rid: 1422645542545523043
+    - rid: 1422645542545525053
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_zhuo
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u53F8\u706B\u8005\u707C\u8FD8\u6CA1\u6709\u8BF4\u51FA\u4ED6\u7684\u8BC1\u8BCD\u3002\u53BB\u8046\u542C\u707C\u7684\u7559\u58F0\u706F\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523044
+    - rid: 1422645542545525054
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_lan
         TrueNodeId: check_retell_ya
         FalseNodeId: hint_retell_lan
         Condition:
-          rid: 1422645542545523045
-    - rid: 1422645542545523045
+          rid: 1422645542545525055
+    - rid: 1422645542545525055
       type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         VariableKey: testimony_lan
         ExpectedTrue: 1
-    - rid: 1422645542545523046
+    - rid: 1422645542545525056
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_lan
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u542C\u6C34\u8005\u6F9C\u8FD8\u6CA1\u6709\u8BF4\u51FA\u5979\u7684\u8BC1\u8BCD\u3002\u53BB\u8046\u542C\u6F9C\u7684\u7559\u58F0\u706F\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523047
+    - rid: 1422645542545525057
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: check_retell_ya
         TrueNodeId: dialogue_retell
         FalseNodeId: hint_retell_ya
         Condition:
-          rid: 1422645542545523048
-    - rid: 1422645542545523048
+          rid: 1422645542545525058
+    - rid: 1422645542545525058
       type: {class: StoryVariableCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         VariableKey: testimony_ya
         ExpectedTrue: 1
-    - rid: 1422645542545523049
+    - rid: 1422645542545525059
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: hint_retell_ya
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u5C0F\u56DE\u58F0\u82BD\u8FD8\u6CA1\u6709\u8BF4\u51FA\u5979\u7684\u8BC1\u8BCD\u3002\u53BB\u8046\u542C\u82BD\u7684\u7559\u58F0\u706F\u3002"
         NextNodeId: jump_back_choice
-    - rid: 1422645542545523050
+    - rid: 1422645542545525060
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: dialogue_retell
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
-        Text: "\u63D0\u706F\u4EAE\u8D77\uFF0C\u56DB\u4EFD\u8BC1\u8BCD\u88AB\u5E76\u6392\u5B89\u653E\u5728\u706F\u4E0B\u3002\u5C0F\u56DE\u58F0\u4E0D\u518D\u4F5C\u4E3A\u8BC1\u636E\u88AB\u4FDD\u5B58\uFF0C\u800C\u6210\u4E3A\u80FD\u7EE7\u7EED\u6539\u5199\u81EA\u5DF1\u6545\u4E8B\u7684\u5B88\u62A4\u8005\u3002\u6838\u5FC3\u8F7B\u58F0\u9053\uFF1A\u300C\u8FD9\u4E00\u6B21\uFF0C\u6CA1\u6709\u8C01\u66FF\u6240\u6709\u4EBA\u505A\u51FA\u56DE\u7B54\u3002\u300D"
+        Text: "\u63D0\u706F\u4EAE\u8D77\uFF0C\u56DB\u4EFD\u8BC1\u8BCD\u88AB\u5E76\u6392\u5B89\u653E\u5728\u706F\u4E0B\u2014\u2014\u4E09\u7968\u3001\u4E00\u5C01\u5B58\u3001\u4E00\u4E2A\u4E0D\u518D\u5B8C\u6574\u7684\u5B69\u5B50\uFF0C\u7EC8\u4E8E\u88AB\u5B8C\u6574\u5730\u8BB2\u4E86\u51FA\u6765\u3002\u5C0F\u56DE\u58F0\u4E0D\u518D\u4F5C\u4E3A\u8BC1\u636E\u88AB\u4FDD\u5B58\uFF0C\u800C\u6210\u4E3A\u80FD\u7EE7\u7EED\u6539\u5199\u81EA\u5DF1\u6545\u4E8B\u7684\u5B88\u62A4\u8005\u3002\u6838\u5FC3\u8F7B\u58F0\u9053\uFF1A\u300C\u8FD9\u4E00\u6B21\uFF0C\u6CA1\u6709\u8C01\u66FF\u6240\u6709\u4EBA\u505A\u51FA\u56DE\u7B54\u3002\u300D"
+        NextNodeId: event_retell_reached
+    - rid: 1422645542545525061
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: event_retell_reached
+        Actions:
+        - rid: 1422645542545525062
         NextNodeId: end_retell
-    - rid: 1422645542545523051
+    - rid: 1422645542545525062
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: ending_retell_reached
+        Value: 1
+    - rid: 1422645542545525063
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: end_retell
         EndingId: ending_retell
-    - rid: 1422645542545523052
+    - rid: 1422645542545525064
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: leave_dialogue
         Speaker: "\u56DE\u54CD\u6838\u5FC3"
         Text: "\u4F60\u5411\u540E\u9000\u4E86\u4E00\u6B65\uFF0C\u8BA9\u6838\u5FC3\u7EE7\u7EED\u5728\u66AE\u8272\u91CC\u4F4E\u9E23\u3002"
         NextNodeId: end_leave
-    - rid: 1422645542545523053
+    - rid: 1422645542545525065
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
       data:
         NodeId: end_leave

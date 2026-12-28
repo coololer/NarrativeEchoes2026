@@ -253,6 +253,7 @@ Assets/
 | 第七周计划与复盘 | 仓库 `docs/Week7_Retro.md` | P7 存档系统 V1（Save System）Day 43–49 每日任务、范围红线、关键技术决策、文件交付与复盘占位；周末在同一文件补复盘 |
 | 第七周计划（阅读副本） | 桌面 `叙事回响_第七周开发计划_存档系统V1.docx` | `docs/Week7_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 第八周计划与复盘 | 仓库 `docs/Week8_Retro.md` | P8 LLM 动态对话系统 V1（Day 50–56）每日任务、架构设计、技术红线、测试预算、Git 规划；§9 已完成复盘（9.1–9.7）；验收报告见 `docs/Week8_Day56_TestReport.md` |
+| 暮色回声庭剧情设定（V2） | 仓库 `docs/Story_DuskCourt.md` | 提灯人设定、三票=三钥匙、五幕流程、四段证词与三结局、剧情变量表、任务/场景数据改动、叙事图节点 ID 速查 |
 | 第八周计划（阅读副本） | 桌面 `叙事回响_第八周开发计划_LLM动态对话系统V1.docx` | `docs/Week8_Retro.md` 的排版副本，仅供阅读；**内容以仓库为准** |
 | 本文件 | Unity 工程根目录 `AGENTS.md` | AI 协作契约，冲突时以此为准 |
 
@@ -272,6 +273,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-28 | 1.28 | **暮色回声庭剧情完善（V2，P1 文本 + P2 场景数据）**：确立「提灯人 + 三票赞成 = 三把钥匙、芽无钥匙」设定；`NG_Ruins_Guard` 开场补身份并接入任务「回声失声」（`AcceptQuestAction` 对已接取/已完成幂等），加集齐钥匙后的复谈分支；四份证词各扩为 3 句、澜的日志内容并入证词；`NG_DuskCourt_Endings` 扩写核心引导与三结局，封存/重启增加证词未听全时的二次确认分支，三结局前写入 `ending_seal_reached` / `ending_restart_reached` / `ending_retell_reached`；场景钥匙 5→3（`DuskCourtPickupBuilder.PruneExtraKeyPickups` 兜底）；四份 NPC 人设知识边界补「封存后各缺一块、留声灯是封存前证词」；`NPC_Plain` 台词与任务文案更新；新增 `docs/Story_DuskCourt.md`；`DuskCourtNarrativeTests` / `NarrativeActionTests` 同步更新（Unity Test Runner 待复跑） |
 | 2026-12-28 | 1.27 | **P8 LLM 动态对话系统 V1 收官（Week 8 · Day 50–56）**：`Runtime/LLM/` 22 脚本 2624 行 + 4 份 NPC 人设资产 + `TestPlayground` AI 对话面板/AI Dialogue Manager/4 个 AI NPC/1 个固定对话 NPC；`HttpClient` + 超时 + 取消 + 代次隔离 + `DialogueHistory` 原子提交 + `FallbackDialogueProvider` 离线降级 + `response_format` JSON 模式；EditMode **607 / 607** 全绿（P7 基线 492 + 新增 115）；本机 Ollama `qwen2.5:7b` 六项手动验收全部通过（4 NPC 真实请求、上下文、多轮隔离、异常与取消、传统剧情、P7 存档）；`docs/Week8_Retro.md` §9 补齐并新增 `docs/Week8_Day56_TestReport.md`；提交 `97587fd` / `e48ea9f` / `446c318` / `b9bd87f` / `6192797` / `7504cc6` / `2e9d89e` / `0afed0f` + 本次文档提交；技术债 10 项（见验收报告 §6） |
 | 2026-12-27 | 1.26 | **场景 UI 整理阶段完成（UI Day1–4，Week 8 前置）**：Day1 `dbea2ff` 重构 Canvas 为 HUDRoot / NarrativeRoot / WindowRoot / CombatRoot / BattleControllerHost 五段，新增 `WindowManager`、`BattleTriggerInteractable`、`UIWindowStateChangedEvent`、`BattleExitedEvent`，`BattleInputPresenter` 拆宿主与视觉层并去自动开战，`PlayerMovement` / `InteractionDetector` 接入窗口锁与战斗暂停，删除 `SaveMenuToggle`；Day2 `ef118f8` 统一配色与 CanvasScaler Match 0.5，HUD 血蓝条与 `CharacterStatsUI` 填充绑定，背包格选详情（`InventorySlotView` / `InventoryUI`）、任务左右分栏与金色提交按钮；Day3 `a8af8a4` 敌人卡片 HUD、底部战斗面板、宽对话框与选项遮罩、存档居中卡片与确认弹窗，`SaveSlotView` 按空/有效/损坏着色，改写 `SaveSlot.prefab` 与 `ChoiceButtonPrefab.prefab`；Day4 完成快捷键/互斥/ESC 分层/输入锁审计与分辨率核算（16:9 / 16:10 / 4:3 / 5:4 / 21:9 逻辑尺寸均容纳全部面板），更新 §7 类速查与手测键（`SaveMenuToggle` 移除、新增 `WindowManager` 等）、`docs/Week8_Retro.md` 前置说明与 §9.4；三轮 Play Mode 验收通过，EditMode 用例数未变（492，离线编译 0 错 0 警，待 Test Runner 复跑）；已知：`WindowManager` 快捷键在输入框聚焦时需让位（P8 Day54 处理） |
 | 2026-12-27 | 1.25 | **第八周计划入库**：新增 `docs/Week8_Retro.md`（P8 LLM 动态对话系统 V1，Day 50–56：本周目标与交付清单、LLM 模块架构与新增目录、七天每日计划、技术红线、测试预算 56–70 例、Git 提交规划、项目能力进度、开发顺序决定与复盘占位）；桌面生成阅读副本 `叙事回响_第八周开发计划_LLM动态对话系统V1.docx`；§9 注明 P8 计划已入库、Day 50 待开始；未创建任何 LLM 代码，未修改 `SaveData` / `NarrativeExecutor` / 现有场景，未安装新包 |

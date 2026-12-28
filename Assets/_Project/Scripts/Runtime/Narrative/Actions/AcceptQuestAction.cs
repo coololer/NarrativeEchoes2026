@@ -12,10 +12,15 @@ namespace NarrativeEchoes.Narrative
             if (context == null || context.Quests == null) return;
             if (string.IsNullOrWhiteSpace(QuestId)) return;
             QuestOperationResult result = context.Quests.AcceptQuest(QuestId);
-            if (result != QuestOperationResult.Success)
+            // 重复交谈时会再次走到接取动作，已接取 / 已完成属于正常的幂等结果
+            if (result == QuestOperationResult.Success
+                || result == QuestOperationResult.AlreadyAccepted
+                || result == QuestOperationResult.AlreadyCompleted)
             {
-                Debug.LogWarning($"接取任务失败：{QuestId}，原因：{result}");
+                return;
             }
+
+            Debug.LogWarning($"接取任务失败：{QuestId}，原因：{result}");
         }
     }
 }

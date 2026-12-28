@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: Quest_CollectAncientKey
   m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestData
   _questId: CollectAncientKey
-  _questTitle: "\u6536\u96C6\u94A5\u5319"
-  _description: "\u6536\u96C6\u4E09\u628A\u53E4\u65E7\u94A5\u5319"
+  _questTitle: "\u56DE\u58F0\u5931\u58F0"
+  _description: "\u627E\u56DE\u6563\u843D\u5728\u4E09\u5EAD\u706F\u5F71\u91CC\u7684\u4E09\u628A\u53E4\u65E7\u94A5\u5319\uFF0C\u53BB\u5317\u7AEF\u56DE\u54CD\u6838\u5FC3\u5F04\u6E05\u5931\u58F0\u7684\u7F18\u7531\u3002"
   _allowRepeat: 0
   _objectives:
   - ObjectiveId: collect_ancient_key
     ObjectiveType: 1
     TargetId: AncientKey
     RequiredAmount: 3
-    Description: "\u6536\u96C6\u4E09\u628A\u53E4\u65E7\u94A5\u5319"
+    Description: "\u627E\u56DE\u4E09\u628A\u53E4\u65E7\u94A5\u5319\uFF08\u5357\u5EAD\u3001\u4E2D\u5EAD\u3001\u5317\u5EAD\u5404\u4E00\u628A\uFF09"
   _itemRewards:
   - ItemId: ManaPotion
     Amount: 1
