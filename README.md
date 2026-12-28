@@ -1,106 +1,332 @@
 # Narrative Echoes《叙事回响》
 
-一款小型 AI 增强的单人 RPG 原型，重点展示**数据驱动的分支叙事系统**、**可视化叙事编辑器**，以及 **LLM 在研发流程与游戏内容中的实际应用**。定位为「游戏客户端开发（Gameplay + AI 方向）」作品集项目。
+一款数据驱动分支叙事 + LLM 动态对话的单人 RPG 原型，定位为 **Unity 客户端开发（Gameplay + AI 方向）作品集项目**。玩家作为提灯人进入「暮色回声庭」，收集三把钥匙、聆听四段证词，并在北端回响核心前回答：**封存**、**重启**，还是**共述**。
+
+- 引擎：Unity 6.3 LTS（**6000.3.28f1**）+ URP 17.3.0
+- 当前进度：**P1–P8 全部完成并验收**，另完成 W9 美术 / 相机升级与暮色回声庭剧情 V2
+- 自动化测试：**638 例 EditMode 测试全绿**（53 个测试文件 + 1 个公共支撑文件）
+
+## 核心亮点
+
+| 亮点 | 说明 |
+|---|---|
+| **数据驱动分支叙事运行时** | `Runtime/Narrative/`（34 个脚本、9 个动作）。节点为 `Start / Dialogue / Choice / Condition / Event / Jump / End`，条件与动作通过 `[SerializeReference]` 多态序列化；状态访问统一经 `GameContext`。当前 6 份 `NG_*.asset` 跑通五幕主线与三结局（`ending_seal` / `ending_restart` / `ending_retell`），设定见 [docs/Story_DuskCourt.md](docs/Story_DuskCourt.md)。 |
+| **GraphView 可视化叙事编辑器** | `Editor/NarrativeGraph/`（10 个脚本）。在 Unity 中可视化编辑叙事图：创建节点、拖动、连线、属性编辑、搜索、校验与保存；Unity 6.3 的 GraphView API 已完成预研与落地（P6 验收 12 项达成）。 |
+| **LLM 动态对话与安全边界** | `Runtime/LLM/`（22 个脚本）：`HttpClient` + 超时 + `CancellationToken` + 请求代次取消、`response_format: json_object` 结构化输出、只读上下文注入（属性 / 背包 / 任务 / 剧情变量 / 历史）、每 NPC 6 轮记忆、离线降级。**AI 对话被隔离在旁路：不发布 `DialogueClosedEvent`、不写任务 / 背包 / 属性 / 剧情变量**，关闭面板走 `DialogueAbortedEvent`，情绪与好感变化仅展示。 |
+| **完整 RPG 闭环** | 角色属性与 `StatModifier`、20 格跨格堆叠背包、回合制战斗、事件驱动任务、三槽位 JSON 存档（两阶段恢复，不重放业务事件），统一深色 + 金色 UI 与输入锁。 |
+| **测试资产** | **638 例 EditMode 测试全绿**（当前主线）；P8 收官基线 492 → 607 例并完成六项真实 AI 手动验收，见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)。 |
 
 ## 技术栈
 
+以 `ProjectSettings/ProjectVersion.txt` 与 `Packages/manifest.json` 为准：
+
 | 项 | 内容 |
 |---|---|
-| 引擎 | Unity 6.3 LTS（**锁定 6000.3.28f1**，勿随意升级） |
-| 渲染 | URP 17.3.0（模板自带，未改写自定义 Pass） |
-| 输入 | Input System 1.20.1（Active Input Handling = Input System Package (New)） |
-| UI | uGUI + TextMeshPro（Unity 6 中已并入 `com.unity.ugui` 2.0.0） |
-| 序列化 | Unity 内置（Force Text），数据层 JSON 用 Newtonsoft（P5 引入） |
-| 字体 | Noto Sans SC（SIL OFL）+ TMP 动态字体资产，作为全局回退 |
-| 语言 | C# 9，命名空间 `NarrativeEchoes.<模块>` |
+| 引擎 | Unity **6000.3.28f1**（Unity 6.3 LTS）；主场景 `TestPlayground.unity` |
+| 渲染 | URP **17.3.0**（`com.unity.render-pipelines.universal`） |
+| 输入 | Input System **1.20.1**（`com.unity.inputsystem`，直接读取 `Keyboard.current`，每个入口判空） |
+| 运行时 UI | uGUI **2.0.0** + TextMeshPro（Unity 6 中并入 `com.unity.ugui`） |
+| JSON | Newtonsoft Json **3.2.2**（`com.unity.nuget.newtonsoft-json`，用于存档与 LLM 配置 / 响应；禁用 `JsonUtility`） |
+| 测试 | Test Framework **1.6.0**（`com.unity.test-framework`，EditMode） |
+| 可视化编辑器 | `UnityEditor.Experimental.GraphView` + IMGUI（仅 `Scripts/Editor/`） |
+| 语言 | C# 9，.NET Standard 2.1；命名空间 `NarrativeEchoes.<模块>` |
+| 字体 | Noto Sans SC（SIL OFL）+ TMP 动态字体资产，注册全局回退 |
+| 平台 | Windows 桌面，Mono + D3D12 打包验证 |
+| 其他默认包 | `timeline` 1.8.13、`visualscripting` 1.9.12、`ai.navigation` 2.0.16、IDE / Collaboration 包及内置模块（模板保留，当前玩法未依赖） |
 
 ## 目录结构
 
+```text
+NarrativeEchoes2026/
+├── AGENTS.md                       # AI 协作契约与架构红线（唯一架构契约）
+├── README.md
+├── LICENSE                         # 开源协议（见「许可证」）
+├── Packages/                       # manifest.json / packages-lock.json
+├── ProjectSettings/                # 含 ProjectVersion.txt
+├── docs/                           # 13 份文档，见「文档导航」
+└── Assets/
+    ├── _Project/                   # 项目自产资源，与第三方 / 模板资源隔离
+    │   ├── Art/{Fonts,Materials,Models,Sprites,Textures}/
+    │   ├── Audio/{Ambience,Music,SFX}/
+    │   ├── Data/                   # ScriptableObject 数据资产（19 个 .asset）
+    │   │   ├── Characters/         # PlayerStats / EnemyStats
+    │   │   ├── Items/{Consumables,NarrativeKeys,QuestItems}/
+    │   │   ├── NPC/                # NPCDialogueData_{Yan,Zhuo,Lan,Ya}
+    │   │   ├── Narrative/          # NG_Ruins_Guard、NG_DuskCourt_Endings、4 份 Testimony
+    │   │   ├── Quest/              # Quest_CollectAncientKey、QuestDataTest
+    │   │   └── Skills/             # Skill_BasicSlash
+    │   ├── Prefabs/{Characters,Environment}/
+    │   ├── Scenes/TestPlayground.unity
+    │   ├── Settings/
+    │   ├── UI/
+    │   ├── Scripts/
+    │   │   ├── Runtime/            # 137 个脚本（全部进 Player）
+    │   │   │   ├── Core/           # 3   EventBus / GameEvents / StateMachine<T>
+    │   │   │   ├── Character/      # 17  CharacterStats / StatModifier / PlayerMovement / CameraFollow / 视觉组件
+    │   │   │   ├── Interaction/    # 4   IInteractable / InteractionDetector / NPCInteractable / ItemPickup
+    │   │   │   ├── Inventory/      # 9   Inventory / InventoryManager / ItemData / ConsumableUseService
+    │   │   │   ├── UI/             # 19  HUD / DialogueUI / ChoiceUI / InventoryUI / QuestUI / BattleInputPresenter / SaveMenuPresenter / WindowManager / DuskCourt 表现
+    │   │   │   ├── Combat/         # 8   BattleController / BattleStateMachine / BattleUnit / CombatResolver / EnemyAI
+    │   │   │   ├── Quest/          # 11  QuestManager / QuestData / QuestRuntime
+    │   │   │   ├── Narrative/      # 34  NarrativeExecutor / GameContext / 节点 / 条件 / 动作（Actions/ 9）
+    │   │   │   ├── Save/           # 10  SaveData / SaveManager / SaveLoadCoordinator / SaveDataCollector
+    │   │   │   └── LLM/            # 22  LLMConfig / LLMClient / PromptBuilder / LLMDialogueService / AIInputPresenter / FallbackDialogueProvider
+    │   │   └── Editor/             # 30 个脚本（编辑器程序集，自动排除出打包）
+    │   │       ├── ChineseFontFallbackSetup.cs
+    │   │       ├── NarrativeGraph/ # 10  窗口 / 图视图 / 节点视图 / 端口 / 搜索 / 校验 / 保存
+    │   │       └── Presentation/   # 19  场景与资产构建器（DuskCourtSceneBuilder / NarrativeBuilder / PickupBuilder / UiBuilder / 角色与美术烘焙等）
+    │   └── Tests/Editor/           # 54 个 .cs：53 个测试文件 + LLMClientTestSupport.cs
+    ├── StreamingAssets/            # llm_config.example.json（llm_config.json 不入库）
+    ├── Settings/                   # URP 模板资产（保持原位）
+    └── TextMesh Pro/               # TMP Essential Resources（已入库）
 ```
-Assets/
-├── _Project/                  # 项目自产资源，与第三方素材隔离
-│   ├── Art/{Materials,Models,Textures}/
-│   ├── Audio/
-│   ├── Prefabs/
-│   ├── Scenes/                # TestPlayground.unity 沙盒场景
-│   ├── Settings/              # 项目自有配置；Input/ 放 PlayerControls
-│   ├── UI/                    # UI 美术源文件（脚本不放这里）
-│   └── Scripts/
-│       ├── Runtime/           # Core / Character / Interaction / UI（后续按阶段加 Inventory 等）
-│       └── Editor/            # 编辑器程序集，打包自动排除
-├── Settings/                  # URP 资产（模板生成，勿移动）
-└── TextMesh Pro/              # TMP Essential Resources（导入生成）
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    Input["玩家输入<br/>WASD · E · Space · ESC · I / J / Tab · 鼠标"]
+    subgraph Client["Unity 客户端（Assets/_Project）"]
+        Interaction["场景交互层<br/>InteractionDetector · NPCInteractable · ItemPickup · 留声灯 · 核心"]
+        subgraph Core["Core（无业务依赖）"]
+            EventBus["EventBus<br/>静态事件总线"]
+            StateMachine["StateMachine&lt;T&gt;"]
+        end
+        subgraph Gameplay["Gameplay 逻辑层"]
+            Narrative["Narrative<br/>NarrativeExecutor · GameContext"]
+            Quest["Quest<br/>QuestManager"]
+            Combat["Combat<br/>BattleController · BattleUnit"]
+            Inventory["Inventory<br/>InventoryManager · Inventory"]
+            Character["Character<br/>CharacterStats · PlayerMovement"]
+            Save["Save<br/>SaveLoadCoordinator · SaveManager"]
+        end
+        Presentation["UI 表现层（只订阅事件）<br/>HUD · 对话 / 选项 · 背包 · 任务 · 战斗 · 存档"]
+        subgraph LLM["LLM 隔离边界（旁路增强）"]
+            AIInput["AIInputPresenter"]
+            Service["LLMDialogueService<br/>请求代次 · 超时 · 取消"]
+            Prompt["PromptBuilder<br/>只读上下文"]
+            Parser["LLMResponseParser"]
+            History["DialogueHistory<br/>每 NPC 6 轮"]
+            Fallback["FallbackDialogueProvider"]
+        end
+        Data["ScriptableObject 数据资产<br/>ItemData · QuestData · NPCDialogueData · NarrativeGraphData"]
+    end
+    Server["Ollama / OpenAI 兼容服务"]
+
+    Input --> Interaction
+    Input --> Presentation
+    Interaction --> EventBus
+    Interaction --> Narrative
+    Interaction -- "AIDialogueRequestedEvent" --> AIInput
+    EventBus --> Presentation
+    EventBus --> Narrative
+    Narrative --> Quest
+    Narrative --> Inventory
+    Narrative --> Character
+    Save --- Quest
+    Save --- Inventory
+    Save --- Character
+    Save --- Narrative
+    Presentation -. "只读查询 / 交互请求" .-> Narrative
+    Narrative -. "TryGetGameContext 只读快照" .-> Prompt
+    AIInput --> Service
+    Service --> Prompt
+    Prompt --- History
+    Service --- History
+    Service --> Parser
+    Service --> Fallback
+    Service --> Server
+    Data -.-> Narrative
 ```
 
-完整规划见 `AGENTS.md`（AI 协作契约）与《开发计划表》（101 条任务）。
+**LLM 安全边界（P8 验收项）**
 
-## 运行方式
+- **只读上下文**：`PromptBuilder` 经 `NarrativePresenter.TryGetGameContext` 读取属性、背包、任务、剧情变量与历史，不调用任何写接口。
+- **不改变玩法状态**：AI 面板只展示回复文本、情绪与好感建议值，不落库，也不改任务、背包、属性或剧情变量。
+- **事件隔离**：打开 AI 面板发布 `DialogueOpenedEvent` 锁输入；关闭走 `DialogueAbortedEvent`，**不发布 `DialogueClosedEvent`**，避免误推进 `TalkToNPC` 任务。
+- **失败降级**：网络不可达、超时、未配置或取消时，`FallbackDialogueProvider` 按 NPC 的 `FallbackReplies` 轮换回复；主线剧情与结局完全不依赖 LLM。
 
-1. Unity Hub 中用 **6000.3.28f1** 打开本工程
-2. 首次打开若提示导入 TMP 资源：`Window → TextMeshPro → Import TMP Essential Resources`
-3. 打开 `Assets/_Project/Scenes/TestPlayground.unity`
-4. 点击 Play
+## 玩法流程与三结局
 
-操作：`WASD` 移动，`E` 交互，`Space` 推进对话。
+| 幕 | 场景 / 叙事图 | 内容 |
+|---|---|---|
+| 序幕 · 抵达 | `TestNPC` → `NG_Ruins_Guard` | 守门者砚认出提灯人，说明回响树失声与核心上锁，接取任务「回声失声」 |
+| 第一幕 · 问门 | `NG_Ruins_Guard` | 询问钥匙下落；三把钥匙是三位赞成者的凭据，第四位守护者芽没有钥匙；集齐钥匙后复谈可得到明确指引 |
+| 第二幕 · 听庭 | 3 把 `AncientKey` + `EncryptedLog` + 4 盏留声灯 | 散落三庭的三把钥匙、加密日志与四段证词（各 3 句；澜的第三句需持有日志） |
+| 第三幕 · 回答 | `NG_DuskCourt_Endings` | 北端回响核心四选一：封存 / 重启 / 共述 / 暂且离开；封存与重启在证词未听全时需二次确认 |
+| 第四幕 · 结局 | `NG_DuskCourt_Endings` | `ending_seal`（封存核心）/ `ending_restart`（重启回声）/ `ending_retell`（共述，需日志 + 四段证词全听）；达成结局写入 `ending_*_reached`，灯光与音乐切换 |
 
-## 打包
+详细设定、变量表与节点 ID 见 [docs/Story_DuskCourt.md](docs/Story_DuskCourt.md)。
 
-`File → Build Profiles` → 平台选 `Windows` → `Build And Run`，输出目录建议放在工程外（如 `G:\U3D_workface\6000328\WindowsBuildWork`），避免 exe 与 `_Data` 混入版本库。
+## P1–P8 阶段进度
 
-当前构建为 **Mono + D3D12**，已验证可独立运行（不依赖编辑器）。切换 IL2CPP 需额外安装对应模块，届时再评估。
+| 阶段 | 周期 | 主要交付 | 验收结果 | 记录 |
+|---|---|---|---|---|
+| **P1 核心框架与角色** | Week 1 · Day 1–7 | `EventBus` / `StateMachine<T>`、`PlayerMovement`、`CameraFollow`、交互检测与对话 UI、中文字体回退、Windows 构建 | 7/7 天；打包脱离编辑器运行正常，中文字体回退修复方块字 | [Week1_Retro.md](docs/Week1_Retro.md) |
+| **P2 角色属性与背包** | Week 2 · Day 8–14 | `CharacterStats` / `StatModifier`、`ItemData`、20 格跨格堆叠背包、消耗品、HUD 与背包 UI | EditMode **62 / 62** | [Week2_Retro.md](docs/Week2_Retro.md) |
+| **P3 回合制战斗 V1** | Week 3 · Day 15–21 | `BattleController` / 状态机 / `BattleUnit` / `CombatResolver` / `EnemyAI`、`SkillData`、战斗 UI | EditMode **186 / 186**，15 条验收达成，Windows Build 通过 | [Week3_Retro.md](docs/Week3_Retro.md) |
+| **P4 任务系统 V1** | Week 4 · Day 22–28 | `QuestData` / `QuestManager` / `QuestRuntime`、事件驱动目标、奖励发放、任务 UI | EditMode **267 / 267** | [Week4_Retro.md](docs/Week4_Retro.md) |
+| **P5 叙事运行时 V1** | Week 5 · Day 29–35 | `NarrativeExecutor`、节点 / 条件 / 动作、`GameContext`、`NarrativePresenter`、选项 UI | EditMode **355 / 355** | [Week5_Retro.md](docs/Week5_Retro.md) |
+| **P6 可视化叙事编辑器 V1** | Week 6 · Day 36–42 | GraphView 窗口 / 节点 / 端口 / 搜索、`GraphSaveUtility`、`NarrativeGraphValidator` | EditMode **367 / 367**，12 项验收达成 | [Week6_Retro.md](docs/Week6_Retro.md) |
+| **P7 存档系统 V1** | Week 7 · Day 43–49 | `SaveData` DTO、三槽位 `SaveManager`、`SaveLoadCoordinator` 两阶段恢复、存档 UI | EditMode **492 / 492**，14 项验收达成 | [Week7_Retro.md](docs/Week7_Retro.md) |
+| **P8 LLM 动态对话 V1** | Week 8 · Day 50–56 | `LLMConfig` / `LLMClient` / `LLMResponseParser` / `PromptBuilder` / `LLMDialogueService` / `DialogueHistory` / `FallbackDialogueProvider` / `AIInputPresenter`、4 份 NPC 人设 + 4 个 AI NPC | EditMode **607 / 607**，六项手动验收（真实模型、上下文、多轮隔离、断网 / 超时 / 取消、传统剧情、存档回归）全部通过 | [Week8_Retro.md](docs/Week8_Retro.md) · [Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md) |
 
-## 当前进度
+P8 之后的增量（非 P 编号）：
 
-**P1 核心框架 + 角色**（第一周 Day 1–7）｜已完成 7 / 7 天
+- **暮色回声庭纵切片与三结局接入**：场景、美术、音乐、档案 UI、结局演出与三结局叙事（`646f904` … `1f9ee57`）。
+- **W9 视觉与相机升级**：暮色回声庭美术资源、拾取物扩展、第三人称 `CameraFollow` 重写（`51cc96f`、`58d8247`）。
+- **剧情 V2**：提灯人设定、三票 = 三钥匙、四段证词扩写、封存 / 重启二次确认、结局达成变量（`ff533cd`，[docs/Story_DuskCourt.md](docs/Story_DuskCourt.md)）。
 
-| 天 | 内容 | 状态 | 主要产出 |
-|---|---|---|---|
-| Day 1 | 工程建立：URP 17.3.0、Input System（New）、TMP 资源导入、17 个目录、Git 初始化 | ✅ | 提交 `50a80f0` |
-| Day 2 | 玩家移动：CharacterController + 重力 + 相机相对方向 | ✅ | `PlayerMovement.cs` |
-| Day 3 | 第三人称跟随相机（世界偏移，断开与角色朝向的循环依赖） | ✅ | `CameraFollow.cs` |
-| Day 4 | 交互系统：范围检测、最近目标优先、E 键触发 | ✅ | `IInteractable` / `InteractionDetector` / `NPCInteractable` |
-| Day 5 | 事件解耦：EventBus + 拾取事件 | ✅ | `EventBus` / `GameEvents` / `ItemPickup` / `PickupMessageUI` |
-| Day 6 | 界面：交互提示 + NPC 对话框（名字 / 内容 / 空格翻页） | ✅ | `InteractionUI` / `DialogueUI` |
-| Day 7 | 整合走查、打包、运行验证；发现打包后中文全变方块并定位原因 | ✅ | 构建产物 + `docs/Week1_Retro.md` |
+当前主线 EditMode 测试 **638 例全绿**（2026-12-28，用户在 Unity Test Runner 确认）：P8 基线 607 例 → 暮色回声庭结局演出 / 叙事接入新增 25 例 → 剧情 V2 新增 6 例。
 
-收尾状态：
+## 快速开始
 
-- [x] 构建链路验证：`File → Build Profiles` → `Build And Run`，Mono + D3D12 出包成功，脱离编辑器独立运行正常
-- [x] Day 7 整合走查：移动 → 交互提示 → E 对话 → 空格翻页 → 拾取，全链路通过
-- [x] 复盘文档 `docs/Week1_Retro.md`
-- [x] 中文字体回退：`Scripts/Editor/ChineseFontFallbackSetup.cs` 生成动态字体资产并注册全局回退，重新打包后中文显示正常，`Player.log` 无缺字警告
+### 1. 打开工程
 
-当前 `Runtime/` 下 29 个脚本（含 3 个第一周遗留调试脚本），按 `Core / Character / Interaction / UI / Inventory / Quest` 分包；`Editor/` 下为编辑器工具，`Tests/Editor/` 为 43 例 EditMode 单测。
+1. 用 Unity Hub 安装 **Unity 6000.3.28f1**（Windows Build Support）。
+2. Unity Hub → `Add` → 选择本仓库根目录，用 6000.3.28f1 打开；首次导入等待脚本编译完成。
+3. 若提示导入 TMP 资源：`Window → TextMeshPro → Import TMP Essential Resources`（本仓库已包含 `Assets/TextMesh Pro/`，通常无需重复导入）。
+4. 打开 `Assets/_Project/Scenes/TestPlayground.unity`。
+5. 点击 **Play**。
 
-**P2 角色属性与背包**（第二周 Day 8–14）｜已完成 7 / 7 天
+场景功能入口：起点附近与 `TestNPC`（守门者砚）按 `E` 开始主线；四个 AI NPC（`NPC_Yan` / `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya`）与固定对话 NPC `NPC_Plain` 分布在南庭与中庭；南、中、北庭各有一把钥匙；北端是回响核心；测试敌人用 `E` 交互触发战斗。
 
-| 天 | 内容 | 状态 | 主要产出 |
-|---|---|---|---|
-| Day 8 | 地基体检、拾取事件携带数量、序列化字段命名统一、静态生命周期压测 | ✅ | `GameEvents` 扩展 `ItemPickedUpEvent(ItemId, DisplayName, Amount)` |
-| Day 9 | 角色属性数据模型：配置资产 + 纯 C# 运行时对象 | ✅ | `CharacterStatsData` / `CharacterStats` / `PlayerStats.asset` |
-| Day 10 | 受伤 / 治疗 / MP 消耗与恢复、事件通知、控制器惰性初始化 | ✅ | `CharacterStatsController` / `StatsTest` |
-| Day 11 | 物品类型与配置资产，`OnValidate` 自校验 | ✅ | `ItemType` / `ItemData` / 四个物品资产 |
-| Day 12 | 背包数据、20 格容量与跨格堆叠 | ✅ | `Inventory` / `InventorySlot` / `InventoryManager` |
-| Day 13 | 移除、消耗品使用、拾取整合 | ✅ | `ConsumableUseService` / `ItemPickup` 改造 |
-| Day 14 | 属性 HUD、格位化背包、端到端验收与复盘 | ✅ | `CharacterStatsUI` / `InventoryUI` / `InventorySlotView` / `docs/Week2_Retro.md` |
+### 2. 操作按键
 
-收尾状态：
+| 按键 | 功能 |
+|---|---|
+| `W` `A` `S` `D` | 移动（相机相对方向） |
+| `E` | 交互：NPC 对话、拾取物品、留声灯、回响核心、测试敌人开战 |
+| `Space` | 推进叙事对话 / 下一句 |
+| 鼠标左键 | 点击选项、面板按钮、AI 对话「发送 / 取消 / 关闭」、战斗按钮 |
+| `ESC` | 取消当前叙事对话或选项；按层关闭已打开窗口 |
+| `I` | 打开 / 关闭背包 |
+| `J` | 打开 / 关闭任务 |
+| `Tab` | 打开 / 关闭存档菜单（三槽位保存 / 读取 / 删除） |
+| `1` / `2`（主键盘或小键盘） | **调试**：使用生命 / 法力药水 |
+| `F1`–`F4` | **调试**：属性测试（扣血 / 治疗 / 消耗 MP / 恢复 MP） |
 
-- [x] EditMode 单元测试 **62 例**全绿（EventBus 9 / Inventory 20 / ConsumableUseService 14 / InventoryCapacity 16 / CharacterStatsEvent 3）
-- [x] 端到端走查：拾取 → 入包堆叠 → 受伤 → 喝药 → HUD 与背包同步刷新
-- [x] 复盘文档 `docs/Week2_Retro.md`
-- [x] 容量上限与多格堆叠：20 格上限、单格上限 + 跨格堆叠、容量满拒绝、容量不足时接受部分入包
+> `1/2` 与 `F1–F4` 来自场景中的测试组件（`ConsumableTestInput`、`CharacterStatsTestInput`），仅用于开发验收；正式玩法走背包与战斗 UI。窗口互斥：背包 / 任务 / 存档同时只开一个，对话、战斗或结算期间拒绝打开其他窗口。
 
-## 已知限制
+### 3. 接入 LLM（Ollama 本地）
 
-- **编辑器与打包播放器的字体行为不一致**：Unity 6 的 uGUI 2.0 在编辑器内会对缺失字形做系统字体兜底，打包后没有这层兜底。中文必须自带字体资产并注册到 TMP 全局回退列表，否则全变 `□`
-- 敌人模型暂无动画资源：`F:\dncopy\DNMODEL` 中的 OBJ 为静态网格（无骨骼、无关键帧），只能作场景装饰；`DN怪3.max` 是否含动画需用 3ds Max / Blender 打开确认
-- 叙事编辑器依赖 `UnityEditor.Experimental.GraphView`，Unity 6 下存在 API 签名变动，P6 需先做预研
-- 无网络时 LLM 对话走本地预设降级（P8 实现）
-- 美术使用免费资源或几何体占位，重点在系统实现
+1. 安装 [Ollama](https://ollama.com/)，拉取并启动模型（P8 验收使用 `qwen2.5:7b`）：
+
+   ```bash
+   ollama pull qwen2.5:7b
+   ollama serve
+   ```
+
+2. 复制配置模板（仓库只跟踪 `llm_config.example.json`，**`llm_config.json` 及其 `.meta` 已被 `.gitignore` 忽略，不要提交**）：
+
+   ```bash
+   cp Assets/StreamingAssets/llm_config.example.json Assets/StreamingAssets/llm_config.json
+   ```
+
+3. 将 `llm_config.json` 改为 Ollama 配置（`provider: 1` 表示 Ollama，`apiKey` 留空）：
+
+   ```json
+   {
+     "provider": 1,
+     "baseUrl": "http://127.0.0.1:11434/v1",
+     "model": "qwen2.5:7b",
+     "apiKey": "",
+     "timeoutSeconds": 30,
+     "maxTokens": 384,
+     "temperature": 0.7
+   }
+   ```
+
+   - `timeoutSeconds` 模板默认 8 秒；使用本地 7B 模型建议 30 秒。
+   - `maxTokens` 过小会导致 JSON 回复被截断解析失败，验收值为 384。
+   - 若使用 OpenAI 兼容在线服务：`provider: 0`，填 `baseUrl`、`model` 与自己的 `apiKey`；**不要把真实密钥写入仓库**。
+
+4. 重新 Play，靠近任一带 AI 对话的 NPC 按 `E`，在面板输入问题后点击「发送」。首次发送会读取配置并初始化服务；请求中可点「取消」，面板关闭用「关闭」按钮（`ESC` 用于叙事对话与窗口）。
+
+### 4. 离线降级体验
+
+无需任何额外配置：**不创建 `llm_config.json`**、停止 Ollama、把 `baseUrl` 改成不可达端口或把 `timeoutSeconds` 调小，再发送问题即可看到降级：
+
+- 状态行提示服务不可用 / 已切换本地回复；
+- `FallbackDialogueProvider` 按该 NPC 的 `FallbackReplies` 轮换回复，跳过空项且不连续重复；
+- 主动点「取消」不会触发降级，状态显示「对话请求已取消。」并恢复输入；
+- 关闭 AI 面板不推进任务、不产生剧情副作用，主线三结局仍可正常走完。
+
+### 5. 测试与打包
+
+- 测试：`Window → General → Test Runner → EditMode → Run All`，当前 **638 / 638 通过**。
+- 打包：`File → Build Profiles` → 平台选 `Windows` → `Build And Run`；输出目录放在工程外的独立目录，避免 exe 与 `_Data` 混入版本库。当前验证配置为 **Mono + D3D12**。
+
+## 测试结构
+
+- `Assets/_Project/Tests/Editor/` 共 54 个 `.cs` = **53 个测试文件（638 个 `[Test]` / `[TestCase]`）+ 1 个公共支撑**（`LLMClientTestSupport.cs` 提供可注入 `HttpMessageHandler` 桩）。
+- 覆盖模块：Core、Character、Inventory、Combat、Quest、Narrative、Save、LLM 与暮色回声庭结局演出。
+- P8 收官基线：**607 / 607**（P7 基线 492 + 新增 115 例，10 个新测试类）；测试环境、数据分布与六项手动验收证据见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)。
+
+## 演示截图 / GIF（预留）
+
+> 以下画面建议后续补拍并存入 `docs/media/`，再替换本表占位（当前仓库尚未附带截图文件）。
+
+| 建议画面 | 内容建议 | 呈现形式 |
+|---|---|---|
+| **GraphView 叙事编辑器** | 打开 `NG_Ruins_Guard` 或 `NG_DuskCourt_Endings`，展示节点布局、端口连线、校验结果；可补一段新建节点 → 连线 → 保存的短录屏 | 1 张全景截图 + 1 个 GIF |
+| **AI 动态对话与上下文联动** | AI 面板多轮问答；对比拾取钥匙 / 接取任务前后的回复（体现背包与任务上下文）；再截取断网降级与「取消」状态 | GIF（一问一答 + 取消） + 2 张对比图 |
+| **战斗 / UI** | 回合制战斗面板（敌人卡片、攻击、终态重开 / 离开）；背包格位与详情、任务分栏、三槽位存档；三结局的灯光与收束画面 | 4–6 张截图，可配 1 个战斗循环 GIF |
+
+## 文档导航
+
+| 文档 | 内容 |
+|---|---|
+| [AGENTS.md](AGENTS.md) | 架构红线、目录规范、代码风格、禁止事项、当前阶段（AI 协作契约） |
+| [docs/Story_DuskCourt.md](docs/Story_DuskCourt.md) | 暮色回声庭 V2 剧情：核心设定、五幕流程、四段证词、三结局、变量表、节点速查 |
+| [docs/Week1_Retro.md](docs/Week1_Retro.md) | P1 核心框架与角色复盘 |
+| [docs/Week2_Retro.md](docs/Week2_Retro.md) | P2 角色属性与背包复盘 |
+| [docs/Week3_Retro.md](docs/Week3_Retro.md) | P3 回合制战斗 V1 开发计划与验收 |
+| [docs/Week4_Retro.md](docs/Week4_Retro.md) | P4 任务系统 V1 开发计划与复盘 |
+| [docs/Week5_Retro.md](docs/Week5_Retro.md) | P5 叙事运行时 V1 开发计划与复盘 |
+| [docs/Week6_Retro.md](docs/Week6_Retro.md) | P6 GraphView 叙事编辑器 V1 计划与验收 |
+| [docs/Week7_Retro.md](docs/Week7_Retro.md) | P7 存档系统 V1 计划、复盘与验收 |
+| [docs/Week8_Retro.md](docs/Week8_Retro.md) | P8 LLM 动态对话 V1 计划与完整复盘（§9 含每日记录、Bug、技术债） |
+| [docs/Week8_Day51.md](docs/Week8_Day51.md) | P8 Day 51：真实 Ollama 与 mock 服务 HTTP 冒烟记录 |
+| [docs/Week8_Day53.md](docs/Week8_Day53.md) | P8 Day 53：结构化响应与解析设计记录 |
+| [docs/Week8_Day54_TestReport.md](docs/Week8_Day54_TestReport.md) | P8 Day 54：AI 对话 UI 介入验收记录 |
+| [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md) | P8 Day 56：集成测试与手动验收报告、10 项技术债 |
 
 ## 工程约定
 
-- 提交信息格式 `type: 中文描述`（feat / fix / docs / refactor / chore / test）
-- `Library/`、`Temp/`、`Logs/` 不入库；所有 `.meta` 必须入库
-- 运行时脚本禁止引用编辑器命名空间；编辑器代码只放 `Scripts/Editor/`
+- **分层**：UI（表现，只订阅事件）→ 逻辑 → 数据（ScriptableObject）→ Core；UI 不写游戏逻辑，逻辑层不引用 UI 类型。
+- **事件通信**：跨系统统一走 `EventBus`；事件为 `readonly struct`，定义集中在 `Core/GameEvents.cs`；`OnEnable` 订阅、`OnDisable` 退订，禁止 lambda 订阅；`SubsystemRegistration` 清理静态订阅。
+- **数据驱动**：配置为 `*Data` / `*SO` ScriptableObject（`CreateAssetMenu(menuName = "NE/Data/...")`），运行时用稳定字符串 ID 引用，不直接引用资产实例。
+- **叙事**：节点 / 条件 / 动作 `[Serializable]` + `[SerializeReference]`；新条件实现 `ICondition.Evaluate(GameContext)`，新动作实现 `IStoryAction.Execute(GameContext)`，单个实现 ≤ 30 行；状态访问只经 `GameContext`。
+- **属性与伤害**：属性只由 `CharacterStats` 修改，Buff / 装备 / 叙事共用 `StatModifier` 通道；伤害统一 `IDamageable.TakeDamage(in DamageInfo)`。
+- **存档**：`SaveData` DTO + Newtonsoft；对 `SaveData` 或叙事数据结构的改动必须说明旧档兼容 / 迁移方式（当前新增剧情变量缺键按未达成处理，无需迁移）。
+- **硬约束**：输入只用 Input System；禁止 `UnityEngine.Input`、`JsonUtility`、`GameObject.Find` / `FindObjectOfType` / `Resources.Load`；网络只用 `HttpClient` + `async Task` + 超时 + `CancellationToken`；Unity 对象判空用 `==` / `!= null`（不用 `?.` / `??`）；`Update` 内不分配；`Runtime` 不引用编辑器命名空间；未批准不引入新包。
+- **代码风格**：命名空间与目录一一对应，块级命名空间、禁用 C# 10+ 语法；私有字段 `_camelCase` + `[SerializeField]`；每类一文件、中文 `/// <summary>`；单类约 300 行建议拆分。
+- **提交**：`type: 中文描述`（feat / fix / docs / refactor / chore / test）；`.meta` 入库，`Library/`、`Temp/`、`Logs/`、`obj/` 不入库；`llm_config.json` 与 `.codely-cli/` 不入库。
+
+## 已知限制与后续路线
+
+**已知限制 / 技术债（摘自验收报告 §6 与 Week8 复盘 §9.7）**
+
+- **LLM 代码结构**：`AIInputPresenter.cs` 498 行，展示与请求生命周期耦合，待拆为展示层与请求会话层；`DialogueTypewriter` 未接入且存在逐字速度 bug。
+- **LLM 测试缺口**：`LLMDialogueService` 无法注入桩 `LLMClient`，服务层与 UI 的失败 / 超时 / 取消自动化集成测试仍靠手动验收；`PromptBuilder` 任务上下文缺目标进度，剧情变量注入缺专项用例。
+- **LLM 数据边界**：对话历史仅会话内内存（每 NPC 6 轮），情绪 / 好感不落库；若需持久化需升级 `SaveData` 并处理旧档迁移。解析器超范围拒绝与 DTO `ClampFavorabilityDelta` 策略不一致，错误文案为英文；`response_format` 固定开启，不支持 JSON 模式的服务会返回 400 后降级。
+- **平台**：`LLMConfig` 用 `File.ReadAllText` 读取 `StreamingAssets`，Android 上不适用；当前仅在 Windows Editor 与 Windows（Mono + D3D12）验证。运行时未拆 asmdef，Play Mode 暂无自动化测试。
+- **编辑器侧遗留**：`DuskCourtAssetFactory` 仍有 1 处 `JsonUtility` 读取图集数据（违反「禁用 JsonUtility」约定，待改 Newtonsoft）；部分类接近或超过 300 行拆分建议（如 `SaveMenuPresenter`、`SaveLoadCoordinator`、`PromptBuilder`）。
+- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`TestNPC`）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 与 `Assets/_Recovery/0.unity` 为历史遗留；正式关卡前需整理。
+- **美术与音频授权**：暮色回声庭部分肖像、植物图谱、模型与音频的来源 / 授权尚未全部确认（见 `Assets/_Project/Art/Textures/DuskCourt_Sources.md`、`Assets/_Project/Audio/DuskCourt_Audio_Sources.md`），当前仅作内部原型使用；公开发布前需完成授权核对或替换。
+- **范围边界（设计决定）**：单场景、少量敌人与 NPC、无联网 / 大地图 / 装备强化合成；结局尾声回望 UI 与结局后 AI NPC 反应尚未实现（结局变量已写入，可供后续消费）。
+
+**后续路线**
+
+1. **LLM 质量收口**：拆分 `AIInputPresenter`、接入并修复逐字显示、为 `LLMDialogueService` 增加可注入构造并补服务层 / UI 集成测试、任务进度注入 Prompt、统一解析与 DTO 兜底策略、增加 `useJsonMode` 等配置开关。
+2. **结局与回望**：基于 `ending_*_reached` 做结局尾声面板 / 回望界面；让 AI NPC 感知结局变量（`PromptBuilder` 已注入剧情变量，无需改通信链路）。
+3. **正式关卡整理**：清理测试 NPC、调试组件与遗留测试资产，替换验收 NPC 人设与美术资源，完成授权清理与仓库体积瘦身。
+4. **跨平台与打包**：适配 `StreamingAssets` 读取，评估 IL2CPP 与运行时程序集拆分（asmdef），补 Play Mode 自动化。
+5. **内容扩展**：在现有数据驱动框架下扩充证词 / 对话 / 任务与敌人配置，保持单场景范围红线。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE)，Copyright (c) 2026 coololer。
+
+> 注意：代码与文档的 MIT 许可**不覆盖**来源 / 授权尚未确认的第三方美术与音频资源（见「已知限制」），再分发前请先核对 `Assets/_Project/Art/Textures/DuskCourt_Sources.md` 与 `Assets/_Project/Audio/DuskCourt_Audio_Sources.md`。
