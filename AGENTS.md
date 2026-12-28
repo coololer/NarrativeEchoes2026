@@ -55,20 +55,23 @@ Assets/
 │   ├── Settings/                              // D1  项目自有配置（Input / 后处理预设）
 │   │   └── Input/                             // PlayerControls.inputactions + 生成类
 │   ├── UI/                                    // D1  UI 美术源文件（Sprite/字体/九宫格），脚本不在此
-│   └── Scripts/
-│       ├── Runtime/                           // 全部进 Player 的代码
-│       │   ├── Core/                          // D1  EventBus、StateMachine、GameEvents.cs
-│       │   ├── Character/                     // D1  CharacterStats、PlayerMovement、CameraFollow
-│       │   ├── Interaction/                   // D1  IInteractable、InteractionDetector
-│       │   ├── UI/                            // D1  InteractionUI、HealthBarUI（只做展示与转发）
-│       │   ├── Inventory/                     // P2
-│       │   ├── Combat/                        // P3
-│       │   ├── Quest/                         // P4
-│       │   ├── Narrative/                     // P5
-│       │   ├── Save/                          // P7
-│       │   └── LLM/                           // P8
-│       └── Editor/                            // 编辑器程序集，自动排除出打包
-│           └── NarrativeGraph/                // P6
+│   ├── Scripts/
+│   │   ├── Runtime/                           // 全部进 Player 的代码（NarrativeEchoes.Runtime.asmdef，全平台）
+│   │   │   ├── Core/                          // D1  EventBus、StateMachine、GameEvents.cs
+│   │   │   ├── Character/                     // D1  CharacterStats、PlayerMovement、CameraFollow
+│   │   │   ├── Interaction/                   // D1  IInteractable、InteractionDetector
+│   │   │   ├── UI/                            // D1  InteractionUI、HealthBarUI（只做展示与转发）
+│   │   │   ├── Inventory/                     // P2
+│   │   │   ├── Combat/                        // P3
+│   │   │   ├── Quest/                         // P4
+│   │   │   ├── Narrative/                     // P5
+│   │   │   ├── Save/                          // P7
+│   │   │   ├── LLM/                           // P8
+│   │   │   └── DebugTools/                    // 调试组件：仅 UNITY_EDITOR || DEVELOPMENT_BUILD 生效，Release 留空壳（场景 4 个引用不 Missing）
+│   │   └── Editor/                            // 编辑器程序集（NarrativeEchoes.Editor.asmdef，Platforms=Editor，引用 Runtime）
+│   │       ├── AssemblyInfo.cs                // InternalsVisibleTo("NarrativeEchoes.Tests.Editor")
+│   │       └── NarrativeGraph/                // P6
+│   └── Tests/Editor/                          // NarrativeEchoes.Tests.Editor.asmdef（Platforms=Editor，UNITY_INCLUDE_TESTS，674 例 EditMode）
 ├── Settings/                                  // Universal 3D 模板自带的 URP 资产，勿删勿移
 └── TextMesh Pro/                              // TMP 导入生成，勿手工建
 ```
@@ -76,6 +79,8 @@ Assets/
 **注意两个 Settings**：`Assets/Settings/` 是模板生成的 URP 资产（移动会断开 Graphics 设置引用，保持原位）；`Assets/_Project/Settings/` 才放项目自有配置。二者不要合并。
 
 **硬规则**：`Scripts/Editor/` 目录名不可改（Unity 靠名字识别编辑器程序集）；`Runtime` 内任何文件不得 `using` 编辑器命名空间，确需时用 `#if UNITY_EDITOR` 包裹。
+
+**asmdef 分层（2026-12-29 起）**：三个程序集 `NarrativeEchoes.Runtime`（全平台）/ `NarrativeEchoes.Editor`（仅 Editor，引用 Runtime）/ `NarrativeEchoes.Tests.Editor`（仅 Editor，引用 Runtime + Editor + TestRunner，`overrideReferences` + `nunit.framework.dll` + `Newtonsoft.Json.dll`，`defineConstraints: UNITY_INCLUDE_TESTS`）。新增脚本放进对应目录即自动归属；Editor 与 Runtime 的 `internal` 互不可见，测试需要 `internal` 时走 `Editor/AssemblyInfo.cs` 的 `InternalsVisibleTo`。**改 asmdef 名称会破坏 `NG_*.asset` 中 `SerializeReference` 的 `asm:` 字段，未经迁移禁止重命名程序集**；`DebugTools/` 内脚本必须「类壳常驻 + 字段/生命周期包 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`」，禁止把整个类 `#if` 掉（场景引用的 4 个会变 Missing Script）。
 
 ## 4. 架构铁律
 
@@ -94,7 +99,7 @@ Assets/
 
 ## 5. 代码风格
 
-- 命名空间 `NarrativeEchoes.<模块>`：`Core` / `Character` / `Interaction` / `UI` / `Inventory` / `Combat` / `Quest` / `Narrative` / `Save` / `LLM` / `Editor`。命名空间与目录**一一对应**，用**块级命名空间**（花括号形式）；禁用 C# 10+ 语法（file-scoped namespace、global using 等）。
+- 命名空间 `NarrativeEchoes.<模块>`：`Core` / `Character` / `Interaction` / `UI` / `Inventory` / `Combat` / `Quest` / `Narrative` / `Save` / `LLM` / `DebugTools` / `Editor`。命名空间与目录**一一对应**，用**块级命名空间**（花括号形式）；禁用 C# 10+ 语法（file-scoped namespace、global using 等）。
 - 类 / 方法 / 属性 / 常量 PascalCase；参数 / 局部变量 camelCase；私有字段 `_camelCase` + `[SerializeField]`，禁止 public 字段暴露检视面板。
 - **唯一例外**：需要被 Unity 序列化的数据类（如 `StatModifier`、`NodeData`）用 PascalCase 公共字段。
 - 每类一个文件，文件名 = 类名；类与公共方法写中文 `/// <summary>`，讲意图不讲语法。
@@ -144,7 +149,7 @@ Assets/
 | NarrativeGraphDataEditor | Editor/NarrativeGraph/ | 自定义 Inspector：经 `SerializedProperty.managedReferenceValue` 多态创建/删除节点 | P5 |
 | NarrativeGraphWindow / NarrativeGraphView / NarrativeNodeView / NarrativeNodeSearchWindow / NarrativePortView / NarrativeGraphViewFactory / NarrativeGraphValidator / GraphSaveUtility / NarrativeGraphApiProbeWindow | Editor/NarrativeGraph/ | 可视化叙事编辑器（**P6 已完成**）：GraphView 窗口与工具栏、七种节点视图与端口、右键创建与 Delete 删除、节点/连线/属性双向同步、节点位置持久化、Undo/Redo 重建画布、图结构校验（分级问题 + 点击定位）；`NarrativeGraphApiProbeWindow` 为 D36 预研探针 | P6 |
 | SaveManager / SaveLoadCoordinator / SaveData（含 Player/Inventory/Quest/Narrative 四个子 DTO） / SaveSlotInfo | Runtime/Save/ | 存档文件读写（Newtonsoft、三槽位、临时文件+备份替换、版本校验）/ 场景协调器（安全点检查、采集、两阶段 Prepare→Apply→Notify 恢复）/ 槽位摘要 | P7（D47–D48 完成） |
-| LLMDialogueService / PromptBuilder / AIInputPresenter / FallbackDialogueProvider | Runtime/LLM/ | LLM 封装、人设 Prompt、对话 UI 与离线降级 | P8（已完成） |
+| LLMDialogueService / PromptBuilder / AIInputPresenter / AIInputSession / AIRequestLease / AIInputHotkeys / AIInputPanelView / AIInputRequestRunner / FallbackDialogueProvider | Runtime/LLM/ | LLM 封装、人设 Prompt、对话 UI（AIInputSession 管会话 / 代次 / 取消，其余为热键、显示与请求执行辅助）与离线降级；`DialogueTypewriter` 位于 Runtime/UI/ | P8（已完成，2026-12-29 重构） |
 
 未到阶段的类：仅在任务明确属于该阶段时才创建，并沿用上表命名。
 
@@ -163,6 +168,7 @@ Assets/
 
 ## 9. 当前阶段（开发者每周更新）
 
+- 2026-12-29 程序集分层：引入 `NarrativeEchoes.Runtime` / `NarrativeEchoes.Editor` / `NarrativeEchoes.Tests.Editor` 三个 asmdef（`Core` / `LLM` 子程序集评估后暂缓：LLM 与 Inventory/Narrative/Quest/UI 有环）；7 个调试脚本迁入 `Runtime/DebugTools/`（命名空间 `NarrativeEchoes.DebugTools`，字段与生命周期包 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`，类壳常驻；场景引用 4 个：`Player` 的 `CharacterStatsTestInput`、`InventoryManager` 的 `ConsumableTestInput` 与 `InventoryTestListener`、`QuestTestStarter`）；`NG_*.asset` 122 处 `asm: Assembly-CSharp` 与全仓 77 处 `m_EditorClassIdentifier: Assembly-CSharp::` 已改为 `NarrativeEchoes.Runtime`（`SaveManager` 用 `TypeNameHandling.None`，旧存档不受影响）；Editor 新增 `AssemblyInfo.cs` `InternalsVisibleTo("NarrativeEchoes.Tests.Editor")`。待 Unity 打开工程后复跑 EditMode **638** 例确认。
 - 当前阶段：**P8 LLM 动态对话系统 V1（Week 8 · Day 50–56）—— 已完成并验收通过（2026-12-28）**。交付：`Runtime/LLM/` 22 个脚本共 2624 行（`LLMConfig` / `LLMClient` / `LLMResponseParser` / `PromptBuilder` / `LLMDialogueService` / `DialogueHistory` / `DialogueRequestGeneration` / `FallbackDialogueProvider` / `AIInputPresenter` / `DialogueTypewriter` 等）+ `NPCInteractable` AI 对话分支 + 4 份 `NPCDialogueData_{Yan,Zhuo,Lan,Ya}` 资产 + `TestPlayground` 的 `AIDialoguePanel` / `AI Dialogue Manager` / 4 个 AI NPC（`NPC_Yan` / `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya`）与 1 个固定对话回归 NPC（`NPC_Plain`）；本机 Ollama `qwen2.5:7b` 真实模型请求通过；EditMode **607 / 607** 全绿（P7 基线 492 + 新增 115）；六项手动验收（4 NPC 真实请求、上下文影响、多轮与隔离、断网/超时/取消、传统剧情回归、P7 存档回归）全部通过；技术债 10 项见 `docs/Week8_Day56_TestReport.md` §6 与 `docs/Week8_Retro.md` §9.7（主要：`AIInputPresenter` 498 行待拆分、`DialogueTypewriter` 未接入且速度 bug、服务层/UI 自动化集成测试缺失、历史与好感不持久化、解析器错误文案英文、`response_format` 无配置开关、Android 读取 StreamingAssets 待适配）；Week 8 提交 `97587fd` / `e48ea9f` / `446c318` / `b9bd87f` / `6192797` / `7504cc6` / `2e9d89e` / `0afed0f` + 本次文档提交；复盘见 `docs/Week8_Retro.md` §9（9.1–9.7 已填，无待填写项），验收报告见 `docs/Week8_Day56_TestReport.md`。**下一阶段待用户确定**。此前阶段回顾：UI 整理交付：Canvas 三层结构（常驻 HUD `HUDRoot` / 功能窗口 `WindowRoot` 背包·任务·存档三选一 / 情境窗口 `NarrativeRoot`·`CombatRoot`）；新增 `WindowManager`（I/J/Tab 互斥开关、ESC 分层关闭、存档确认弹窗优先、对话/战斗/结算时拒绝打开）与 `BattleTriggerInteractable`（E 交互测试敌人开战）；`PlayerMovement` / `InteractionDetector` 订阅 `UIWindowStateChangedEvent` 统一锁输入与暂停交互；`BattleInputPresenter` 拆为常开宿主 + 视觉层 `CombatRoot`（初进场不再自动开战）；删除 `SaveMenuToggle`（Tab 归 `WindowManager`）；统一深色面板 + 金色强调配色（#171B24 / #252C38 / #D6AD62 / #F0E8D8 / #A9B0BC，HP #C94C4C / MP #4B8FD8）；HUD 血蓝条、背包格 + 详情、任务左右分栏、敌人卡片与战斗面板、对话框与选项统一、存档居中卡片与确认弹窗、槽位状态着色；CanvasScaler Match 0.5。提交 `dbea2ff`（Day1 布局与显示逻辑）、`ef118f8`（Day2 HUD/背包/任务视觉）、`a8af8a4`（Day3 战斗/叙事/存档视觉）、本次文档收尾（Day4）。UI Day1–3 已逐轮通过用户 Play Mode 验收；Runtime + 全部 EditMode 测试离线编译 0 错 0 警（未改动/新增测试，EditMode 用例数仍 492，待 Unity Test Runner 复跑）。UI 整理技术债：`WindowManager.Update` 直接读 `Keyboard.current`，P8 Day54 接入自由输入框后需在输入框聚焦时让出 I/J/Tab/ESC；`BattleInputPresenter` 397 行 / `SaveMenuPresenter` 473 行超 300 行待拆分。P7 复盘见 `docs/Week7_Retro.md`（§13.1–13.3 已填，14 项最终验收全部达成；EditMode **492 / 492**，0 失败）；下一阶段 P8 LLM 动态对话 V1 计划已入库（`docs/Week8_Retro.md`，Day 50–56，Day 50 待开始；先检查现有 `NarrativePresenter` / `GameContext` / `NPCInteractable` / `DialogueUI` 与场景 NPC 配置再定接入点；开写前不修改 `SaveData`、`NarrativeExecutor` 与现有场景，不安装新包）。P6 可视化叙事编辑器 V1 已完成（2026-12-23，Day 42 验收 12 项达成，`docs/Week6_Retro.md`）；P5/P4/P3/P2/P1 均已完成（分见 `docs/Week5_Retro.md` / `Week4_Retro.md` / `Week3_Retro.md` 等）。P7 交付：Day 43–46 DTO 与采集、`SaveManager` 三槽位 JSON（`6c603f4` / `b893ba4` / `2caaf1c` / `5f4102f`）→ Day 47 `SaveLoadCoordinator` 协调器与四系统 Prepare→Apply→Notify 恢复，战斗/叙事中禁存禁读，玩家位置朝向恢复，不重放背包新增/移除事件与任务奖励（`53abe9c` / `50c28cc` / `2d4dd76` / `3c16a4a`）→ Day 48 三槽位存档界面 `SaveSlotInfo` / `SaveMenuPresenter` / `SaveSlotView` / `SaveMenuToggle`（Tab 开关），`TestPlayground` 存档菜单重排与全中文文案，清理 `.codely-cli/` 869 文件与临时 `SaveLoadTestInput.cs`（`6f58729` / `bdb2a58` / `065e266`）→ Day 49 `GetSlotInfo` 复用 `ValidateSaveData`、`TrySave` 拒绝覆盖损坏/未知版本/结构不完整存档，三槽位隔离/覆盖/删除测试，`SaveLoadCoordinatorRestoreIntegrationTests` 4 例验证恢复失败不部分生效且不重放业务事件（`499e9af` / `e998aab` / `f5e9578` / `9568954`）；Day 49 Play Mode 端到端完整流程人工实跑通过（UI 删除旧档→掉血掉蓝→拾取生命药水×2/古老钥匙→守卫对话选「调查遗迹」→槽位 1 保存→继续改状态→退出重进 Play→读取槽位 1，HP/MP/位置/朝向/背包/任务进度一致、无重复事件、Console 无报错）。技术债：`.codely-cli` 121 MB 仍在远端历史（是否 force push 待用户决定）、`SaveResult` 枚举未落地（统一 `bool + out string error`）、`SaveMenuPresenter` 463 行 / `SaveLoadCoordinator` 497 行超 300 行待拆分、`NG_Ruins_test.asset` 3 个 D40 手测节点待清、`Assets/_Recovery/0.unity` 未清（2026-12-29 已清理）、Play 内剧情变量无写入入口（`NG_Ruins_Guard.asset` 无 Event 节点，经确认不补，变量持久化由 EditMode 覆盖）、运行时未拆 asmdef 故 Play Mode 无自动化测试
 - P6 已落地（2026-12-23）：`Editor/NarrativeGraph/` 下 9 个编辑器脚本（`NarrativeGraphWindow` / `NarrativeGraphView` / `NarrativeNodeView` / `NarrativeNodeSearchWindow` / `NarrativePortView` / `NarrativeGraphViewFactory` / `NarrativeGraphValidator` / `GraphSaveUtility` / `NarrativeGraphApiProbeWindow`，约 2,292 行）＋运行时布局数据类 `NarrativeNodePositionData`（`NarrativeGraphData.NodePositions`）；新增 `NarrativeGraphValidatorTests` 12 例，全仓 EditMode **367 例**；`NG_Ruins_Guard.asset`（`ruins_guard_secret`）真实走通编辑→保存→重开→校验与 Play 两分支 / ESC 取消回归；提交记录见 `docs/Week6_Retro.md` §九（D36–D41 共 13 次提交 + `b2ee57c`）
 - 已完成：P1 全部（移动、相机、交互、对话、事件总线、中文回退、打包验证）；P2 全部（属性 SO 与运行时对象、事件通知、物品 SO、背包容量与跨格堆叠、消耗品使用、拾取整合、属性与背包 UI）；P3 已落地（`StateMachine<T>`、`BattleState` 枚举、`BattleUnit`、`TurnOrderService` 同速稳定排序、`CombatResolver` 普攻结算、`BattleStateMachine` 的 `StartBattle`（含单位身份唯一性校验）/ `BeginNextTurn` / `CompleteCurrentTurn` / `ExitBattle` 与只读 `TurnOrder`、`DamageInfo` / `DamageType` / `IDamageable` 统一伤害入口、`StatModifier` / `StatType` / `ModifierType` 属性修正系统、`BattleController`（起战斗 / 普通攻击请求 / 推进回合 / 判胜负）与 `BattleStartedEvent` / `BattleEndedEvent`、`BattleInputPresenter` 战斗输入表现层（按钮选目标 / 发攻击请求 / 非玩家回合与战斗结束自动置灰）、`EnemyAI` 敌人基础 AI（决策与执行分离，只选目标不结算）与 `BattleController.RequestEnemyAttack` 敌人攻击入口、`SkillData` 最小技能配置模型（`SkillId` / `DisplayName` / `Power`，零行为）、战斗重开链路（`CharacterStats.ResetToFull` 复活并满状态、`BattleController.ExitBattle` 透传终态退出、`TestPlayground` 的 `RestartButton` 仅终态可点 + 终态中文结果提示））；P4 已落地（`QuestObjectiveType` 四值、`QuestObjectiveData` / `QuestItemRewardData` / `QuestData` 配置与三段 `OnValidate` 就地纠正、`QuestState` 六态、`QuestRuntime` / `QuestObjectiveRuntime` / `QuestRewardRuntime` 运行时三件套、`QuestManager` 注册表与运行时表 + `AcceptQuest` / `TurnInQuest` / `FailQuest`、`QuestOperationResult` 八值、`EnemyKilledEvent` 与 `DialogueRequestedEvent.NpcId` / `DialogueClosedEvent.NpcId` / `QuestChangedEvent` 事件链路、`QuestUI` 任务列表与详情 + 提交按钮、两份任务配置资产迁至 `Data/Quest`；W4 收尾 `30de956` 补 `QuestUITests` 5 例）；P5 已落地（`NarrativeNode` 七种派生节点与 `ChoiceOptionData`、`NarrativeGraphData`（按 ID 查找 + `ValidateConfiguration`）、`NarrativeGraphDataEditor`（`managedReferenceValue` 多态创建）、`GameContext`、`ICondition` 五实现（`AttributeCondition` / `HasItemCondition` / `QuestStateCondition` / `StoryVariableCondition` / `CompositeCondition`）、`IStoryAction` 八实现（增删物品、增删属性修正、设剧情变量、接取/提交/失败任务）、`NarrativeExecutionState` 七态、`NarrativeExecutionResult`、`NarrativeExecutor`（自动节点循环、Dialogue/Choice 挂起、100 步上限、异常 `try/catch` 转 `Failed`）、`NarrativePresenter`（图查找、重复请求拦截、取消/失败/完成三路径收口）、`NPCInteractable` 发 `NarrativeRequestedEvent`、`DialogueUI` 叙事对话与进入 Choice 收起、`ChoiceUI`（生成按钮、点选先隐藏清理再转发、ESC 取消 `CancelCurrentChoice`）、`GameEvents` 叙事事件（含 `DialogueAbortedEvent`）、`PlayerMovement` / `InteractionDetector` 订阅中止事件、`ChoiceButtonPrefab.prefab` 与示例资产 `NG_Ruins_Guard.asset`（`ruins_guard_secret`）并挂到 `TestPlayground`）——合计 **355 例 EditMode 单测**（P2 62（含属性事件 3）+ 属性重置 3 + 战斗与状态机 69 + DamageInfo 10 + StatModifier 15 + BattleController 22 + EnemyAI 5 = 186 基线；P4 新增 81：`QuestRuntimeTests` 18 + `QuestManagerTests` 21 + 事件集成 11 + 击杀事件 3 + 奖励 8 + UI 9 + 配置校验 11 = 267；W4 收尾 `QuestUITests` 5 → 272；P5 新增 83：图配置 10 + 条件 39 + 动作 12 + 执行器 13 + Presenter 6 + 选项 UI 3）
@@ -173,7 +179,7 @@ Assets/
   3. 新 `[SerializeField]` 字段一律 `_camelCase`，改名必配 `[FormerlySerializedAs]`
 - 已知问题 / 待办（P3 遗留，未逐条复核）：
   1. `ItemRemovedEvent.RemaingAmount` 字段名拼写错误，改名需同步存档字段与迁移
-  2. `StatsTest` / `CharacterStatsTestUI` / `HealthEventBusListener` 均未挂场景，P3 迁测试程序集或清理
+  2. `StatsTest` / `CharacterStatsTestUI` / `HealthEventBusListener` 均未挂场景，P3 迁测试程序集或清理（2026-12-29 已连同其余 4 个调试脚本迁入 `Runtime/DebugTools/` 并以 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 隔离，可随时清理）
   3. 序列化字段尚无 `[FormerlySerializedAs]`（铁律 3 已要求，下次动核心字段名之前必须补）
   4. `CharacterStats.OwnerId` 取自配置资产，同一个 `CharacterStatsData` 被多个敌人复用时 ID 相同；P3 需要多敌人时在 `CharacterStatsController` 加覆盖字段
   5. 背包格位无图标（无美术资源），当前以底色 + 名称 + 数量表达；P3 换图标时只改 `InventorySlotView`
@@ -273,6 +279,8 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-29 | 1.31 | **拆分 AIInputPresenter、修复并接入 DialogueTypewriter**：`DialogueTypewriter` 迁至 `Runtime/UI/`（命名空间 `NarrativeEchoes.UI`，GUID 不变），`TypeRoutine` 改为按 `Time.unscaledDeltaTime` 累加计算可见字数（修复每帧至少前进 1 字导致的速度退化，处理 `totalCharacters == 0` 与未激活 / 关闭逐字边界），`Awake` 未配置 `_targetText` 时取自身 `TMP_Text`。`AIInputPresenter`（498 → 299 行）拆出 `AIInputSession`（纯 C#：当前 NPC、开关、请求代次、CTS、并发拒绝、`IsCurrent` / `EndRequest` 隔离）、`AIRequestLease`（代次 + NPC + 取消令牌源所有权）、`AIInputHotkeys`（ESC / 任意键点击跳过 / Enter 提交，规避输入法组合与 Shift+Enter）、`AIInputPanelView`（文本、按钮、输入框、逐字显示）、`AIInputRequestRunner`（上下文 → 租约 → 服务 → 展示 / 降级）；发送成功后清空输入框，AI 与降级回复逐字播放，请求开始 / 关闭时停止旧动画，点击或按键跳过（`CompleteImmediately`）；ESC 关闭只发 `DialogueAbortedEvent`，`WindowManager.HandleEscape` 注释说明与对话面板的 ESC 互斥关系；按钮监听统一在 `Awake` 绑定、`OnDestroy` 解绑；配置失败状态栏仅显示简短中文提示，`detail` 只写日志。新增 `AIInputSessionTests` 17 例（会话开关、并发拒绝、代次失效、取消不降级、切换 NPC 隔离、租约释放与 Dispose），EditMode 预期 **674 例**，待 Unity Test Runner 复跑确认；场景 `ReplyText` 需手动挂载 `DialogueTypewriter`（未挂载时整段显示）。 |
+| 2026-12-29 | 1.30 | **LLM 服务层可测性与配置脱敏**：`LLMDialogueService` 新增注入 `LLMClient` 重载（`ownsClient` 默认 `false`，外部客户端不被越权释放；原构造函数签名保留且自建客户端由服务释放）；`PromptBuilder` 仍为可注入参数。`LLMConfig` 新增 `useJsonMode`（默认 `true`，旧配置缺省按 `true`，`llm_config.example.json` 同步），`LLMDialogueService` 为 `false` 时不发送 `response_format`。`LLMConfig.CreateDefault()` 改为本机 Ollama（`provider=1`、`http://localhost:11434/v1`、`qwen2.5:7b`、空 Key），与 `Validate()` 语义一致。`TryLoad` / `TryLoadFromPaths` 新增带 `out string detail` 重载：`error` 为不含本机路径的 UI 提示，`detail` 含完整路径仅用于日志（`AIInputPresenter` 已分开使用）。新增 `LLMDialogueServiceTests` 15 例，`LLMConfigTests` 更新并新增 4 例（共 19 例），EditMode 预期 **657 例**，待 Unity Test Runner 复跑确认。 |
 | 2026-12-29 | 1.29 | **公开仓库合规与模板残留清理**：新增 `docs/THIRD_PARTY_ASSETS.md` 第三方资产台账，按方案 A（个人非商业作品集展示）保留教程来源美术与音频并登记来源、授权状态与再分发边界；补 `Assets/_Project/Art/Fonts/NotoSansSC-OFL.txt`（OFL 1.1，Adobe 2014–2021 版权行）；清理 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/`（`SampleScene.unity` 与空 Materials）与旧 `Assets/宝箱/` 及全部对应 `.meta`，`ProjectSettings.asset` 的 `templateDefaultScene` 置空，`.gitignore` 增加 `/[Aa]ssets/_Recovery/`；来源文档移除本机路径并补授权状态；图书与代码测试未改（EditMode 仍 638 例）。 |
 | 2026-12-28 | 1.28 | **暮色回声庭剧情完善（V2，P1 文本 + P2 场景数据）**：确立「提灯人 + 三票赞成 = 三把钥匙、芽无钥匙」设定；`NG_Ruins_Guard` 开场补身份并接入任务「回声失声」（`AcceptQuestAction` 对已接取/已完成幂等），加集齐钥匙后的复谈分支；四份证词各扩为 3 句、澜的日志内容并入证词；`NG_DuskCourt_Endings` 扩写核心引导与三结局，封存/重启增加证词未听全时的二次确认分支，三结局前写入 `ending_seal_reached` / `ending_restart_reached` / `ending_retell_reached`；场景钥匙 5→3（`DuskCourtPickupBuilder.PruneExtraKeyPickups` 兜底）；四份 NPC 人设知识边界补「封存后各缺一块、留声灯是封存前证词」；`NPC_Plain` 台词与任务文案更新；新增 `docs/Story_DuskCourt.md`；`DuskCourtNarrativeTests` / `NarrativeActionTests` 同步更新（Unity Test Runner 待复跑） |
 | 2026-12-28 | 1.27 | **P8 LLM 动态对话系统 V1 收官（Week 8 · Day 50–56）**：`Runtime/LLM/` 22 脚本 2624 行 + 4 份 NPC 人设资产 + `TestPlayground` AI 对话面板/AI Dialogue Manager/4 个 AI NPC/1 个固定对话 NPC；`HttpClient` + 超时 + 取消 + 代次隔离 + `DialogueHistory` 原子提交 + `FallbackDialogueProvider` 离线降级 + `response_format` JSON 模式；EditMode **607 / 607** 全绿（P7 基线 492 + 新增 115）；本机 Ollama `qwen2.5:7b` 六项手动验收全部通过（4 NPC 真实请求、上下文、多轮隔离、异常与取消、传统剧情、P7 存档）；`docs/Week8_Retro.md` §9 补齐并新增 `docs/Week8_Day56_TestReport.md`；提交 `97587fd` / `e48ea9f` / `446c318` / `b9bd87f` / `6192797` / `7504cc6` / `2e9d89e` / `0afed0f` + 本次文档提交；技术债 10 项（见验收报告 §6） |

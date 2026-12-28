@@ -1462,7 +1462,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 96a216bd3ac777b4db3bdd1f7833b36b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.DuskCourtAudioPresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.DuskCourtAudioPresenter
   _explorationMusic: {fileID: 1002026263}
   _battleMusic: {fileID: 547260001}
   _ambience: {fileID: 191945872}
@@ -2042,7 +2042,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 82eb748fd03f5d34ba517ea651644859, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -3379,7 +3379,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc42c52a303f63b4aa549d28342d94f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.SaveSlotView
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.SaveSlotView
 --- !u!1 &163267622
 GameObject:
   m_ObjectHideFlags: 0
@@ -3409,7 +3409,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 124bfe5b0c5e9cc40b2b2ce506149ed8, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -4412,7 +4412,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e1bd54cbff0b484abd3424bd73fc5db, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.InventoryUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.InventoryUI
   _inventory: {fileID: 1138300748}
   _gridRoot: {fileID: 1900000002}
   _slotTemplate: {fileID: 1900000011}
@@ -4464,7 +4464,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e4218100d2427f4f884e612fafd26c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.NPCInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.NPCInteractable
   _npcId: testimony_ya
   _npcName: "\u82BD\u7684\u7559\u58F0\u706F"
   _dialogueLines: []
@@ -6018,7 +6018,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 41dfa4aa0b58a4e42a9ee6ea8fda71fd, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -8428,7 +8428,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7dae09bea0bc26b4fb7bedde1ab916c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsController
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CharacterStatsController
   _initialData: {fileID: 11400000, guid: ae209299ffb5df64399622882f11a610, type: 2}
 --- !u!4 &490515460
 Transform:
@@ -9046,7 +9046,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7dae09bea0bc26b4fb7bedde1ab916c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsController
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CharacterStatsController
   _initialData: {fileID: 11400000, guid: ae209299ffb5df64399622882f11a610, type: 2}
 --- !u!4 &511867544
 Transform:
@@ -9184,7 +9184,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 82eb748fd03f5d34ba517ea651644859, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -9987,7 +9987,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e4218100d2427f4f884e612fafd26c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.NPCInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.NPCInteractable
   _npcId: testimony_yan
   _npcName: "\u781A\u7684\u7559\u58F0\u706F"
   _dialogueLines: []
@@ -10416,7 +10416,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 147d6c67b2933da44ad273253adf0193, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.QuestUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.QuestUI
   _questManager: {fileID: 1809270929}
   _listText: {fileID: 1027131865}
   _detailText: {fileID: 718742851}
@@ -10731,7 +10731,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e4218100d2427f4f884e612fafd26c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.NPCInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.NPCInteractable
   _npcId: testimony_zhuo
   _npcName: "\u707C\u7684\u7559\u58F0\u706F"
   _dialogueLines: []
@@ -12407,7 +12407,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 5aac12d222767b149ae59468abcdac33, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -13931,7 +13931,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5be2823d84270e42a137c2476b63045, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.CharacterStatsUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.CharacterStatsUI
   _statscontroller: {fileID: 490515459}
   _hpText: {fileID: 1492784202}
   _mpText: {fileID: 1194165679}
@@ -15294,7 +15294,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 41dfa4aa0b58a4e42a9ee6ea8fda71fd, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -16102,7 +16102,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 347048d22dbecc9498381afad569d022, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.BattleInputPresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.BattleInputPresenter
   _playerStatsController: {fileID: 1626474989}
   _enemyStatsController: {fileID: 490515459}
   _statusText: {fileID: 497779838}
@@ -16392,7 +16392,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 045c6e8b32ad0b3408e708a5ad171aa3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CameraFollow
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CameraFollow
   _target: {fileID: 279736537}
   _collisionMask:
     serializedVersion: 2
@@ -18287,7 +18287,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d0b12b0a61321994287b83e48ee17611, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.InteractionUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.InteractionUI
   _interactionPanel: {fileID: 554898474}
   _interactionText: {fileID: 1689072392}
 --- !u!114 &1061616334
@@ -18301,7 +18301,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8da80ec8d9ce3d5439b9011b819646e1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.DialogueUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.DialogueUI
   _dialoguePanel: {fileID: 1815414002}
   _speakerText: {fileID: 1382567833}
   _contentText: {fileID: 95946875}
@@ -18316,7 +18316,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7df1b864da587094cad8afa1bd2ced10, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.ChoiceUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.ChoiceUI
   _choicePanel: {fileID: 1470415746}
   _buttonContainer: {fileID: 139050676}
   _buttonPrefab: {fileID: 3419334796230671929, guid: 86386e20e55c9f344baf54f4497d309f, type: 3}
@@ -19603,7 +19603,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e7a9d464b3a64704c999cb920715b230, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.InventoryManager
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Inventory.InventoryManager
   _itemCatalog:
   - {fileID: 11400000, guid: 41dfa4aa0b58a4e42a9ee6ea8fda71fd, type: 2}
   - {fileID: 11400000, guid: 5aac12d222767b149ae59468abcdac33, type: 2}
@@ -19650,7 +19650,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e57dcb82f96880d4083e715fd0a2a210, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.ConsumableTestInput
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.DebugTools.ConsumableTestInput
   _inventory: {fileID: 1138300748}
   _statsController: {fileID: 1626474989}
   _healthPotion: {fileID: 11400000, guid: 5aac12d222767b149ae59468abcdac33, type: 2}
@@ -22192,7 +22192,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e4218100d2427f4f884e612fafd26c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.NPCInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.NPCInteractable
   _npcId: testimony_lan
   _npcName: "\u6F9C\u7684\u7559\u58F0\u706F"
   _dialogueLines: []
@@ -22445,7 +22445,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d039815b53fcb3d4ebcfecf1233e41d0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Save.SaveLoadCoordinator
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Save.SaveLoadCoordinator
   _statsController: {fileID: 1626474989}
   _playerMovement: {fileID: 1626474987}
   _inventoryManager: {fileID: 1138300748}
@@ -22570,7 +22570,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9fc92c4ac5b7cd74ea75414ebe6dc4e2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Narrative.NarrativePresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Narrative.NarrativePresenter
   _statsController: {fileID: 1626474989}
   _inventoryManager: {fileID: 1138300748}
   _questManager: {fileID: 1809270929}
@@ -23290,7 +23290,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 5aac12d222767b149ae59468abcdac33, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -24193,7 +24193,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e90262f9b71e7e4892b60731c6ef371, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.SaveMenuPresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.SaveMenuPresenter
   _coordinator: {fileID: 1303864973}
   _slotViews:
   - {fileID: 2122534866}
@@ -24515,7 +24515,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7dae09bea0bc26b4fb7bedde1ab916c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsController
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CharacterStatsController
   _initialData: {fileID: 11400000, guid: ae209299ffb5df64399622882f11a610, type: 2}
 --- !u!4 &1454384940
 Transform:
@@ -24652,7 +24652,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8870ae86993f0a744ac9cfede825a79d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.DuskCourtEndingStager
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.DuskCourtEndingStager
   _camera: {fileID: 961739752}
   _cameraFollow: {fileID: 961739754}
   _sun: {fileID: 203844588}
@@ -26734,7 +26734,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc42c52a303f63b4aa549d28342d94f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.SaveSlotView
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.SaveSlotView
 --- !u!1 &1624287352
 GameObject:
   m_ObjectHideFlags: 0
@@ -27073,7 +27073,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 53384b958e2aea542ae581f9792a4e01, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::PlayerMovement
   _moveSpeed: 5
   _gravity: -20
   _rotationSpeed: 12
@@ -27089,7 +27089,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0bbf5f77a9d23004f99918d37a8edca8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.InteractionDetector
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.InteractionDetector
   _interactRange: 2.5
   _interactableLayer:
     serializedVersion: 2
@@ -27105,7 +27105,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7dae09bea0bc26b4fb7bedde1ab916c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsController
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CharacterStatsController
   _initialData: {fileID: 11400000, guid: da00aede2820bca4b84b5b1eeb01431b, type: 2}
 --- !u!114 &1626474990
 MonoBehaviour:
@@ -27118,7 +27118,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d70c11aabd5ad6f4dbe4baf557fbbccf, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterStatsTestInput
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.DebugTools.CharacterStatsTestInput
   _statsController: {fileID: 1626474989}
 --- !u!114 &1626474991
 MonoBehaviour:
@@ -27131,7 +27131,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 199d2b1135567854c9e942ceb3f1d044, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CharacterRigVisual
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CharacterRigVisual
   _animator: {fileID: 590994625}
   _lanternPivot: {fileID: 1369052694}
   _lanternLight: {fileID: 1833004848}
@@ -29442,7 +29442,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 82eb748fd03f5d34ba517ea651644859, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -29938,7 +29938,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 41dfa4aa0b58a4e42a9ee6ea8fda71fd, type: 2}
   _amount: 1
   _inventory: {fileID: 1138300748}
@@ -30414,7 +30414,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7575ce9375305f149be2569a2a285b12, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestManager
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Quest.QuestManager
   _questDatabase:
   - {fileID: 11400000, guid: 14636858a74d13f45adb611174a5073d, type: 2}
   - {fileID: 11400000, guid: 1bc39eb486852204088e739c2b075961, type: 2}
@@ -32473,7 +32473,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12c2406780a3ec149adf4dfa3d7b2321, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.ItemPickup
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.ItemPickup
   _itemData: {fileID: 11400000, guid: 5aac12d222767b149ae59468abcdac33, type: 2}
   _amount: 2
   _inventory: {fileID: 1138300748}
@@ -32910,7 +32910,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9e4218100d2427f4f884e612fafd26c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Interaction.NPCInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Interaction.NPCInteractable
   _npcId: dusk_core
   _npcName: "\u56DE\u54CD\u6838\u5FC3"
   _dialogueLines: []
@@ -34599,7 +34599,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f5be2823d84270e42a137c2476b63045, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.CharacterStatsUI
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.CharacterStatsUI
   _statscontroller: {fileID: 1626474989}
   _hpText: {fileID: 769016673}
   _mpText: {fileID: 693883225}
@@ -35451,7 +35451,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc42c52a303f63b4aa549d28342d94f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.SaveSlotView
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.SaveSlotView
 --- !u!1 &2122689656
 GameObject:
   m_ObjectHideFlags: 0
@@ -37641,7 +37641,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c4e1b7a6d2f4a90b3e5c7d1f2a84960, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.WindowManager
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.WindowManager
   _inventoryPanel: {fileID: 237865583}
   _questPanel: {fileID: 568456066}
   _saveMenuPanel: {fileID: 1438936595}
@@ -37664,7 +37664,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3f8a2c71b9e44d6fa0c15e7d92b4a6c8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.BattleTriggerInteractable
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.BattleTriggerInteractable
   _battlePresenter: {fileID: 954819729}
   _enemyName: "\u6D4B\u8BD5\u654C\u4EBA"
 --- !u!1 &8800000501
@@ -39811,6 +39811,7 @@ GameObject:
   - component: {fileID: 8800000942}
   - component: {fileID: 8800000943}
   - component: {fileID: 8800000944}
+  - component: {fileID: 8800000945}
   m_Layer: 5
   m_Name: ReplyText
   m_TagString: Untagged
@@ -39937,6 +39938,20 @@ MonoBehaviour:
   m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8800000945
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8800000941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80b69b0ec8a34363812fc6427e3ce888, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.DialogueTypewriter
+  _targetText: {fileID: 0}
+  _charactersPerSecond: 35
 --- !u!1 &8800000951
 GameObject:
   m_ObjectHideFlags: 0
@@ -41138,7 +41153,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 031f670e58dff2c42a7b5b953b18f9a0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.LLM.AIInputPresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.LLM.AIInputPresenter
   _narrativePresenter: {fileID: 1308665905}
   _panel: {fileID: 8800000901}
   _speakerText: {fileID: 8800000934}
@@ -41148,6 +41163,7 @@ MonoBehaviour:
   _sendButton: {fileID: 8800001005}
   _cancelButton: {fileID: 8800001025}
   _closeButton: {fileID: 8800001055}
+  _typewriter: {fileID: 0}
   _loadConfigOnAwake: 1
 --- !u!114 &8800001044
 MonoBehaviour:
@@ -41160,7 +41176,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 027c638609fed7d409f3c1472f0c9c51, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.DialoguePortraitPresenter
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.DialoguePortraitPresenter
   _classicPortraitRoot: {fileID: 562499791}
   _classicPortrait: {fileID: 120008664}
   _aiPortraitRoot: {fileID: 545844183}

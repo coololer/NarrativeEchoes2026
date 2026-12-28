@@ -190,7 +190,12 @@ namespace NarrativeEchoes.UI
             SyncWindowState();
         }
 
-        /// <summary>ESC 分层处理：存档确认弹窗打开时先取消确认，否则关闭当前窗口。</summary>
+        /// <summary>
+        /// ESC 分层处理：存档确认弹窗打开时先取消确认，否则关闭当前窗口。
+        /// AI 对话面板的 ESC 由 AIInputPresenter 独立处理并发布 DialogueAbortedEvent；
+        /// 对话打开期间 IsAnyWindowOpen 为 false（打开时功能窗口已被收起且被禁止再开），
+        /// 因此这里直接返回，不会与对话面板争抢同一次 ESC。
+        /// </summary>
         private void HandleEscape()
         {
             if (!IsAnyWindowOpen)
