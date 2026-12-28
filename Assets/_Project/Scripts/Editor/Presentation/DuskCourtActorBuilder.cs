@@ -72,14 +72,6 @@ namespace NarrativeEchoes.Editor.Presentation
                 27,
                 cameraTransform);
             BuildPaperActor(
-                "Enemy_Slime",
-                "GuardianBud.png",
-                1.24f,
-                0f,
-                0.4f,
-                27,
-                cameraTransform);
-            BuildPaperActor(
                 "Enemy_Slime (1)",
                 "GuardianWarden.png",
                 1.52f,
@@ -95,6 +87,40 @@ namespace NarrativeEchoes.Editor.Presentation
                 3.7f,
                 29,
                 cameraTransform);
+
+            // 三处遭遇点：入口西侧（ManualTest_Enemy）、中段、北端核心前
+            PlaceActor("Enemy_Slime (1)", -6.4f, 26.5f);
+            PlaceActor("Enemy_Slime (2)", 3.6f, 35f);
+            RemoveActor("Enemy_Slime");
+        }
+
+        private static void PlaceActor(string actorName, float x, float z)
+        {
+            Transform actor = Find(actorName);
+            actor.position = new Vector3(x, 0f, z);
+        }
+
+        private static void RemoveActor(string actorName)
+        {
+            GameObject[] roots =
+                UnityEngine.SceneManagement.SceneManager
+                    .GetActiveScene()
+                    .GetRootGameObjects();
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                Transform[] transforms =
+                    roots[i].GetComponentsInChildren<Transform>(true);
+
+                for (int j = 0; j < transforms.Length; j++)
+                {
+                    if (transforms[j].name == actorName)
+                    {
+                        Object.DestroyImmediate(transforms[j].gameObject);
+                        return;
+                    }
+                }
+            }
         }
 
         private static void BuildPlayer()

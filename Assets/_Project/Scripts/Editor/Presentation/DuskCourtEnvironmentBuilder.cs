@@ -62,17 +62,19 @@ namespace NarrativeEchoes.Editor.Presentation
 
             if (sun != null)
             {
-                sun.color = new Color(1f, 0.78f, 0.65f);
-                sun.intensity = 0.92f;
+                // 逆光：光源从北端斜照回南侧，与远景落日同向
+                sun.transform.rotation = Quaternion.Euler(18f, 196f, 0f);
+                sun.color = new Color(1f, 0.74f, 0.56f);
+                sun.intensity = 1.05f;
             }
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight =
-                new Color(0.22f, 0.27f, 0.29f);
+                new Color(0.2f, 0.24f, 0.29f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.055f, 0.085f, 0.11f);
-            RenderSettings.fogDensity = 0.0115f;
+            RenderSettings.fogDensity = 0.0118f;
 
             if (stageCamera != null)
             {
@@ -180,9 +182,9 @@ namespace NarrativeEchoes.Editor.Presentation
                 new Vector3(-6f, 0f, 9f),
                 new Vector3(6f, 0f, 9f),
                 new Vector3(5f, 0f, -1f),
-                new Vector3(1.47f, 0f, 33.15f),
-                new Vector3(4.72f, 0f, 33.15f),
-                new Vector3(8.18f, 0f, 33.15f)
+                new Vector3(-10.87f, 0f, 11.46f),
+                new Vector3(-6.4f, 0f, 26.5f),
+                new Vector3(3.6f, 0f, 35f)
             };
 
             for (int i = 0; i < positions.Length; i++)

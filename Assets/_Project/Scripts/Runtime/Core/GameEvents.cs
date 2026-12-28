@@ -336,4 +336,19 @@ namespace NarrativeEchoes.Core
             QuestId = questId ?? string.Empty;
         }
     }
+
+    /// <summary>
+    /// 玩家抵达某个结局。仅携带结局稳定 ID，由结局演出与环境表现层消费；
+    /// 发布方只负责在结局真正成立时广播一次，不关心灯光与声音如何呈现。
+    /// </summary>
+    public readonly struct EndingReachedEvent
+    {
+        /// <summary>结局稳定 ID，对应 DuskCourtEndingStager 中登记的结局。</summary>
+        public readonly string EndingId;
+
+        public EndingReachedEvent(string endingId)
+        {
+            EndingId = endingId ?? string.Empty;
+        }
+    }
 }

@@ -18,6 +18,12 @@ namespace NarrativeEchoes.Editor.Presentation
             AudioRoot + "/Music/Petalguard Clash.ogg";
         private const string AmbiencePath =
             AudioRoot + "/Ambience/Meadow Canopy.ogg";
+        private const string EndingSealPath =
+            AudioRoot + "/Ambience/Open Valley Wind.ogg";
+        private const string EndingRestartPath =
+            AudioRoot + "/Ambience/Canopy Call 1.ogg";
+        private const string EndingRetellPath =
+            AudioRoot + "/Ambience/Crystal Chime 1.wav";
 
         private const string WindowOpenPath =
             AudioRoot + "/SFX/Ui/window_open.mp3";
@@ -35,6 +41,7 @@ namespace NarrativeEchoes.Editor.Presentation
         private const float ExplorationVolume = 0.45f;
         private const float BattleVolume = 0.5f;
         private const float AmbienceVolume = 0.35f;
+        private const float EndingLayerVolume = 0.5f;
 
         public static void Build()
         {
@@ -66,6 +73,12 @@ namespace NarrativeEchoes.Editor.Presentation
                 null,
                 false,
                 1f);
+            AudioSource endingLayer = CreateSource(
+                host.transform,
+                "EndingLayer",
+                null,
+                true,
+                EndingLayerVolume);
 
             DuskCourtAudioPresenter presenter =
                 host.AddComponent<DuskCourtAudioPresenter>();
@@ -90,6 +103,14 @@ namespace NarrativeEchoes.Editor.Presentation
                 .objectReferenceValue = LoadClip(VictoryPath);
             serialized.FindProperty("_defeatClip")
                 .objectReferenceValue = LoadClip(DefeatPath);
+            serialized.FindProperty("_endingLayer")
+                .objectReferenceValue = endingLayer;
+            serialized.FindProperty("_endingSealClip")
+                .objectReferenceValue = LoadClip(EndingSealPath);
+            serialized.FindProperty("_endingRestartClip")
+                .objectReferenceValue = LoadClip(EndingRestartPath);
+            serialized.FindProperty("_endingRetellClip")
+                .objectReferenceValue = LoadClip(EndingRetellPath);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(host);
         }

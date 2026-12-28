@@ -41,6 +41,27 @@ namespace NarrativeEchoes.UI
         [SerializeField]
         private AudioClip _defeatClip;
 
+        [Header("结局氛围")]
+        [SerializeField]
+        private AudioSource _endingLayer;
+
+        [SerializeField]
+        private AudioClip _endingSealClip;
+
+        [SerializeField]
+        private AudioClip _endingRestartClip;
+
+        [SerializeField]
+        private AudioClip _endingRetellClip;
+
+        [SerializeField]
+        [Range(0f, 1f)]
+        private float _endingExplorationScale = 0.55f;
+
+        [SerializeField]
+        [Range(0f, 1f)]
+        private float _endingAmbienceScale = 0.6f;
+
         [Header("切换")]
         [SerializeField]
         [Min(0.05f)]
@@ -48,9 +69,14 @@ namespace NarrativeEchoes.UI
 
         private float _explorationBaseVolume;
         private float _battleBaseVolume;
+        private float _ambienceBaseVolume;
+        private float _endingBaseVolume;
         private float _explorationTargetVolume;
         private float _battleTargetVolume;
+        private float _ambienceTargetVolume;
+        private float _endingTargetVolume;
         private bool _windowOpen;
+        private bool _endingActive;
 
         private void Awake()
         {
@@ -60,6 +86,12 @@ namespace NarrativeEchoes.UI
             _battleBaseVolume = _battleMusic != null
                 ? _battleMusic.volume
                 : 0f;
+            _ambienceBaseVolume = _ambience != null
+                ? _ambience.volume
+                : 0f;
+            _endingBaseVolume = _endingLayer != null
+                ? _endingLayer.volume
+                : 0f;
 
             if (_battleMusic != null)
             {
@@ -67,8 +99,16 @@ namespace NarrativeEchoes.UI
                 _battleMusic.volume = 0f;
             }
 
+            if (_endingLayer != null)
+            {
+                // 结局氛围音层只在结局开始后淡入
+                _endingLayer.volume = 0f;
+            }
+
             _explorationTargetVolume = _explorationBaseVolume;
             _battleTargetVolume = 0f;
+            _ambienceTargetVolume = _ambienceBaseVolume;
+            _endingTargetVolume = 0f;
         }
 
         private void OnEnable()
@@ -79,6 +119,7 @@ namespace NarrativeEchoes.UI
             EventBus.Subscribe<UIWindowStateChangedEvent>(
                 OnWindowStateChanged);
             EventBus.Subscribe<ItemPickedUpEvent>(OnItemPickedUp);
+            EventBus.Subscribe<EndingReachedEvent>(OnEndingReached);
         }
 
         private void OnDisable()
@@ -88,6 +129,7 @@ namespace NarrativeEchoes.UI
             EventBus.Unsubscribe<UIWindowStateChangedEvent>(
                 OnWindowStateChanged);
             EventBus.Unsubscribe<ItemPickedUpEvent>(OnItemPickedUp);
+            EventBus.Unsubscribe<EndingReachedEvent>(OnEndingReached);
         }
 
         private void Update()
@@ -117,6 +159,22 @@ namespace NarrativeEchoes.UI
                     _battleMusic.Stop();
                 }
             }
+
+            if (_ambience != null)
+            {
+                _ambience.volume = Mathf.MoveTowards(
+                    _ambience.volume,
+                    _ambienceTargetVolume,
+                    step * Mathf.Max(_ambienceBaseVolume, 0.01f));
+            }
+
+            if (_endingLayer != null)
+            {
+                _endingLayer.volume = Mathf.MoveTowards(
+                    _endingLayer.volume,
+                    _endingTargetVolume,
+                    step * Mathf.Max(_endingBaseVolume, 0.01f));
+            }
         }
 
         private void OnBattleStarted(BattleStartedEvent evt)
@@ -136,8 +194,50 @@ namespace NarrativeEchoes.UI
         private void OnBattleEnded(BattleEndedEvent evt)
         {
             _battleTargetVolume = 0f;
-            _explorationTargetVolume = _explorationBaseVolume;
+            _explorationTargetVolume = _endingActive
+                ? _explorationBaseVolume * _endingExplorationScale
+                : _explorationBaseVolume;
             PlaySfx(evt.IsVictory ? _victoryClip : _defeatClip);
+        }
+
+        private void OnEndingReached(EndingReachedEvent evt)
+        {
+            AudioClip clip = ResolveEndingClip(evt.EndingId);
+
+            if (clip == null)
+            {
+                return;
+            }
+
+            _endingActive = true;
+            _explorationTargetVolume =
+                _explorationBaseVolume * _endingExplorationScale;
+            _battleTargetVolume = 0f;
+            _ambienceTargetVolume =
+                _ambienceBaseVolume * _endingAmbienceScale;
+
+            if (_endingLayer != null)
+            {
+                _endingLayer.clip = clip;
+                _endingLayer.volume = 0f;
+                _endingLayer.Play();
+                _endingTargetVolume = _endingBaseVolume;
+            }
+        }
+
+        private AudioClip ResolveEndingClip(string endingId)
+        {
+            switch (endingId)
+            {
+                case DuskCourtEndingPalette.SealEndingId:
+                    return _endingSealClip;
+                case DuskCourtEndingPalette.RestartEndingId:
+                    return _endingRestartClip;
+                case DuskCourtEndingPalette.RetellEndingId:
+                    return _endingRetellClip;
+                default:
+                    return null;
+            }
         }
 
         private void OnWindowStateChanged(UIWindowStateChangedEvent evt)

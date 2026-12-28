@@ -122,6 +122,14 @@ namespace NarrativeEchoes.Editor.Presentation
                 "LanternAmber",
                 new Color(0.95f, 0.48f, 0.18f),
                 new Color(1.7f, 0.68f, 0.2f));
+            CreateEmissiveMaterial(
+                "CoreGlow",
+                new Color(0.09f, 0.105f, 0.135f),
+                new Color(0.09f, 0.105f, 0.135f));
+            CreateEmissiveMaterial(
+                "DuskSun",
+                new Color(1f, 0.74f, 0.56f),
+                new Color(1f, 0.74f, 0.56f));
             CreateBackdropMaterial();
             AssetDatabase.SaveAssets();
         }
