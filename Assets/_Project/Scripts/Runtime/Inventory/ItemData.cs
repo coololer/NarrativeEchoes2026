@@ -29,8 +29,21 @@ namespace NarrativeEchoes.Inventory
         [SerializeField]
         private string[] _tags = new string[0];
 
+        [Header("档案展示")]
+        [SerializeField]
+        private Sprite _icon;
+
+        [SerializeField]
+        private string _purpose = string.Empty;
+
         /// <summary>标签集合，用于按类判断（如 KeyItem / Healing）。未配置时返回空数组，不会为 null。</summary>
         public string[] Tags => _tags ?? System.Array.Empty<string>();
+
+        /// <summary>背包格位与详情里显示的小图形；未配置时为 null，界面会跳过图标。</summary>
+        public Sprite Icon => _icon;
+
+        /// <summary>一行用途说明；未配置时返回空串，由界面退回描述或效果文案。</summary>
+        public string Purpose => _purpose ?? string.Empty;
         public string ItemId => _itemId;
         public string DisplayName => _displayName;
         public string Description => _description;

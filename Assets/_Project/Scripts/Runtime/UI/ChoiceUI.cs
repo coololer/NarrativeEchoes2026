@@ -11,6 +11,10 @@ namespace NarrativeEchoes.UI
     /// </summary>
     public sealed class ChoiceUI : MonoBehaviour
     {
+        // 档案条目一屏最多显示四项，超出的选项由内容侧收敛，避免界面溢出
+        private const int MaxOptions = 4;
+        private const string IndexNode = "Index";
+
         [SerializeField] 
         private GameObject _choicePanel;
         [SerializeField]
@@ -44,6 +48,12 @@ namespace NarrativeEchoes.UI
                 return;
             }
             int count = Mathf.Min(evt.OptionIds.Length, evt.DisplayTexts.Length);
+            if (count > MaxOptions)
+            {
+                Debug.LogWarning(
+                    $"[ChoiceUI] 选项数量 {count} 超过上限 {MaxOptions}，只显示前 {MaxOptions} 项。");
+                count = MaxOptions;
+            }
             for (int i = 0; i < count; i++)
             {
                 string optionId = evt.OptionIds[i];
@@ -54,10 +64,16 @@ namespace NarrativeEchoes.UI
                     return;
                 }
                 Button button = Instantiate(_buttonPrefab, _buttonContainer);
-                TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+                TMP_Text label;
+                TMP_Text index;
+                FindTexts(button, out label, out index);
                 if (label != null)
                 {
                     label.text = displayText;
+                }
+                if (index != null)
+                {
+                    index.text = (i + 1).ToString("00");
                 }
                 button.onClick.AddListener(() =>
                 {
@@ -73,6 +89,26 @@ namespace NarrativeEchoes.UI
         private void OnDialogueEnded(NarrativeDialogueEndedEvent evt)
         {
             Hide();
+        }
+
+        /// <summary>区分档案条目左边的序号文本与正文标签，避免把选项文案写进序号节点。</summary>
+        private static void FindTexts(Button button, out TMP_Text label, out TMP_Text index)
+        {
+            label = null;
+            index = null;
+            TMP_Text[] texts = button.GetComponentsInChildren<TMP_Text>(true);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i].name == IndexNode)
+                {
+                    if (index == null)
+                        index = texts[i];
+                }
+                else if (label == null)
+                {
+                    label = texts[i];
+                }
+            }
         }
         /// <summary>
         /// 隐藏选择面板并清理动态按钮

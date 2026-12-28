@@ -23,3 +23,5 @@ MonoBehaviour:
   - KeyItem
   - QuestItem
   - Ancient
+  _icon: {fileID: 21300000, guid: ecce1ff8cf03ccb41960c3b876487212, type: 3}
+  _purpose: "\u5F00\u542F\u56ED\u533A\u6DF1\u5904\u5C01\u5370\u7684\u94A5\u5319"

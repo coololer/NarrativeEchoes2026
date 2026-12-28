@@ -4,6 +4,7 @@ using NarrativeEchoes.Core;
 using NarrativeEchoes.Inventory;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NarrativeEchoes.UI
 {
@@ -32,6 +33,10 @@ namespace NarrativeEchoes.UI
         [Tooltip("点击格位后显示物品详情的文本")]
         [SerializeField]
         private TMP_Text _detailText;
+
+        [Tooltip("详情区顶部的物品小图形，未绑定或有图标时由本组件切换显隐")]
+        [SerializeField]
+        private Image _detailIcon;
 
         [Header("降级显示（未绑定格位时生效）")]
         [SerializeField]
@@ -169,7 +174,10 @@ namespace NarrativeEchoes.UI
                     InventorySlot slot = slots[i];
                     ItemData data = _inventory.GetItemData(slot.ItemId);
                     string displayName = data != null ? data.DisplayName : slot.ItemId;
-                    _slotViews[i].ShowItem(displayName, slot.Amount);
+                    _slotViews[i].ShowItem(
+                        displayName,
+                        slot.Amount,
+                        data != null ? data.Icon : null);
                 }
                 else
                 {
@@ -197,10 +205,14 @@ namespace NarrativeEchoes.UI
         private void RefreshDetail()
         {
             if (_detailText == null)
+            {
+                SetDetailIcon(null);
                 return;
+            }
 
             if (_inventory == null)
             {
+                SetDetailIcon(null);
                 _detailText.text = "未绑定背包数据";
                 return;
             }
@@ -209,6 +221,7 @@ namespace NarrativeEchoes.UI
             if (_selectedIndex < 0 || _selectedIndex >= slots.Count ||
                 slots[_selectedIndex].Amount <= 0)
             {
+                SetDetailIcon(null);
                 _detailText.text = "点击左侧格子查看物品详情";
                 return;
             }
@@ -216,6 +229,7 @@ namespace NarrativeEchoes.UI
             InventorySlot slot = slots[_selectedIndex];
             ItemData data = _inventory.GetItemData(slot.ItemId);
             string displayName = data != null ? data.DisplayName : slot.ItemId;
+            SetDetailIcon(data != null ? data.Icon : null);
 
             _builder.Clear();
             _builder.Append("<size=24><color=#D6AD62>").Append(displayName).Append("</color></size>\n\n");
@@ -225,6 +239,9 @@ namespace NarrativeEchoes.UI
             _builder.Append('\n');
             _builder.Append("类型：")
                 .Append(DescribeItemType(data != null ? data.ItemType : ItemType.Consumable))
+                .Append('\n');
+            _builder.Append("用途：")
+                .Append(ResolvePurpose(data))
                 .Append('\n');
             _builder.Append("描述：")
                 .Append(data != null && !string.IsNullOrWhiteSpace(data.Description)
@@ -244,6 +261,29 @@ namespace NarrativeEchoes.UI
             }
 
             _detailText.text = _builder.ToString();
+        }
+
+        private void SetDetailIcon(Sprite icon)
+        {
+            if (_detailIcon == null)
+                return;
+            _detailIcon.sprite = icon;
+            _detailIcon.enabled = icon != null;
+        }
+
+        /// <summary>一行用途：优先用配置文案，未配置时退回效果或描述，避免详情区出现空行。</summary>
+        private static string ResolvePurpose(ItemData data)
+        {
+            if (data == null)
+                return "暂无说明";
+            if (!string.IsNullOrWhiteSpace(data.Purpose))
+                return data.Purpose;
+            string effectText = BuildEffectText(data);
+            if (effectText.Length > 0)
+                return effectText;
+            if (!string.IsNullOrWhiteSpace(data.Description))
+                return data.Description;
+            return "暂无说明";
         }
 
         private static string DescribeItemType(ItemType itemType)

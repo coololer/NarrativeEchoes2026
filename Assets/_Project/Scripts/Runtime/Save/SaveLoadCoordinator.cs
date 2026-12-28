@@ -333,6 +333,15 @@ namespace NarrativeEchoes.Save
                     "yyyy-MM-dd HH:mm",
                     System.Globalization.CultureInfo.InvariantCulture);
 
+                // 地点与肖像只是把已有坐标换个说法展示，不改变存档内容
+                SaveLocationCatalog.Describe(
+                    data.PlayerData.PositionX,
+                    data.PlayerData.PositionZ,
+                    out string locationText,
+                    out string portraitId);
+                info.LocationText = locationText;
+                info.PortraitId = portraitId;
+
                 return info;
             }
             catch (Exception exception)

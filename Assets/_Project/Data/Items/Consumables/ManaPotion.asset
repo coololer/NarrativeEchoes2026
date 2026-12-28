@@ -22,3 +22,5 @@ MonoBehaviour:
   _tags:
   - Healing
   - Consumble
+  _icon: {fileID: 21300000, guid: 5900b39c70c3ff844a43c6e3c8e02234, type: 3}
+  _purpose: "\u8865\u5145\u9B54\u529B\uFF0C\u8BA9\u56DE\u58F0\u7EE7\u7EED\u8FD0\u8F6C"

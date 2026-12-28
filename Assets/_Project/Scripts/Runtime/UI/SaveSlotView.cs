@@ -38,9 +38,28 @@ namespace NarrativeEchoes.UI
         [FormerlySerializedAs("selectedIndicator")]
         [SerializeField] private GameObject _selectedIndicator;
 
+        [Header("地点与肖像（可留空）")]
+        [SerializeField] private TMP_Text _locationText;
+
+        [SerializeField] private Image _portraitImage;
+
+        [SerializeField] private PortraitBinding[] _portraitBindings;
+
         public event Action<int> OnSelected;
 
         private int _slotIndex;
+
+        [Serializable]
+        private sealed class PortraitBinding
+        {
+            [SerializeField] private string _portraitId = string.Empty;
+
+            [SerializeField] private Sprite _portrait;
+
+            public string PortraitId => _portraitId;
+
+            public Sprite Portrait => _portrait;
+        }
 
         private void Awake()
         {
@@ -108,8 +127,56 @@ namespace NarrativeEchoes.UI
                 }
             }
 
+            RefreshLocationAndPortrait(info);
+
             if (_selectedIndicator != null)
                 _selectedIndicator.SetActive(isSelected);
+        }
+
+        /// <summary>
+        /// 地点与记忆肖像只对有效存档显示；字段未绑定时静默跳过，保持旧卡片外观。
+        /// </summary>
+        private void RefreshLocationAndPortrait(SaveSlotInfo info)
+        {
+            bool showExtra = info.HasSave && info.IsValid;
+
+            if (_locationText != null)
+            {
+                _locationText.text = showExtra &&
+                    !string.IsNullOrWhiteSpace(info.LocationText)
+                    ? "地点：" + info.LocationText
+                    : string.Empty;
+            }
+
+            if (_portraitImage != null)
+            {
+                Sprite portrait = showExtra
+                    ? FindPortrait(info.PortraitId)
+                    : null;
+                _portraitImage.sprite = portrait;
+                _portraitImage.enabled = portrait != null;
+            }
+        }
+
+        private Sprite FindPortrait(string portraitId)
+        {
+            if (_portraitBindings == null || string.IsNullOrWhiteSpace(portraitId))
+                return null;
+
+            for (int i = 0; i < _portraitBindings.Length; i++)
+            {
+                PortraitBinding binding = _portraitBindings[i];
+                if (binding != null &&
+                    string.Equals(
+                        binding.PortraitId,
+                        portraitId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return binding.Portrait;
+                }
+            }
+
+            return null;
         }
 
         private void HandleSelect()

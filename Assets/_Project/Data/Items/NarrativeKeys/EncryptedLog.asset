@@ -21,3 +21,5 @@ MonoBehaviour:
   _manaAmount: 0
   _tags:
   - QuestItem
+  _icon: {fileID: 21300000, guid: 46146d19c9033804983a3914dde1372a, type: 3}
+  _purpose: "\u8BB0\u5F55\u88AB\u5C01\u5B58\u5F80\u4E8B\u7684\u52A0\u5BC6\u65E5\u5FD7"

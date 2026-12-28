@@ -27,5 +27,16 @@ namespace NarrativeEchoes.Save
         /// 无效存档的错误说明。
         /// </summary>
         public string ErrorMessage { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 保存时玩家所处地点，由存档内已有坐标换算；空串表示未知或无效存档。
+        /// 只用于界面展示，不写入存档结构。
+        /// </summary>
+        public string LocationText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 地点对应的记忆肖像 ID（yan / zhuo / lan / ya / plain / core）；空串表示无缩略图。
+        /// </summary>
+        public string PortraitId { get; set; } = string.Empty;
     }
 }
