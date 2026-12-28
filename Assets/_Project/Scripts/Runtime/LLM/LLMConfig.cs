@@ -41,6 +41,8 @@ namespace NarrativeEchoes.LLM
         /// <summary>
         /// 主配置路径：StreamingAssets/llm_config.json。
         /// 该文件已被 .gitignore 忽略，仓库内只保留 example 模板。
+        /// 注意：Android（APK 内）与 WebGL 无法用 File IO 直接读取 StreamingAssets，
+        /// 跨平台适配设计见 docs/StreamingAssets_CrossPlatform_LLMConfig.md。
         /// </summary>
         public static string ConfigPath =>
             Path.Combine(

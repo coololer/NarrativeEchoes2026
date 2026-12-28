@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace NarrativeEchoes.Save.Tests
 {
@@ -262,6 +266,323 @@ namespace NarrativeEchoes.Save.Tests
                 () => _saveManager.Load(1));
         }
 
+        [Test]
+        public void Load_WhenPrimaryMissingAndBackupExists_ShouldRecoverFromBackup()
+        {
+            _saveManager.Save(1, CreateSampleSaveData());
+            string primaryPath = _saveManager.GetSlotPath(1);
+            string backupPath = primaryPath + ".bak";
+
+            // 模拟保存时 File.Move(finalPath, backupPath) 之后异常中断：
+            // 主存档缺失，只留下完整的 .bak。
+            File.Move(primaryPath, backupPath);
+            Assert.That(File.Exists(primaryPath), Is.False);
+
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("已从备份文件恢复读取"));
+
+            SaveData loaded = _saveManager.Load(1);
+
+            Assert.That(loaded.PlayerData.CurrentHP, Is.EqualTo(75));
+            Assert.That(File.Exists(primaryPath), Is.True);
+            Assert.That(File.Exists(backupPath), Is.True);
+
+            // 主存档已从备份修复，再次读取不再触发回退。
+            Assert.That(
+                _saveManager.Load(1).PlayerData.CurrentHP,
+                Is.EqualTo(75));
+        }
+
+        [TestCase("")]
+        [TestCase("{ broken json")]
+        public void Load_WhenPrimaryDamagedAndBackupExists_ShouldFallbackToBackup(
+            string damagedContent)
+        {
+            _saveManager.Save(1, CreateSampleSaveData());
+            string primaryPath = _saveManager.GetSlotPath(1);
+            string backupPath = primaryPath + ".bak";
+
+            File.Copy(primaryPath, backupPath);
+            File.WriteAllText(primaryPath, damagedContent);
+
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("已从备份文件恢复读取"));
+
+            SaveData loaded = _saveManager.Load(1);
+
+            Assert.That(loaded.PlayerData.CurrentHP, Is.EqualTo(75));
+            Assert.That(File.Exists(primaryPath), Is.True);
+            Assert.That(
+                JsonConvert.DeserializeObject<SaveData>(
+                    File.ReadAllText(primaryPath)),
+                Is.Not.Null);
+            Assert.That(
+                _saveManager.Load(1).PlayerData.CurrentHP,
+                Is.EqualTo(75));
+        }
+
+        [Test]
+        public void Load_WhenPrimaryDamagedAndBackupAlsoDamaged_ShouldThrowPrimaryError()
+        {
+            Directory.CreateDirectory(_testDirectory);
+            string primaryPath = _saveManager.GetSlotPath(1);
+
+            File.WriteAllText(primaryPath, "{ broken json");
+            File.WriteAllText(primaryPath + ".bak", "also broken");
+
+            Assert.Throws<JsonReaderException>(
+                () => _saveManager.Load(1));
+        }
+
+        [Test]
+        public void Load_WhenPrimaryMissingAndBackupDamaged_ShouldThrowFileNotFound()
+        {
+            Directory.CreateDirectory(_testDirectory);
+            string primaryPath = _saveManager.GetSlotPath(1);
+
+            File.WriteAllText(primaryPath + ".bak", "also broken");
+
+            Assert.Throws<FileNotFoundException>(
+                () => _saveManager.Load(1));
+        }
+
+        [Test]
+        public void Load_WhenPrimaryValidAndBackupExists_ShouldPreferPrimary()
+        {
+            _saveManager.Save(1, CreateSampleSaveData());
+            string primaryPath = _saveManager.GetSlotPath(1);
+
+            File.WriteAllText(
+                primaryPath + ".bak",
+                JsonConvert.SerializeObject(CreateMarkedSaveData(11)));
+
+            SaveData loaded = _saveManager.Load(1);
+
+            Assert.That(loaded.PlayerData.CurrentHP, Is.EqualTo(75));
+        }
+
+        [Test]
+        public void Load_WhenUnsupportedVersionAndBackupExists_ShouldNotFallbackToBackup()
+        {
+            SaveData future = CreateSampleSaveData();
+            future.SaveVersion = SaveData.CurrentVersion + 1;
+
+            Directory.CreateDirectory(_testDirectory);
+            string primaryPath = _saveManager.GetSlotPath(1);
+            string backupPath = primaryPath + ".bak";
+            string futureJson = JsonConvert.SerializeObject(future);
+
+            File.WriteAllText(primaryPath, futureJson);
+            File.WriteAllText(
+                backupPath,
+                JsonConvert.SerializeObject(CreateSampleSaveData()));
+
+            Assert.Throws<InvalidDataException>(
+                () => _saveManager.Load(1));
+
+            // 高版本存档不是损坏，不允许被旧备份覆盖。
+            Assert.That(File.ReadAllText(primaryPath), Is.EqualTo(futureJson));
+            Assert.That(File.Exists(backupPath), Is.True);
+        }
+
+        [Test]
+        public void Exists_WhenOnlyBackupExists_ShouldReturnTrue()
+        {
+            _saveManager.Save(2, CreateSampleSaveData());
+            string primaryPath = _saveManager.GetSlotPath(2);
+
+            File.Move(primaryPath, primaryPath + ".bak");
+
+            Assert.That(_saveManager.Exists(2), Is.True);
+        }
+
+        [Test]
+        public void Save_WhenPrimaryMissingAndStaleBackupExists_ShouldCleanStaleBackup()
+        {
+            _saveManager.Save(1, CreateMarkedSaveData(11));
+            string primaryPath = _saveManager.GetSlotPath(1);
+            string backupPath = primaryPath + ".bak";
+
+            File.Move(primaryPath, backupPath);
+
+            _saveManager.Save(1, CreateMarkedSaveData(25));
+
+            Assert.That(File.Exists(primaryPath), Is.True);
+            Assert.That(File.Exists(backupPath), Is.False);
+            Assert.That(
+                _saveManager.Load(1).PlayerData.CurrentHP,
+                Is.EqualTo(25));
+        }
+
+        [Test]
+        public void SaveManager_Load_WhenOldVersionAndMigrationRegistered_ShouldUpgrade()
+        {
+            SaveData oldSave = CreateSampleSaveData();
+            oldSave.SaveVersion = 1;
+
+            Directory.CreateDirectory(_testDirectory);
+            File.WriteAllText(
+                _saveManager.GetSlotPath(1),
+                JsonConvert.SerializeObject(oldSave));
+
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            registry.Register(new FakeSaveMigration(1, data =>
+            {
+                data.PlayerData.CurrentHP = 42;
+                return data;
+            }));
+
+            SaveManager manager = new SaveManager(_testDirectory, registry, 2);
+
+            SaveData loaded = manager.Load(1);
+
+            Assert.That(loaded.SaveVersion, Is.EqualTo(2));
+            Assert.That(loaded.PlayerData.CurrentHP, Is.EqualTo(42));
+        }
+
+        [Test]
+        public void SaveManager_Load_WhenMigrationMissing_ShouldThrowInvalidDataException()
+        {
+            SaveData oldSave = CreateSampleSaveData();
+            oldSave.SaveVersion = 1;
+
+            Directory.CreateDirectory(_testDirectory);
+            File.WriteAllText(
+                _saveManager.GetSlotPath(1),
+                JsonConvert.SerializeObject(oldSave));
+
+            SaveManager manager = new SaveManager(
+                _testDirectory,
+                new SaveMigrationRegistry(),
+                2);
+
+            Assert.Throws<InvalidDataException>(() => manager.Load(1));
+        }
+
+        [Test]
+        public void SaveManager_Load_WhenBackupOlderVersion_ShouldMigrateRecoveredData()
+        {
+            SaveData oldSave = CreateSampleSaveData();
+            oldSave.SaveVersion = 1;
+
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            registry.Register(new FakeSaveMigration(1, data =>
+            {
+                data.PlayerData.CurrentHP = 42;
+                return data;
+            }));
+
+            SaveManager manager = new SaveManager(_testDirectory, registry, 2);
+
+            Directory.CreateDirectory(_testDirectory);
+            string primaryPath = manager.GetSlotPath(1);
+            File.WriteAllText(
+                primaryPath + ".bak",
+                JsonConvert.SerializeObject(oldSave));
+
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("已从备份文件恢复读取"));
+
+            SaveData loaded = manager.Load(1);
+
+            Assert.That(loaded.SaveVersion, Is.EqualTo(2));
+            Assert.That(loaded.PlayerData.CurrentHP, Is.EqualTo(42));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Migrate_ShouldApplyChainedMigrationsInOrder()
+        {
+            List<int> appliedSteps = new List<int>();
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+
+            registry.Register(new FakeSaveMigration(1, data =>
+            {
+                appliedSteps.Add(1);
+                data.PlayerData.CurrentHP += 1;
+                return data;
+            }));
+            registry.Register(new FakeSaveMigration(2, data =>
+            {
+                appliedSteps.Add(2);
+                data.PlayerData.CurrentHP *= 2;
+                return data;
+            }));
+
+            SaveData migrated = registry.Migrate(CreateSampleSaveData(), 3);
+
+            Assert.That(appliedSteps, Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(migrated.SaveVersion, Is.EqualTo(3));
+            Assert.That(migrated.PlayerData.CurrentHP, Is.EqualTo(152));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Migrate_WhenSameVersion_ShouldReturnSameInstance()
+        {
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            SaveData data = CreateSampleSaveData();
+
+            SaveData result = registry.Migrate(
+                data,
+                SaveData.CurrentVersion);
+
+            Assert.That(result, Is.SameAs(data));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Migrate_WhenSaveIsNewerThanTarget_ShouldThrow()
+        {
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            SaveData data = CreateSampleSaveData();
+            data.SaveVersion = 2;
+
+            Assert.Throws<InvalidDataException>(
+                () => registry.Migrate(data, 1));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Migrate_WhenMigrationReturnsNull_ShouldThrow()
+        {
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            registry.Register(new FakeSaveMigration(1, data => null));
+
+            Assert.Throws<InvalidDataException>(
+                () => registry.Migrate(CreateSampleSaveData(), 2));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Migrate_WhenMigrationThrows_ShouldWrapAndThrow()
+        {
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+            registry.Register(new FakeSaveMigration(1, data =>
+                throw new InvalidOperationException("boom")));
+
+            Assert.Throws<InvalidDataException>(
+                () => registry.Migrate(CreateSampleSaveData(), 2));
+        }
+
+        [Test]
+        public void SaveMigrationRegistry_Register_ShouldRejectInvalidMigration()
+        {
+            SaveMigrationRegistry registry = new SaveMigrationRegistry();
+
+            Assert.Throws<ArgumentNullException>(
+                () => registry.Register(null));
+
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => registry.Register(new FakeSaveMigration(0)));
+
+            Assert.Throws<ArgumentException>(
+                () => registry.Register(new FakeSaveMigration(1, null, 3)));
+
+            registry.Register(new FakeSaveMigration(1));
+
+            Assert.Throws<InvalidOperationException>(
+                () => registry.Register(new FakeSaveMigration(1)));
+        }
+
         private static SaveData CreateSampleSaveData()
         {
             SaveData data = new SaveData();
@@ -309,6 +630,30 @@ namespace NarrativeEchoes.Save.Tests
             data.NarrativeData.Variables[0].Value = marker;
 
             return data;
+        }
+
+        private sealed class FakeSaveMigration : ISaveMigration
+        {
+            private readonly Func<SaveData, SaveData> _migrate;
+
+            public FakeSaveMigration(
+                int fromVersion,
+                Func<SaveData, SaveData> migrate = null,
+                int? toVersion = null)
+            {
+                FromVersion = fromVersion;
+                ToVersion = toVersion ?? fromVersion + 1;
+                _migrate = migrate;
+            }
+
+            public int FromVersion { get; }
+
+            public int ToVersion { get; }
+
+            public SaveData Migrate(SaveData data)
+            {
+                return _migrate != null ? _migrate(data) : data;
+            }
         }
     }
 }
