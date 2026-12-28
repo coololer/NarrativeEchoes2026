@@ -1,30 +1,90 @@
 # Unity 文本与二进制资产区分：保证 diff 可读、避免行尾污染
+# 注意：这里只使用 binary（等价 -diff -merge -text），项目尚未启用 Git LFS；
+# 后续如迁移 LFS 请参考 docs/Git_LFS_Migration.md，不要直接在此改写历史。
 * text=auto
 
-*.unity      text eol=lf
-*.prefab     text eol=lf
-*.asset      text eol=lf
-*.mat        text eol=lf
-*.meta       text eol=lf
-*.controller text eol=lf
-*.anim       text eol=lf
+# ---- 文本资产（统一 LF） ----
+*.unity              text eol=lf
+*.prefab             text eol=lf
+*.asset              text eol=lf
+*.mat                text eol=lf
+*.meta               text eol=lf
+*.controller         text eol=lf
+*.anim               text eol=lf
 *.overrideController text eol=lf
-*.inputactions text eol=lf
-*.asmdef     text eol=lf
-*.json       text eol=lf
-*.md         text eol=lf
+*.inputactions       text eol=lf
+*.asmdef             text eol=lf
+*.shadergraph        text eol=lf
+*.json               text eol=lf
+*.md                 text eol=lf
+*.txt                text eol=lf
+*.yml                text eol=lf
+*.yaml               text eol=lf
+*.py                 text eol=lf
+*.sh                 text eol=lf
+.gitignore           text eol=lf
+.gitattributes       text eol=lf
 
-*.cs         text eol=lf diff=csharp
+*.cs                 text eol=lf diff=csharp
+*.shader             text eol=lf
+*.cginc              text eol=lf
+*.hlsl               text eol=lf
 
-*.dds binary
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.tga binary
-*.psd binary
-*.fbx binary
-*.obj binary
-*.wav binary
-*.mp3 binary
-*.ogg binary
-*.dll binary
+# ---- 二进制资产（不转行尾、不做文本 diff / merge） ----
+# 三维模型与字体
+*.star3d  binary
+*.fbx     binary
+*.obj     binary
+*.blend   binary
+*.glb     binary
+*.dds     binary
+*.ktx     binary
+*.ktx2    binary
+*.ttf     binary
+*.otf     binary
+*.woff    binary
+*.woff2   binary
+
+# 贴图与图像
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.tga     binary
+*.psd     binary
+*.bmp     binary
+*.gif     binary
+*.tif     binary
+*.tiff    binary
+*.webp    binary
+*.exr     binary
+*.hdr     binary
+*.ico     binary
+
+# 音频与视频
+*.wav     binary
+*.mp3     binary
+*.ogg     binary
+*.flac    binary
+*.aif     binary
+*.aiff    binary
+*.m4a     binary
+*.mp4     binary
+*.mov     binary
+*.webm    binary
+*.avi     binary
+
+# 压缩包、文档与原生库 / 可执行文件
+*.zip           binary
+*.7z            binary
+*.rar           binary
+*.gz            binary
+*.unitypackage  binary
+*.pdf           binary
+*.dll           binary
+*.so            binary
+*.dylib         binary
+*.a             binary
+*.lib           binary
+*.exe           binary
+*.bundle        binary
+*.unity3d       binary
