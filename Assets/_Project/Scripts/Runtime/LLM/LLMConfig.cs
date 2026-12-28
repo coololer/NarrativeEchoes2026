@@ -8,14 +8,16 @@ namespace NarrativeEchoes.LLM
     [Serializable]
     public sealed class LLMConfig
     {
+        // 默认配置与 Validate 保持一致：指向本机 Ollama，
+        // 无需 API Key 即可通过校验，作为缺少配置文件时的回退配置。
         [JsonProperty("provider")]
-        public LLMProviderType Provider = LLMProviderType.OpenAICompatible;
+        public LLMProviderType Provider = LLMProviderType.Ollama;
 
         [JsonProperty("baseUrl")]
-        public string BaseUrl = "https://api.openai.com/v1";
+        public string BaseUrl = "http://localhost:11434/v1";
 
         [JsonProperty("model")]
-        public string Model = "gpt-4o-mini";
+        public string Model = "qwen2.5:7b";
 
         [JsonProperty("apiKey")]
         public string ApiKey = string.Empty;
@@ -28,6 +30,11 @@ namespace NarrativeEchoes.LLM
 
         [JsonProperty("temperature")]
         public float Temperature = 0.7f;
+
+        // 默认开启 JSON 模式；不支持 response_format 参数的服务可关闭。
+        // 旧配置缺省该字段时保持 true，行为与升级前一致。
+        [JsonProperty("useJsonMode")]
+        public bool UseJsonMode = true;
 
         public const string ConfigFileName = "llm_config.json";
 
@@ -51,6 +58,7 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 创建默认配置。
+        /// 返回值应能通过 Validate，供缺少配置文件时降级使用。
         /// </summary>
         public static LLMConfig CreateDefault()
         {
@@ -62,21 +70,36 @@ namespace NarrativeEchoes.LLM
         /// 读取顺序：StreamingAssets/llm_config.json 为主，
         /// 缺失时回退 persistentDataPath/llm_config.json。
         /// 两处都不存在时返回默认配置，但不自动覆盖用户文件。
+        /// error 为面向 UI 的简短描述，不含本机绝对路径。
         /// </summary>
         public static bool TryLoad(
             out LLMConfig config,
             out string error)
         {
+            return TryLoad(out config, out error, out _);
+        }
+
+        /// <summary>
+        /// 加载本地配置，并返回包含完整路径的排查详情。
+        /// error 面向 UI（脱敏、无本机路径），detail 仅供日志排查。
+        /// </summary>
+        public static bool TryLoad(
+            out LLMConfig config,
+            out string error,
+            out string detail)
+        {
             return TryLoadFromPaths(
                 ConfigPath,
                 LocalConfigPath,
                 out config,
-                out error);
+                out error,
+                out detail);
         }
 
         /// <summary>
         /// 按显式路径加载配置，供主/回退路径约定使用及测试注入。
         /// 主路径存在但内容无效时直接失败，不会静默改用回退路径。
+        /// error 为面向 UI 的简短描述，不含本机绝对路径。
         /// </summary>
         public static bool TryLoadFromPaths(
             string primaryPath,
@@ -84,8 +107,28 @@ namespace NarrativeEchoes.LLM
             out LLMConfig config,
             out string error)
         {
+            return TryLoadFromPaths(
+                primaryPath,
+                fallbackPath,
+                out config,
+                out error,
+                out _);
+        }
+
+        /// <summary>
+        /// 按显式路径加载配置，并返回包含完整路径的排查详情。
+        /// error 面向 UI（脱敏、无本机路径），detail 仅供日志排查。
+        /// </summary>
+        public static bool TryLoadFromPaths(
+            string primaryPath,
+            string fallbackPath,
+            out LLMConfig config,
+            out string error,
+            out string detail)
+        {
             config = null;
             error = null;
+            detail = null;
 
             string sourcePath = null;
 
@@ -103,8 +146,9 @@ namespace NarrativeEchoes.LLM
             if (sourcePath == null)
             {
                 config = CreateDefault();
-                error = "未找到 LLM 配置文件，当前使用默认配置。" +
-                        $"已查找：{primaryPath}；{fallbackPath}";
+                error = "未找到 LLM 配置文件，当前使用默认配置。";
+                detail =
+                    $"未找到 LLM 配置文件。已查找：主配置={primaryPath}；回退配置={fallbackPath}";
                 return false;
             }
 
@@ -114,7 +158,8 @@ namespace NarrativeEchoes.LLM
 
                 if (string.IsNullOrWhiteSpace(json))
                 {
-                    error = $"LLM 配置文件为空：{sourcePath}";
+                    error = "LLM 配置文件为空。";
+                    detail = $"LLM 配置文件为空：{sourcePath}";
                     return false;
                 }
 
@@ -122,24 +167,36 @@ namespace NarrativeEchoes.LLM
 
                 if (config == null)
                 {
-                    config = null;
-                    error = $"LLM 配置解析结果为空：{sourcePath}";
+                    error = "LLM 配置解析结果为空。";
+                    detail = $"LLM 配置解析结果为空：{sourcePath}";
                     return false;
                 }
 
                 if (!config.Validate(out string validationError))
                 {
                     config = null;
-                    error = $"LLM 配置无效（{sourcePath}）：{validationError}";
+                    error = $"LLM 配置无效：{validationError}";
+                    detail =
+                        $"LLM 配置无效（{sourcePath}）：{validationError}";
                     return false;
                 }
 
                 return true;
             }
+            catch (JsonException exception)
+            {
+                config = null;
+                error = "LLM 配置文件格式错误，请检查 JSON 语法。";
+                detail =
+                    $"解析 LLM 配置文件失败（{sourcePath}）：{exception.Message}";
+                return false;
+            }
             catch (Exception exception)
             {
-                error = $"读取 LLM 配置失败（{sourcePath}）：{exception.Message}";
                 config = null;
+                error = "读取 LLM 配置文件失败，请检查文件权限。";
+                detail =
+                    $"读取 LLM 配置文件失败（{sourcePath}）：{exception.Message}";
                 return false;
             }
         }

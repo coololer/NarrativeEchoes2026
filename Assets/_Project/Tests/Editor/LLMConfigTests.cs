@@ -16,15 +16,58 @@ namespace NarrativeEchoes.Tests
 
             Assert.IsNotNull(config);
             Assert.AreEqual(
-                LLMProviderType.OpenAICompatible,
+                LLMProviderType.Ollama,
                 config.Provider);
             Assert.AreEqual(
-                "https://api.openai.com/v1",
+                "http://localhost:11434/v1",
                 config.BaseUrl);
-            Assert.AreEqual("gpt-4o-mini", config.Model);
+            Assert.AreEqual("qwen2.5:7b", config.Model);
+            Assert.AreEqual(string.Empty, config.ApiKey);
             Assert.AreEqual(8, config.TimeoutSeconds);
             Assert.AreEqual(512, config.MaxTokens);
             Assert.AreEqual(0.7f, config.Temperature);
+            Assert.IsTrue(config.UseJsonMode);
+        }
+
+        [Test]
+        public void CreateDefault_ShouldPassValidate()
+        {
+            LLMConfig config = LLMConfig.CreateDefault();
+
+            bool result = config.Validate(out string error);
+
+            Assert.IsTrue(result, error);
+            Assert.IsNull(error);
+        }
+
+        [Test]
+        public void Deserialize_WithoutUseJsonMode_ShouldDefaultToTrue()
+        {
+            const string json =
+                "{\"provider\":1,\"baseUrl\":\"http://localhost:11434/v1\"," +
+                "\"model\":\"llama3\",\"apiKey\":\"\",\"timeoutSeconds\":8," +
+                "\"maxTokens\":512,\"temperature\":0.7}";
+
+            LLMConfig config =
+                JsonConvert.DeserializeObject<LLMConfig>(json);
+
+            Assert.IsNotNull(config);
+            Assert.IsTrue(config.UseJsonMode);
+        }
+
+        [Test]
+        public void Deserialize_UseJsonModeFalse_ShouldBePreserved()
+        {
+            const string json = "{\"useJsonMode\":false}";
+
+            LLMConfig config =
+                JsonConvert.DeserializeObject<LLMConfig>(json);
+
+            Assert.IsNotNull(config);
+            Assert.IsFalse(config.UseJsonMode);
+            StringAssert.Contains(
+                "\"useJsonMode\":false",
+                JsonConvert.SerializeObject(config));
         }
 
         [Test]
@@ -46,6 +89,9 @@ namespace NarrativeEchoes.Tests
         public void Validate_OpenAIWithoutApiKey_ShouldFail()
         {
             LLMConfig config = LLMConfig.CreateDefault();
+            config.Provider = LLMProviderType.OpenAICompatible;
+            config.BaseUrl = "https://api.openai.com/v1";
+            config.Model = "gpt-4o-mini";
             config.ApiKey = string.Empty;
 
             bool result = config.Validate(out string error);
@@ -205,12 +251,18 @@ namespace NarrativeEchoes.Tests
                     primaryPath,
                     fallbackPath,
                     out LLMConfig config,
-                    out string error);
+                    out string error,
+                    out string detail);
 
                 Assert.IsFalse(loaded);
                 Assert.IsNotNull(config);
+                Assert.IsTrue(config.Validate(out _));
                 Assert.AreEqual(8, config.TimeoutSeconds);
                 StringAssert.Contains("未找到 LLM 配置文件", error);
+                StringAssert.DoesNotContain(primaryPath, error);
+                StringAssert.DoesNotContain(directory, error);
+                StringAssert.Contains(primaryPath, detail);
+                StringAssert.Contains(fallbackPath, detail);
             }
             finally
             {
@@ -234,11 +286,53 @@ namespace NarrativeEchoes.Tests
                     primaryPath,
                     fallbackPath,
                     out LLMConfig config,
-                    out string error);
+                    out string error,
+                    out string detail);
 
                 Assert.IsFalse(loaded);
                 Assert.IsNull(config);
-                StringAssert.Contains(primaryPath, error);
+                StringAssert.Contains("格式错误", error);
+                StringAssert.DoesNotContain(primaryPath, error);
+                StringAssert.DoesNotContain(directory, error);
+                StringAssert.Contains(primaryPath, detail);
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
+        public void TryLoadFromPaths_InvalidConfig_ShouldSeparateUiErrorFromDetail()
+        {
+            string directory = CreateTempDirectory();
+
+            try
+            {
+                string primaryPath = Path.Combine(directory, "primary.json");
+                string fallbackPath = Path.Combine(directory, "fallback.json");
+                LLMConfig invalid = LLMConfig.CreateDefault();
+                invalid.Provider = LLMProviderType.OpenAICompatible;
+                invalid.BaseUrl = "https://api.openai.com/v1";
+                invalid.ApiKey = string.Empty;
+                File.WriteAllText(
+                    primaryPath,
+                    JsonConvert.SerializeObject(invalid));
+
+                bool loaded = LLMConfig.TryLoadFromPaths(
+                    primaryPath,
+                    fallbackPath,
+                    out LLMConfig config,
+                    out string error,
+                    out string detail);
+
+                Assert.IsFalse(loaded);
+                Assert.IsNull(config);
+                StringAssert.Contains("API Key", error);
+                StringAssert.DoesNotContain(primaryPath, error);
+                StringAssert.DoesNotContain(directory, error);
+                StringAssert.Contains(primaryPath, detail);
+                StringAssert.Contains("API Key", detail);
             }
             finally
             {

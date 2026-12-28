@@ -20,9 +20,14 @@ namespace NarrativeEchoes.LLM
         private readonly LLMClient _client;
         private readonly PromptBuilder _promptBuilder;
         private readonly DialogueHistory _history;
+        private readonly bool _ownsClient;
 
         private bool _disposed;
 
+        /// <summary>
+        /// 使用服务自建的 LLMClient。
+        /// 服务拥有该客户端，Dispose 时会一并释放。
+        /// </summary>
         public LLMDialogueService(
             LLMConfig config,
             DialogueHistory history,
@@ -37,6 +42,32 @@ namespace NarrativeEchoes.LLM
             _promptBuilder = promptBuilder ?? new PromptBuilder();
 
             _client = new LLMClient(_config);
+            _ownsClient = true;
+        }
+
+        /// <summary>
+        /// 使用外部注入的 LLMClient 创建对话服务，便于测试替换传输层。
+        /// 默认 ownsClient=false：Dispose 只标记服务失效，不释放外部客户端；
+        /// 只有调用方显式传入 ownsClient=true 时才由服务负责释放。
+        /// </summary>
+        public LLMDialogueService(
+            LLMConfig config,
+            DialogueHistory history,
+            LLMClient client,
+            PromptBuilder promptBuilder = null,
+            bool ownsClient = false)
+        {
+            _config = config ??
+                throw new ArgumentNullException(nameof(config));
+
+            _history = history ??
+                throw new ArgumentNullException(nameof(history));
+
+            _client = client ??
+                throw new ArgumentNullException(nameof(client));
+
+            _promptBuilder = promptBuilder ?? new PromptBuilder();
+            _ownsClient = ownsClient;
         }
 
         /// <summary>
@@ -84,13 +115,17 @@ namespace NarrativeEchoes.LLM
             cancellationToken.ThrowIfCancellationRequested();
 
             // 2. 创建请求。
+            // useJsonMode=false 时不携带 response_format，
+            // 兼容不支持该参数的服务；Prompt 仍要求模型输出 JSON。
             LLMRequest request = new LLMRequest
             {
                 Model = _config.Model,
                 Messages = messages,
                 Temperature = _config.Temperature,
                 MaxTokens = _config.MaxTokens,
-                ResponseFormat = LLMResponseFormat.JsonObject()
+                ResponseFormat = _config.UseJsonMode
+                    ? LLMResponseFormat.JsonObject()
+                    : null
             };
 
             // 3. 发送 HTTP 请求。
@@ -149,7 +184,12 @@ namespace NarrativeEchoes.LLM
             }
 
             _disposed = true;
-            _client.Dispose();
+
+            // 只释放自己创建的客户端，避免误释放外部注入的共享实例。
+            if (_ownsClient)
+            {
+                _client.Dispose();
+            }
         }
 
         private void ThrowIfDisposed()
