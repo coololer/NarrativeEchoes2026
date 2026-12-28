@@ -16,6 +16,10 @@ namespace NarrativeEchoes.Editor.Presentation
         public static void Build()
         {
             DuskCourtAssetFactory.PrepareAll();
+            LiyinRigBaker.Author();
+            GuardianRigBaker.Author();
+            DuskCourtPropBaker.Author();
+            DuskCourtFoliageAuthor.Author();
             EditorSceneManager.OpenScene(ScenePath);
             Camera stageCamera = Camera.main;
 
@@ -25,13 +29,11 @@ namespace NarrativeEchoes.Editor.Presentation
                     "测试场景缺少 Main Camera。");
             }
 
-            Transform gameplayCamera = stageCamera.transform;
-            DuskCourtEnvironmentBuilder.Build(
-                stageCamera,
-                gameplayCamera);
-            DuskCourtActorBuilder.Build(gameplayCamera);
+            DuskCourtEnvironmentBuilder.Build(stageCamera);
+            DuskCourtActorBuilder.Build();
             DuskCourtStageBuilder.Build();
             DuskCourtNarrativeBuilder.Build();
+            DuskCourtPickupBuilder.Build();
             DuskCourtUiBuilder.Build();
             DuskCourtArchiveUiBuilder.Build();
             DuskCourtAudioBuilder.Build();

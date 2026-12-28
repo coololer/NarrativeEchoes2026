@@ -40,10 +40,10 @@ namespace NarrativeEchoes.UI
         private Renderer[] _amberRenderers;
 
         [SerializeField]
-        private SpriteRenderer[] _botanyRenderers;
+        private Renderer[] _botanyRenderers;
 
         [SerializeField]
-        private SpriteRenderer[] _canopyRenderers;
+        private Renderer[] _canopyRenderers;
 
         [SerializeField]
         private Light[] _bayLights;
@@ -157,8 +157,8 @@ namespace NarrativeEchoes.UI
             }
 
             _to = target;
-            _fromBotany = CaptureSpriteColors(_botanyRenderers);
-            _fromCanopy = CaptureSpriteColors(_canopyRenderers);
+            _fromBotany = CaptureRendererColors(_botanyRenderers);
+            _fromCanopy = CaptureRendererColors(_canopyRenderers);
             _fromSunDiscColor =
                 ReadDisplayedColor(_sunDisc, _baseState.SunColor);
             _elapsed = 0f;
@@ -271,8 +271,8 @@ namespace NarrativeEchoes.UI
             _baseState.TestimonyLightIntensity =
                 ReadLightIntensity(_testimonyLights);
 
-            Color[] botany = CaptureSpriteColors(_botanyRenderers);
-            Color[] canopy = CaptureSpriteColors(_canopyRenderers);
+            Color[] botany = CaptureRendererColors(_botanyRenderers);
+            Color[] canopy = CaptureRendererColors(_canopyRenderers);
             _baseState.BotanyTint =
                 botany.Length > 0 ? botany[0] : Color.white;
             _baseState.CanopyTint =
@@ -312,12 +312,12 @@ namespace NarrativeEchoes.UI
                         eased));
             }
 
-            ApplySpriteTint(
+            ApplyRendererTint(
                 _botanyRenderers,
                 _fromBotany,
                 _to != null ? _to.BotanyTint : preset.BotanyTint,
                 eased);
-            ApplySpriteTint(
+            ApplyRendererTint(
                 _canopyRenderers,
                 _fromCanopy,
                 _to != null ? _to.CanopyTint : preset.CanopyTint,
@@ -413,8 +413,8 @@ namespace NarrativeEchoes.UI
             renderer.SetPropertyBlock(Block);
         }
 
-        private static void ApplySpriteTint(
-            SpriteRenderer[] renderers,
+        private void ApplyRendererTint(
+            Renderer[] renderers,
             Color[] from,
             Color target,
             float eased)
@@ -434,8 +434,13 @@ namespace NarrativeEchoes.UI
                 Color start = from != null && i < from.Length
                     ? from[i]
                     : target;
-                renderers[i].color =
-                    Color.LerpUnclamped(start, target, eased);
+                Color tint = Color.LerpUnclamped(start, target, eased);
+                Block.Clear();
+                // 植被卡片是透明裁剪材质，基色 Alpha 固定为 1 避免改变裁剪阈值
+                Block.SetColor(
+                    BaseColorId,
+                    new Color(tint.r, tint.g, tint.b, 1f));
+                renderers[i].SetPropertyBlock(Block);
             }
         }
 
@@ -463,8 +468,7 @@ namespace NarrativeEchoes.UI
             }
         }
 
-        private static Color[] CaptureSpriteColors(
-            SpriteRenderer[] renderers)
+        private static Color[] CaptureRendererColors(Renderer[] renderers)
         {
             if (renderers == null)
             {
@@ -475,12 +479,35 @@ namespace NarrativeEchoes.UI
 
             for (int i = 0; i < renderers.Length; i++)
             {
-                colors[i] = renderers[i] != null
-                    ? renderers[i].color
-                    : Color.white;
+                colors[i] = ReadRendererColor(renderers[i]);
             }
 
             return colors;
+        }
+
+        private static Color ReadRendererColor(Renderer renderer)
+        {
+            if (renderer == null)
+            {
+                return Color.white;
+            }
+
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            block.Clear();
+            renderer.GetPropertyBlock(block);
+
+            if (!block.isEmpty && block.HasColor(BaseColorId))
+            {
+                return block.GetColor(BaseColorId);
+            }
+
+            if (renderer.sharedMaterial != null &&
+                renderer.sharedMaterial.HasProperty(BaseColorId))
+            {
+                return renderer.sharedMaterial.GetColor(BaseColorId);
+            }
+
+            return Color.white;
         }
 
         private Color ReadDisplayedColor(

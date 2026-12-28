@@ -24,6 +24,12 @@ namespace NarrativeEchoes.Editor.Presentation
         private const float CoreX = 4.2f;
         private const float CoreZ = 40.8f;
 
+        private const float FollowFieldOfView = 49f;
+        private const float FollowCameraPitch = 17f;
+        // 与教程取景一致：注视点 (0, 1.21, 0)、距离 4.8、俯仰 17° 时的眼位
+        private static readonly Vector3 FollowCameraPosition =
+            new Vector3(0f, 2.613f, -4.591f);
+
         private static readonly Vector3[] EncounterPositions =
         {
             new Vector3(-10.87f, 0f, 11.46f),
@@ -44,6 +50,7 @@ namespace NarrativeEchoes.Editor.Presentation
             }
 
             ConfigureCameraPostProcessing(camera);
+            ConfigureFollowCamera(camera);
             VolumeProfile profile = EnsureVolumeProfile();
             Transform root = new GameObject(RootName).transform;
 
@@ -73,6 +80,34 @@ namespace NarrativeEchoes.Editor.Presentation
                 camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             EditorUtility.SetDirty(camera.gameObject);
+        }
+
+        private static void ConfigureFollowCamera(Camera camera)
+        {
+            CameraFollow follow = camera.GetComponent<CameraFollow>();
+            if (follow == null)
+            {
+                follow = camera.gameObject.AddComponent<CameraFollow>();
+            }
+
+            GameObject targetObject = GameObject.Find("CameraTarget");
+            SerializedObject serialized = new SerializedObject(follow);
+            if (targetObject != null)
+            {
+                serialized.FindProperty("_target").objectReferenceValue =
+                    targetObject.transform;
+            }
+            serialized.FindProperty("_collisionMask").intValue = 1;
+            serialized.FindProperty("_fieldOfView").floatValue =
+                FollowFieldOfView;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(follow);
+
+            camera.fieldOfView = FollowFieldOfView;
+            camera.transform.SetPositionAndRotation(
+                FollowCameraPosition,
+                Quaternion.Euler(FollowCameraPitch, 0f, 0f));
+            EditorUtility.SetDirty(camera);
         }
 
         private static VolumeProfile EnsureVolumeProfile()
@@ -323,6 +358,8 @@ namespace NarrativeEchoes.Editor.Presentation
             List<Renderer> roseCrowns = new List<Renderer>();
             List<Renderer> sageCrowns = new List<Renderer>();
             List<Renderer> amberRenderers = new List<Renderer>();
+            List<Renderer> botany = new List<Renderer>();
+            List<Renderer> canopy = new List<Renderer>();
             MeshRenderer[] meshes =
                 visuals.GetComponentsInChildren<MeshRenderer>(true);
 
@@ -342,22 +379,14 @@ namespace NarrativeEchoes.Editor.Presentation
                 {
                     amberRenderers.Add(meshes[i]);
                 }
-            }
 
-            List<SpriteRenderer> botany = new List<SpriteRenderer>();
-            List<SpriteRenderer> canopy = new List<SpriteRenderer>();
-            SpriteRenderer[] sprites =
-                visuals.GetComponentsInChildren<SpriteRenderer>(true);
-
-            for (int i = 0; i < sprites.Length; i++)
-            {
-                if (sprites[i].name.StartsWith("Botany_"))
+                if (meshes[i].name == "Botany")
                 {
-                    botany.Add(sprites[i]);
+                    botany.Add(meshes[i]);
                 }
-                else if (sprites[i].name.StartsWith("Canopy_"))
+                else if (meshes[i].name == "Canopy")
                 {
-                    canopy.Add(sprites[i]);
+                    canopy.Add(meshes[i]);
                 }
             }
 

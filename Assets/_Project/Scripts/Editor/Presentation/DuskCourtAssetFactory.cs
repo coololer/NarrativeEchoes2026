@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace NarrativeEchoes.Editor.Presentation
 {
@@ -67,12 +68,16 @@ namespace NarrativeEchoes.Editor.Presentation
                 EnvironmentRoot + "SakuraCanopyRects.json",
                 "Canopy",
                 true);
+            ConfigureGroundTexture(
+                EnvironmentRoot + "MeadowGround.png");
 
-            CreateLitMaterial(
+            // 草地贴图按世界约每 3 米平铺一次，并用暮色冷调压低饱和度
+            CreateGroundMaterial(
                 "CourtGround",
-                new Color(0.085f, 0.16f, 0.15f),
-                0.02f,
-                0.22f);
+                EnvironmentRoot + "MeadowGround.png",
+                new Color(0.58f, 0.64f, 0.56f),
+                10f,
+                0.08f);
             CreateLitMaterial(
                 "CourtStone",
                 new Color(0.16f, 0.22f, 0.25f),
@@ -130,7 +135,34 @@ namespace NarrativeEchoes.Editor.Presentation
                 "DuskSun",
                 new Color(1f, 0.74f, 0.56f),
                 new Color(1f, 0.74f, 0.56f));
+            // 药水液体与封面封蜡用带自发光的 Lit，暮色下仍能被一眼认出
+            CreateGlowMaterial(
+                "CourtPotionCoral",
+                new Color(0.74f, 0.26f, 0.26f),
+                new Color(0.62f, 0.19f, 0.19f));
+            CreateGlowMaterial(
+                "CourtPotionAzure",
+                new Color(0.24f, 0.50f, 0.80f),
+                new Color(0.16f, 0.38f, 0.74f));
+            CreateLitMaterial(
+                "CourtLogCover",
+                new Color(0.13f, 0.17f, 0.30f),
+                0f,
+                0.34f);
+            CreateLitMaterial(
+                "CourtLogPages",
+                new Color(0.86f, 0.82f, 0.70f),
+                0f,
+                0.16f);
             CreateBackdropMaterial();
+            CreateCutoutMaterial(
+                "CourtBotanyCutout",
+                EnvironmentRoot + "MeadowBotany.png",
+                0.34f);
+            CreateCutoutMaterial(
+                "CourtCanopyCutout",
+                EnvironmentRoot + "SakuraCanopy.png",
+                0.39f);
             AssetDatabase.SaveAssets();
         }
 
@@ -234,10 +266,13 @@ namespace NarrativeEchoes.Editor.Presentation
 
             importer.textureType = TextureImporterType.Default;
             importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
+            importer.mipmapEnabled = true;
+            importer.mipMapsPreserveCoverage = true;
+            importer.alphaTestReferenceValue = 0.34f;
             importer.filterMode = FilterMode.Bilinear;
+            importer.anisoLevel = 8;
             importer.textureCompression =
-                TextureImporterCompression.Uncompressed;
+                TextureImporterCompression.CompressedHQ;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.SaveAndReimport();
 
@@ -285,6 +320,58 @@ namespace NarrativeEchoes.Editor.Presentation
             }
         }
 
+        private static void ConfigureGroundTexture(string path)
+        {
+            TextureImporter importer =
+                AssetImporter.GetAtPath(path) as TextureImporter;
+
+            if (importer == null)
+            {
+                throw new InvalidOperationException(
+                    "找不到地面纹理：" + path);
+            }
+
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = true;
+            importer.mipmapEnabled = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.anisoLevel = 8;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.maxTextureSize = 1024;
+            importer.textureCompression =
+                TextureImporterCompression.CompressedHQ;
+            importer.SaveAndReimport();
+        }
+
+        private static void CreateGroundMaterial(
+            string name,
+            string texturePath,
+            Color tint,
+            float tiling,
+            float smoothness)
+        {
+            Texture2D texture =
+                AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+
+            if (texture == null)
+            {
+                throw new InvalidOperationException(
+                    "找不到地面纹理：" + texturePath);
+            }
+
+            Material material = EnsureMaterial(name);
+            material.SetTexture("_BaseMap", texture);
+            material.SetTextureScale(
+                "_BaseMap",
+                new Vector2(tiling, tiling));
+            material.SetTextureOffset("_BaseMap", Vector2.zero);
+            material.SetColor("_BaseColor", tint);
+            material.SetColor("_Color", tint);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", smoothness);
+            EditorUtility.SetDirty(material);
+        }
+
         private static void CreateLitMaterial(
             string name,
             Color color,
@@ -322,6 +409,24 @@ namespace NarrativeEchoes.Editor.Presentation
             EditorUtility.SetDirty(material);
         }
 
+        private static void CreateGlowMaterial(
+            string name,
+            Color color,
+            Color emission)
+        {
+            Material material = EnsureMaterial(name);
+            material.SetColor("_BaseColor", color);
+            material.SetColor("_Color", color);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.42f);
+            material.SetColor("_EmissionColor", emission);
+            material.SetTexture("_EmissionMap", Texture2D.whiteTexture);
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags =
+                MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(material);
+        }
+
         private static void CreateBackdropMaterial()
         {
             string path = MaterialRoot + "PaperBackdrop.mat";
@@ -336,6 +441,36 @@ namespace NarrativeEchoes.Editor.Presentation
             }
 
             material.renderQueue = 2900;
+            EditorUtility.SetDirty(material);
+        }
+
+        private static void CreateCutoutMaterial(
+            string name,
+            string texturePath,
+            float cutoff)
+        {
+            Texture2D texture =
+                AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+
+            if (texture == null)
+            {
+                throw new InvalidOperationException(
+                    "找不到植被图谱纹理：" + texturePath);
+            }
+
+            Material material = EnsureMaterial(name);
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_Color", Color.white);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.1f);
+            material.SetFloat("_AlphaClip", 1f);
+            material.SetFloat("_Cutoff", cutoff);
+            // 叶片卡片是单面四边形，关闭背面剔除后从任意方向都能看到
+            material.SetFloat("_Cull", 0f);
+            material.EnableKeyword("_ALPHATEST_ON");
+            material.SetOverrideTag("RenderType", "TransparentCutout");
+            material.renderQueue = (int)RenderQueue.AlphaTest;
             EditorUtility.SetDirty(material);
         }
 

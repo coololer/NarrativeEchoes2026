@@ -1,0 +1,16 @@
+Liyin jump motion capture
+
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+Carnegie Mellon University Graphics Lab Motion Capture Database
+https://mocap.cs.cmu.edu/
+Subject 118, trial 02, Jump, captured at 120 fps
+https://mocap.cs.cmu.edu/search.php?subjectnumber=118
+Subject 127, trial 27, Run Jump Over, captured at 120 fps
+https://mocap.cs.cmu.edu/search.php?subjectnumber=127
+
+The original Acclaim captures were converted to Humanoid FBX, trimmed at
+takeoff and touchdown, and made in-place for the game controller.
+The database permits use in commercial products. Direct resale of its
+motion data, including converted data, is excluded by the source terms.

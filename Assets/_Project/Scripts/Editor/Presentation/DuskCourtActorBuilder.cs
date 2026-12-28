@@ -5,93 +5,36 @@ using UnityEngine;
 namespace NarrativeEchoes.Editor.Presentation
 {
     /// <summary>
-    /// 在保留现有交互、碰撞和数值组件的前提下，把占位模型换成提灯偶与记忆纸偶。
+    /// 在保留现有交互、碰撞和数值组件的前提下，把占位模型换成人形主角与生物模型。
     /// </summary>
     internal static class DuskCourtActorBuilder
     {
         private const string PuppetRootName = "LanternPuppetVisual";
         private const string PaperRootName = "PaperPortraitVisual";
+        private const string LiyinVisualName = "LiyinVisual";
+        private const string GuardianVisualName = "GuardianVisual";
+        private const string LiyinPrefabPath =
+            "Assets/_Project/Prefabs/Characters/LiyinRodin.prefab";
+        private const string GuardianPrefabRoot =
+            "Assets/_Project/Prefabs/Characters/Guardians/";
 
-        public static void Build(Transform cameraTransform)
+        public static void Build()
         {
-            BuildPlayer();
-            BuildPaperActor(
-                "NPC_Yan",
-                "Yan.png",
-                1.5f,
-                -1f,
-                0.1f,
-                24,
-                cameraTransform);
-            BuildPaperActor(
-                "NPC_Zhuo",
-                "Zhuo.png",
-                1.42f,
-                -1f,
-                1.4f,
-                25,
-                cameraTransform);
-            BuildPaperActor(
-                "NPC_Lan",
-                "Lan.png",
-                1.36f,
-                -1f,
-                2.8f,
-                23,
-                cameraTransform);
-            BuildPaperActor(
-                "NPC_Ya",
-                "Ya.png",
-                1.05f,
-                -1f,
-                4f,
-                26,
-                cameraTransform);
-            BuildPaperActor(
-                "NPC_Plain",
-                "PlainGuard.png",
-                1.46f,
-                -1f,
-                5.1f,
-                22,
-                cameraTransform);
-            BuildPaperActor(
-                "TestNPC",
-                "PlainGuard.png",
-                1.62f,
-                -1f,
-                3.4f,
-                22,
-                cameraTransform);
-            BuildPaperActor(
-                "ManualTest_Enemy",
-                "GuardianBud.png",
-                1.18f,
-                0f,
-                1.8f,
-                27,
-                cameraTransform);
-            BuildPaperActor(
-                "Enemy_Slime (1)",
-                "GuardianWarden.png",
-                1.52f,
-                0f,
-                2.2f,
-                28,
-                cameraTransform);
-            BuildPaperActor(
-                "Enemy_Slime (2)",
-                "GuardianCore.png",
-                1.82f,
-                0f,
-                3.7f,
-                29,
-                cameraTransform);
-
-            // 三处遭遇点：入口西侧（ManualTest_Enemy）、中段、北端核心前
+            // 敌人先摆位，视觉朝向按最终位置计算
             PlaceActor("Enemy_Slime (1)", -6.4f, 26.5f);
             PlaceActor("Enemy_Slime (2)", 3.6f, 35f);
             RemoveActor("Enemy_Slime");
+
+            BuildPlayer();
+            BuildGuardianActor("NPC_Yan", "mon_mossling");
+            BuildGuardianActor("NPC_Zhuo", "mon_emberkit");
+            BuildGuardianActor("NPC_Lan", "mon_dewfin");
+            BuildGuardianActor("NPC_Ya", "mon_vespera_baby");
+            BuildGuardianActor("NPC_Plain", "mon_vespera");
+            BuildGuardianActor("TestNPC", "mon_vespera_ult");
+            BuildGuardianActor("ManualTest_Enemy", "mon_lumina_baby");
+            BuildGuardianActor("Enemy_Slime (1)", "mon_lumina");
+            BuildGuardianActor("Enemy_Slime (2)", "mon_lumina_ult");
         }
 
         private static void PlaceActor(string actorName, float x, float z)
@@ -127,146 +70,71 @@ namespace NarrativeEchoes.Editor.Presentation
         {
             Transform player = Find("Player");
             DestroyGeneratedChild(player, PuppetRootName);
+            DestroyGeneratedChild(player, LiyinVisualName);
             RemoveComponents<LanternPuppetVisual>(player);
+            RemoveComponents<CharacterRigVisual>(player);
             DisableExistingRenderers(player);
 
-            Transform visual = new GameObject(PuppetRootName).transform;
-            visual.SetParent(player, false);
-            visual.localPosition = new Vector3(0f, -1f, 0f);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                LiyinPrefabPath);
 
-            Transform body = new GameObject("BodyPivot").transform;
-            body.SetParent(visual, false);
+            if (prefab == null)
+            {
+                throw new System.InvalidOperationException(
+                    "缺少主角模型预制体：" + LiyinPrefabPath);
+            }
 
-            Material porcelain =
-                DuskCourtAssetFactory.LoadMaterial("PuppetPorcelain");
-            Material ink =
-                DuskCourtAssetFactory.LoadMaterial("PuppetInkCloth");
-            Material moss =
-                DuskCourtAssetFactory.LoadMaterial("PuppetMoss");
-            Material coral =
-                DuskCourtAssetFactory.LoadMaterial("PuppetCoral");
+            GameObject visualInstance =
+                (GameObject)PrefabUtility.InstantiatePrefab(
+                    prefab,
+                    player);
+            visualInstance.name = LiyinVisualName;
+            // 胶囊底离地有 skinWidth(0.08) 的间隙，待机动画脚尖再抬高约 0.02，
+            // 视觉件按实测下移 0.061，让双脚正好落在碰撞地面上。
+            visualInstance.transform.localPosition =
+                new Vector3(0f, -1.061f, 0f);
+            visualInstance.transform.localRotation =
+                Quaternion.identity;
+
+            Animator animator =
+                visualInstance.GetComponentInChildren<Animator>();
+            Transform hand =
+                FindDescendant(visualInstance.transform, "RightHand");
+
+            Transform lantern =
+                new GameObject("LanternPivot").transform;
+            lantern.SetParent(
+                hand != null ? hand : visualInstance.transform,
+                false);
+
+            if (hand != null)
+            {
+                lantern.position = hand.position;
+                lantern.rotation = Quaternion.identity;
+
+                // FBX 骨骼层级带有放大倍率，按目标世界尺寸反算本地缩放。
+                const float lanternWorldScale = 0.9f;
+                Vector3 handScale = hand.lossyScale;
+                lantern.localScale = new Vector3(
+                    lanternWorldScale /
+                        Mathf.Max(0.0001f, Mathf.Abs(handScale.x)),
+                    lanternWorldScale /
+                        Mathf.Max(0.0001f, Mathf.Abs(handScale.y)),
+                    lanternWorldScale /
+                        Mathf.Max(0.0001f, Mathf.Abs(handScale.z)));
+            }
+            else
+            {
+                lantern.localPosition =
+                    new Vector3(0.3f, 0.95f, 0.05f);
+                lantern.localRotation = Quaternion.identity;
+            }
+
             Material brass =
                 DuskCourtAssetFactory.LoadMaterial("CourtBrass");
             Material amber =
                 DuskCourtAssetFactory.LoadMaterial("LanternAmber");
 
-            AddPart(
-                body,
-                "Robe",
-                PrimitiveType.Cylinder,
-                new Vector3(0f, 0.43f, 0f),
-                new Vector3(0.31f, 0.37f, 0.27f),
-                Quaternion.identity,
-                moss);
-            AddPart(
-                body,
-                "Torso",
-                PrimitiveType.Capsule,
-                new Vector3(0f, 0.86f, 0f),
-                new Vector3(0.27f, 0.32f, 0.23f),
-                Quaternion.identity,
-                ink);
-            AddPart(
-                body,
-                "Mantle",
-                PrimitiveType.Sphere,
-                new Vector3(0f, 0.9f, -0.13f),
-                new Vector3(0.52f, 0.58f, 0.17f),
-                Quaternion.identity,
-                coral);
-            AddPart(
-                body,
-                "Hood",
-                PrimitiveType.Sphere,
-                new Vector3(0f, 1.46f, -0.03f),
-                new Vector3(0.38f, 0.38f, 0.33f),
-                Quaternion.identity,
-                ink);
-            AddPart(
-                body,
-                "Face",
-                PrimitiveType.Sphere,
-                new Vector3(0f, 1.45f, 0.15f),
-                new Vector3(0.26f, 0.29f, 0.13f),
-                Quaternion.identity,
-                porcelain);
-            AddPart(
-                body,
-                "EyeLeft",
-                PrimitiveType.Sphere,
-                new Vector3(-0.052f, 1.47f, 0.218f),
-                new Vector3(0.032f, 0.045f, 0.022f),
-                Quaternion.identity,
-                ink);
-            AddPart(
-                body,
-                "EyeRight",
-                PrimitiveType.Sphere,
-                new Vector3(0.052f, 1.47f, 0.218f),
-                new Vector3(0.032f, 0.045f, 0.022f),
-                Quaternion.identity,
-                ink);
-            AddPart(
-                body,
-                "Scarf",
-                PrimitiveType.Cylinder,
-                new Vector3(0f, 1.2f, 0f),
-                new Vector3(0.32f, 0.06f, 0.27f),
-                Quaternion.identity,
-                coral);
-            AddPart(
-                body,
-                "ArmLeft",
-                PrimitiveType.Capsule,
-                new Vector3(-0.285f, 0.91f, 0f),
-                new Vector3(0.085f, 0.26f, 0.085f),
-                Quaternion.Euler(0f, 0f, 12f),
-                ink);
-            AddPart(
-                body,
-                "ArmRight",
-                PrimitiveType.Capsule,
-                new Vector3(0.285f, 0.91f, 0f),
-                new Vector3(0.085f, 0.26f, 0.085f),
-                Quaternion.Euler(0f, 0f, -12f),
-                ink);
-            AddPart(
-                body,
-                "HandLeft",
-                PrimitiveType.Sphere,
-                new Vector3(-0.345f, 0.7f, 0f),
-                new Vector3(0.11f, 0.11f, 0.11f),
-                Quaternion.identity,
-                porcelain);
-            AddPart(
-                body,
-                "HandRight",
-                PrimitiveType.Sphere,
-                new Vector3(0.345f, 0.7f, 0.02f),
-                new Vector3(0.11f, 0.11f, 0.11f),
-                Quaternion.identity,
-                porcelain);
-            AddPart(
-                body,
-                "FootLeft",
-                PrimitiveType.Sphere,
-                new Vector3(-0.13f, 0.1f, 0.07f),
-                new Vector3(0.16f, 0.12f, 0.24f),
-                Quaternion.identity,
-                moss);
-            AddPart(
-                body,
-                "FootRight",
-                PrimitiveType.Sphere,
-                new Vector3(0.13f, 0.1f, 0.07f),
-                new Vector3(0.16f, 0.12f, 0.24f),
-                Quaternion.identity,
-                moss);
-
-            Transform lantern =
-                new GameObject("LanternPivot").transform;
-            lantern.SetParent(body, false);
-            lantern.localPosition = new Vector3(0.39f, 0.9f, 0.08f);
             AddPart(
                 lantern,
                 "LanternCord",
@@ -311,66 +179,84 @@ namespace NarrativeEchoes.Editor.Presentation
             lanternLight.range = 4.2f;
             lanternLight.shadows = LightShadows.None;
 
-            LanternPuppetVisual component =
-                player.gameObject.AddComponent<LanternPuppetVisual>();
+            CharacterRigVisual component =
+                player.gameObject.AddComponent<CharacterRigVisual>();
             SerializedObject serialized = new SerializedObject(component);
-            serialized.FindProperty("_bodyRoot").objectReferenceValue = body;
+            serialized.FindProperty("_animator").objectReferenceValue =
+                animator;
             serialized.FindProperty("_lanternPivot").objectReferenceValue =
                 lantern;
             serialized.FindProperty("_lanternLight").objectReferenceValue =
                 lanternLight;
             serialized.FindProperty("_lightIntensity").floatValue = 1.6f;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform cameraTarget = FindDescendant(player, "CameraTarget");
+            if (cameraTarget != null)
+            {
+                // 教程把注视点放在身高的 75%：模型高约 1.72，脚底贴地后约 1.29；
+                // 玩家胶囊中心在脚底上方 1.08（含 skinWidth），故本地 y = 0.21。
+                cameraTarget.localPosition = new Vector3(0f, 0.21f, 0f);
+                EditorUtility.SetDirty(cameraTarget);
+            }
         }
 
-        private static void BuildPaperActor(
+        private static Transform FindDescendant(
+            Transform root,
+            string name)
+        {
+            Transform[] transforms =
+                root.GetComponentsInChildren<Transform>(true);
+
+            for (int index = 0; index < transforms.Length; index++)
+            {
+                if (transforms[index].name == name)
+                {
+                    return transforms[index];
+                }
+            }
+
+            return null;
+        }
+
+        private static void BuildGuardianActor(
             string actorName,
-            string portraitFile,
-            float visibleHeight,
-            float baseLocalY,
-            float phase,
-            int sortingOrder,
-            Transform cameraTransform)
+            string guardianId)
         {
             Transform actor = Find(actorName);
             DestroyGeneratedChild(actor, PaperRootName);
+            DestroyGeneratedChild(actor, GuardianVisualName);
             RemoveComponents<PaperSpiritVisual>(actor);
             DisableExistingRenderers(actor);
 
-            float scale = visibleHeight / (4f * 0.7f);
-            Transform visual = new GameObject(PaperRootName).transform;
-            visual.SetParent(actor, false);
-            visual.localPosition = new Vector3(
-                0f,
-                baseLocalY + visibleHeight * 0.5f,
-                0f);
-            visual.localScale = Vector3.one * scale;
+            string prefabPath =
+                GuardianPrefabRoot + guardianId + ".prefab";
+            GameObject prefab =
+                AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
 
-            SpriteRenderer spriteRenderer =
-                visual.gameObject.AddComponent<SpriteRenderer>();
-            Sprite portrait =
-                DuskCourtAssetFactory.LoadPortrait(portraitFile);
-            spriteRenderer.sprite = portrait;
-            spriteRenderer.sharedMaterial =
-                DuskCourtAssetFactory.LoadPortraitMaterial(
-                    portrait,
-                    portraitFile);
-            spriteRenderer.sortingOrder = sortingOrder;
-            spriteRenderer.color = new Color(1f, 0.94f, 0.91f, 1f);
+            if (prefab == null)
+            {
+                throw new System.InvalidOperationException(
+                    "缺少守护者预制体：" + prefabPath);
+            }
 
-            PaperSpiritVisual component =
-                actor.gameObject.AddComponent<PaperSpiritVisual>();
-            SerializedObject serialized = new SerializedObject(component);
-            serialized.FindProperty("_cameraTransform").objectReferenceValue =
-                cameraTransform;
-            serialized.FindProperty("_visualRoot").objectReferenceValue =
-                visual;
-            serialized.FindProperty("_bobHeight").floatValue = 0.04f;
-            serialized.FindProperty("_bobSpeed").floatValue =
-                1.35f + phase * 0.08f;
-            serialized.FindProperty("_phaseOffset").floatValue = phase;
-            serialized.FindProperty("_breathAmount").floatValue = 0.012f;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            GameObject visualInstance =
+                (GameObject)PrefabUtility.InstantiatePrefab(
+                    prefab,
+                    actor);
+            visualInstance.name = GuardianVisualName;
+            visualInstance.transform.localPosition =
+                new Vector3(0f, -actor.position.y, 0f);
+
+            // 只旋转视觉子物体朝向玩家出生点，NPC 根节点保持原样。
+            Vector3 toSpawn =
+                new Vector3(0f, actor.position.y, 0f) -
+                actor.position;
+            toSpawn.y = 0f;
+            visualInstance.transform.localRotation =
+                toSpawn.sqrMagnitude > 0.0001f
+                    ? Quaternion.LookRotation(toSpawn.normalized)
+                    : Quaternion.identity;
         }
 
         private static GameObject AddPart(
