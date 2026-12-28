@@ -1,12 +1,16 @@
+using NarrativeEchoes.Character;
 using UnityEngine;
-namespace NarrativeEchoes.Character
+
+namespace NarrativeEchoes.DebugTools
 {
     /// <summary>
-    /// 测试用的 MonoBehaviour，后续会删除。
+    /// 早期属性手测组件（未挂任何场景，保留作历史参考，后续可删除）。
+    /// 仅编辑器与开发构建生效：Release 构建剥离字段与生命周期，只保留空壳。
     /// </summary>
     public class StatsTest : MonoBehaviour
     {
-        [SerializeField] 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [SerializeField]
         private CharacterStatsController _playercontroller;
         [SerializeField]
         private CharacterStatsController _enemycontroller;
@@ -36,7 +40,7 @@ namespace NarrativeEchoes.Character
             _playerstats.TakeDamage(9999); // 0
             Debug.Log($"[Test] 玩家受伤后 HP：{_playerstats.CurrentHP}");
 
-            _enemystats.TakeDamage(40);   
+            _enemystats.TakeDamage(40);
             _enemystats.TakeDamage(9999); // 0
 
             Debug.Log($"[Test] 敌人受伤后 HP：{_enemystats.CurrentHP}");
@@ -67,6 +71,6 @@ namespace NarrativeEchoes.Character
         {
             Debug.Log($"[Stats] MP：{current} / {max}");
         }
+#endif
     }
 }
-

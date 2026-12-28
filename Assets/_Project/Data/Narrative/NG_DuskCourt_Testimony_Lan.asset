@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4fb18be01d9d6d74998daea57bbde516, type: 3}
   m_Name: NG_DuskCourt_Testimony_Lan
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Narrative.NarrativeGraphData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Narrative.NarrativeGraphData
   NarrativeId: dusk_testimony_lan
   StartNodeId: node_start
   Nodes:
@@ -44,12 +44,12 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 1422645542545525000
-      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_start
         NextNodeId: gate_log
     - rid: 1422645542545525001
-      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: gate_log
         TrueNodeId: event_testimony
@@ -57,52 +57,52 @@ MonoBehaviour:
         Condition:
           rid: 1422645542545525002
     - rid: 1422645542545525002
-      type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         ItemId: EncryptedLog
         Amount: 1
     - rid: 1422645542545525003
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_locked
         Speaker: "\u542C\u6C34\u8005\u00B7\u6F9C"
         Text: "\u6211\u4FDD\u5B58\u7740\u5F7C\u6B64\u77DB\u76FE\u7684\u8BB0\u5F55\u3002\u53EF\u82E5\u6CA1\u770B\u5230\u90A3\u4EFD\u52A0\u5BC6\u65E5\u5FD7\uFF0C\u6211\u4EC0\u4E48\u4E5F\u4E0D\u4F1A\u8865\u5145\u3002"
         NextNodeId: node_end
     - rid: 1422645542545525004
-      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: event_testimony
         Actions:
         - rid: 1422645542545525005
         NextNodeId: dialogue_testimony
     - rid: 1422645542545525005
-      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         VariableKey: testimony_lan
         Value: 1
     - rid: 1422645542545525006
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony
         Speaker: "\u542C\u6C34\u8005\u00B7\u6F9C"
         Text: "\u52A0\u5BC6\u65E5\u5FD7\u5BF9\u4E0A\u4E86\u6211\u7684\u8BB0\u5F55\uFF1A\u8BB0\u5FC6\u4E0D\u662F\u610F\u5916\u4E22\u5931\u7684\uFF0C\u662F\u6709\u4EBA\u4E3B\u52A8\u5220\u53BB\u7684\u3002"
         NextNodeId: dialogue_testimony_2
     - rid: 1422645542545525007
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony_2
         Speaker: "\u542C\u6C34\u8005\u00B7\u6F9C"
         Text: "\u8868\u51B3\u7ED3\u679C\u5199\u5F97\u5F88\u6E05\u695A\uFF1A\u4E09\u7968\u8D5E\u6210\uFF0C\u4E00\u5C01\u5B58\u3002\u6295\u8D5E\u6210\u7684\u662F\u781A\u3001\u707C\uFF0C\u8FD8\u6709\u6211\u3002"
         NextNodeId: dialogue_testimony_3
     - rid: 1422645542545525008
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony_3
         Speaker: "\u542C\u6C34\u8005\u00B7\u6F9C"
         Text: "\u65E5\u5FD7\u6700\u540E\u4E00\u884C\u5199\u7740\u5C0F\u56DE\u58F0\u7684\u7F16\u53F7\u2014\u2014\u5B83\u6CA1\u6709\u94A5\u5319\uFF0C\u56E0\u4E3A\u5B83\u5C31\u662F\u88AB\u5C01\u5B58\u6389\u7684\u90A3\u4E00\u90E8\u5206\u3002\u6211\u7684\u8BC1\u8BCD\u662F\uFF1A\u6211\u4EEC\u56DB\u4EBA\uFF0C\u90FD\u66FE\u5728\u573A\u3002"
         NextNodeId: node_end
     - rid: 1422645542545525009
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_end
         EndingId: 

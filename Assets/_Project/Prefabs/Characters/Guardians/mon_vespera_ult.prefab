@@ -464,7 +464,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6e337c34cfffcee45ad224947a58fc8a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Character.CreatureRigVisual
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Character.CreatureRigVisual
   _idlePhase: 0.47
 --- !u!1 &5581129316673868837
 GameObject:

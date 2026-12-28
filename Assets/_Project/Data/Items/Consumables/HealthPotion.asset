@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dff952820f05dbd4886988165623531f, type: 3}
   m_Name: HealthPotion
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.ItemData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Inventory.ItemData
   _itemId: HealthPotion
   _displayName: "\u751F\u547D\u836F\u6C34"
   _description: "\u6062\u590D\u5C11\u91CF\u751F\u547D\u503C\u3002"

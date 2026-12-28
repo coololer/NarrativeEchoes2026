@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dff952820f05dbd4886988165623531f, type: 3}
   m_Name: EncryptedLog
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Inventory.ItemData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Inventory.ItemData
   _itemId: EncryptedLog
   _displayName: "\u52A0\u5BC6\u65E5\u5FD7"
   _description: "\u65E5\u8BB0\u672C"

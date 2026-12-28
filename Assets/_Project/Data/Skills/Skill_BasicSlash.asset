@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5733ed1e98894c948fe84dee490ffdb6, type: 3}
   m_Name: Skill_BasicSlash
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Combat.SkillData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Combat.SkillData
   _skillId: skill_basic_slash
   _displayName: "\u57FA\u7840\u65A9\u51FB"
   _power: 10

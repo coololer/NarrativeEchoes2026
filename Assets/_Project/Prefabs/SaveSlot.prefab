@@ -625,7 +625,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bc42c52a303f63b4aa549d28342d94f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.UI.SaveSlotView
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.UI.SaveSlotView
   _slotTitleText: {fileID: 7079338673999992176}
   _statusText: {fileID: 4564428665875703679}
   _saveTimeText: {fileID: 7068020458679412137}

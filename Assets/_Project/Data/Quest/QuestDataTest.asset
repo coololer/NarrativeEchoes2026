@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2d3344ea1830b241a7704e10e535a69, type: 3}
   m_Name: QuestDataTest
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Quest.QuestData
   _questId: quest_help_village
   _questTitle: "\u5E2E\u52A9\u6751\u5E84"
   _description: "\u6751\u5E84\u9644\u4EF6\u51FA\u73B0\u4E86\u5371\u9669\u7684\u9B54\u7269"

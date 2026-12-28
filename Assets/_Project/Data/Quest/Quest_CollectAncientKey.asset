@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f2d3344ea1830b241a7704e10e535a69, type: 3}
   m_Name: Quest_CollectAncientKey
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Quest.QuestData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Quest.QuestData
   _questId: CollectAncientKey
   _questTitle: "\u56DE\u58F0\u5931\u58F0"
   _description: "\u627E\u56DE\u6563\u843D\u5728\u4E09\u5EAD\u706F\u5F71\u91CC\u7684\u4E09\u628A\u53E4\u65E7\u94A5\u5319\uFF0C\u53BB\u5317\u7AEF\u56DE\u54CD\u6838\u5FC3\u5F04\u6E05\u5931\u58F0\u7684\u7F18\u7531\u3002"

@@ -1,14 +1,17 @@
+using NarrativeEchoes.Character;
+using NarrativeEchoes.Inventory;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using NarrativeEchoes.Inventory;
 
-namespace NarrativeEchoes.Character
+namespace NarrativeEchoes.DebugTools
 {
     /// <summary>
     /// 用于测试的角色属性输入组件。通过按键触发属性变化。
+    /// 仅编辑器与开发构建生效：Release 构建剥离字段与 Update，只保留空壳避免场景引用变成 Missing。
     /// </summary>
     public class CharacterStatsTestInput : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField]
         private CharacterStatsController _statsController;
 
@@ -52,5 +55,6 @@ namespace NarrativeEchoes.Character
                 //Debug .Log($"[TestInput] RestoreMana(20) CurrentMana: {stats.CurrentMP}");
             }
         }
+#endif
     }
 }

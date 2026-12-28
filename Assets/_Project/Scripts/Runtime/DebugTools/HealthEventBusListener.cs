@@ -1,12 +1,15 @@
 using NarrativeEchoes.Core;
 using UnityEngine;
-namespace NarrativeEchoes.UI
+
+namespace NarrativeEchoes.DebugTools
 {
     /// <summary>
-    /// 监听全局生命值事件监听
+    /// 全局生命值事件日志组件（未挂任何场景，仅保留作历史参考，后续可删除）。
+    /// 仅编辑器与开发构建生效：Release 构建剥离字段与生命周期，只保留空壳。
     /// </summary>
     public class HealthEventBusListener : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void OnEnable()
         {
             EventBus.Subscribe<HealthChangedEvent>(OnHealthChanged);//泛型订阅
@@ -31,5 +34,6 @@ namespace NarrativeEchoes.UI
         {
             return string.IsNullOrWhiteSpace(ownerId) ? "(未指定角色)" : ownerId;
         }
+#endif
     }
 }

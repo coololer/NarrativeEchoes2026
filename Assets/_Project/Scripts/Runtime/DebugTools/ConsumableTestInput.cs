@@ -1,15 +1,17 @@
 using NarrativeEchoes.Character;
+using NarrativeEchoes.Inventory;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace NarrativeEchoes.Inventory
+namespace NarrativeEchoes.DebugTools
 {
     /// <summary>
     /// 运行时手动验收组件：按 1 使用生命药水、按 2 使用魔力药水。
-    /// 只用于 Day 13 联调，正式背包 UI 完成后移除。
+    /// 仅编辑器与开发构建生效：Release 构建剥离字段与生命周期，只保留空壳避免场景引用变成 Missing。
     /// </summary>
     public class ConsumableTestInput : MonoBehaviour
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField]
         private InventoryManager _inventory;
 
@@ -73,5 +75,6 @@ namespace NarrativeEchoes.Inventory
                     $"[使用] {data.DisplayName} 未生效，剩余 {remain}，{state}");
             }
         }
+#endif
     }
 }

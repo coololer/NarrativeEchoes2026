@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4fb18be01d9d6d74998daea57bbde516, type: 3}
   m_Name: NG_Ruins_test
-  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Narrative.NarrativeGraphData
+  m_EditorClassIdentifier: NarrativeEchoes.Runtime::NarrativeEchoes.Narrative.NarrativeGraphData
   NarrativeId: ruins_guard_secret
   StartNodeId: node_start
   Nodes:
@@ -58,43 +58,43 @@ MonoBehaviour:
     - rid: -2
       type: {class: , ns: , asm: }
     - rid: 1422645256854437947
-      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_start
         NextNodeId: node_dialogue
     - rid: 1422645256854437948
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_dialogue
         Speaker: "\u9057\u8FF9\u5B88\u536B"
         Text: "\u4F60\u6765\u8FD9\u91CC\u505A\u4EC0\u4E48\uFF1F"
         NextNodeId: node_condition
     - rid: 1422645343354093630
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_true
         Speaker: "\u5B88\u536B"
         Text: "\u4F60\u53D1\u73B0\u4E86\u9057\u8FF9\u4E2D\u7684\u79D8\u5BC6"
         NextNodeId: node_event
     - rid: 1422645343354093631
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_false
         Speaker: "\u5B88\u536B"
         Text: "\u660E\u667A\u7684\u9009\u62E9"
         NextNodeId: end_a
     - rid: 1422645343354093632
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: end_a
         EndingId: 
     - rid: 1422645343354093633
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: end_b
         EndingId: 
     - rid: 1422645389329170491
-      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_condition
         TrueNodeId: node_true
@@ -102,30 +102,30 @@ MonoBehaviour:
         Condition:
           rid: -2
     - rid: 1422645408358465596
-      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_event
         Actions: []
         NextNodeId: node_jump
     - rid: 1422645408358465597
-      type: {class: JumpNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: JumpNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_jump
         TargetNodeId: end_b
     - rid: 1422645431554801665
-      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_1
         Speaker: "\u8282\u70B9\u6458\u8981\u5E94\u540C\u6B65\u53D8\u5316"
         Text: "\u6D4B\u8BD5\u53F3\u952E\u65B0\u5EFA\u8282\u70B9"
         NextNodeId: 
     - rid: 1422645431554801667
-      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: end_1
         EndingId: 'asdasd '
     - rid: 1422645431554801727
-      type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      type: {class: ChoiceNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: choice_1
         Options:
