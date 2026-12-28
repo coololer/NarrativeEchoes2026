@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using NarrativeEchoes.LLM;
 
@@ -34,6 +35,125 @@ namespace NarrativeEchoes.Tests.EditMode.LLM
             Assert.IsTrue(success, error);
             Assert.AreEqual("Hello", response.Text);
             Assert.AreEqual(DialogueEmotion.Happy, response.Emotion);
+        }
+
+        [TestCase("以下是回复：\n```json\n{\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1}\n```\n希望有帮助。")]
+        [TestCase("说明文字\n```\n{\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1}\n```")]
+        [TestCase("```json {\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1}```")]
+        public void TryParse_MarkdownWithSurroundingText_ShouldExtractJson(
+            string content)
+        {
+            bool success = LLMResponseParser.TryParse(
+                content, out LLMDialogueResponse response, out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.IsNotNull(response);
+            Assert.AreEqual("Hello", response.Text);
+            Assert.AreEqual(DialogueEmotion.Happy, response.Emotion);
+            Assert.AreEqual(1, response.FavorabilityDelta);
+        }
+
+        [Test]
+        public void TryParse_UnclosedMarkdownFence_ShouldFail()
+        {
+            const string content =
+                "```json\n{\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1}";
+
+            AssertInvalid(content);
+        }
+
+        [Test]
+        public void TryParse_CodeBlockWithTrailingProse_ShouldFailStrictJson()
+        {
+            const string content =
+                "```json\n{\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1}\n说明文字\n```";
+
+            AssertInvalid(content);
+        }
+
+        [Test]
+        public void TryParse_ExtraFields_ShouldIgnoreAndReturnResponse()
+        {
+            const string json =
+                "{\"text\":\"Hello\",\"emotion\":\"Happy\",\"favorabilityDelta\":1," +
+                "\"extra\":\"ignored\",\"note\":123}";
+
+            bool success = LLMResponseParser.TryParse(
+                json, out LLMDialogueResponse response, out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.AreEqual("Hello", response.Text);
+            Assert.AreEqual(DialogueEmotion.Happy, response.Emotion);
+            Assert.AreEqual(1, response.FavorabilityDelta);
+        }
+
+        [Test]
+        public void TryParse_MissingField_ErrorMessageShouldBeChinese()
+        {
+            bool success = LLMResponseParser.TryParse(
+                "{\"text\":\"Hello\"}",
+                out _,
+                out string error);
+
+            Assert.IsFalse(success);
+            StringAssert.Contains("字段", error);
+            StringAssert.Contains("emotion", error);
+        }
+
+        [Test]
+        public void TryParse_InvalidJson_ErrorMessageShouldBeChinese()
+        {
+            bool success = LLMResponseParser.TryParse(
+                "not json",
+                out _,
+                out string error);
+
+            Assert.IsFalse(success);
+            StringAssert.Contains("不是合法的 JSON", error);
+        }
+
+        [TestCase(-6)]
+        [TestCase(6)]
+        public void Constructor_OutOfRangeFavorability_ShouldThrow(int delta)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new LLMDialogueResponse(
+                    "Hello",
+                    DialogueEmotion.Neutral,
+                    delta));
+        }
+
+        [TestCase(-5)]
+        [TestCase(0)]
+        [TestCase(5)]
+        public void Constructor_WithinFavorabilityRange_ShouldKeepValue(
+            int delta)
+        {
+            LLMDialogueResponse response = new LLMDialogueResponse(
+                "Hello",
+                DialogueEmotion.Happy,
+                delta);
+
+            Assert.AreEqual(delta, response.FavorabilityDelta);
+        }
+
+        [Test]
+        public void ToHistoryJson_ShouldProduceParsableStructuredJson()
+        {
+            LLMDialogueResponse response = new LLMDialogueResponse(
+                "你好，旅人。",
+                DialogueEmotion.Curious,
+                2);
+
+            string json = response.ToHistoryJson();
+
+            bool success = LLMResponseParser.TryParse(
+                json, out LLMDialogueResponse parsed, out string error);
+
+            Assert.IsTrue(success, error);
+            Assert.AreEqual("你好，旅人。", parsed.Text);
+            Assert.AreEqual(DialogueEmotion.Curious, parsed.Emotion);
+            Assert.AreEqual(2, parsed.FavorabilityDelta);
         }
 
         [TestCase(null)]

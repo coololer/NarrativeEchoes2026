@@ -13,6 +13,10 @@ namespace NarrativeEchoes.LLM
     ///
     /// 只生成 NPC 对话结果，不执行任何游戏事件，
     /// 不修改玩家属性、背包、任务或剧情变量。
+    ///
+    /// 多轮历史默认把助手回复序列化为标准化 JSON 写入 DialogueHistory，
+    /// 使后续请求中的 assistant 历史与输出契约保持一致；
+    /// 确需旧行为时可通过 assistantHistoryFormat 显式改为纯文本。
     /// </summary>
     public sealed class LLMDialogueService : IDisposable
     {
@@ -21,6 +25,7 @@ namespace NarrativeEchoes.LLM
         private readonly PromptBuilder _promptBuilder;
         private readonly DialogueHistory _history;
         private readonly bool _ownsClient;
+        private readonly AssistantHistoryFormat _assistantHistoryFormat;
 
         private bool _disposed;
 
@@ -31,7 +36,9 @@ namespace NarrativeEchoes.LLM
         public LLMDialogueService(
             LLMConfig config,
             DialogueHistory history,
-            PromptBuilder promptBuilder = null)
+            PromptBuilder promptBuilder = null,
+            AssistantHistoryFormat assistantHistoryFormat =
+                AssistantHistoryFormat.StructuredJson)
         {
             _config = config ??
                 throw new ArgumentNullException(nameof(config));
@@ -40,6 +47,8 @@ namespace NarrativeEchoes.LLM
                 throw new ArgumentNullException(nameof(history));
 
             _promptBuilder = promptBuilder ?? new PromptBuilder();
+            _assistantHistoryFormat =
+                ValidateHistoryFormat(assistantHistoryFormat);
 
             _client = new LLMClient(_config);
             _ownsClient = true;
@@ -55,7 +64,9 @@ namespace NarrativeEchoes.LLM
             DialogueHistory history,
             LLMClient client,
             PromptBuilder promptBuilder = null,
-            bool ownsClient = false)
+            bool ownsClient = false,
+            AssistantHistoryFormat assistantHistoryFormat =
+                AssistantHistoryFormat.StructuredJson)
         {
             _config = config ??
                 throw new ArgumentNullException(nameof(config));
@@ -68,6 +79,8 @@ namespace NarrativeEchoes.LLM
 
             _promptBuilder = promptBuilder ?? new PromptBuilder();
             _ownsClient = ownsClient;
+            _assistantHistoryFormat =
+                ValidateHistoryFormat(assistantHistoryFormat);
         }
 
         /// <summary>
@@ -157,10 +170,18 @@ namespace NarrativeEchoes.LLM
 
             // 6. 原子提交完整对话。
             // 玩家问题与 NPC 回复要么一起写入，要么都不写入。
+            // 默认把助手回复按标准化 JSON 写入历史，让后续请求的少样本示例
+            // 与系统提示的输出契约保持一致，降低小模型多轮后的格式漂移。
+            string assistantHistoryContent =
+                _assistantHistoryFormat ==
+                AssistantHistoryFormat.StructuredJson
+                    ? dialogueResponse.ToHistoryJson()
+                    : dialogueResponse.Text;
+
             bool historyAdded = _history.TryAddCompletedTurn(
                 npc.NpcId,
                 normalizedInput,
-                dialogueResponse.Text,
+                assistantHistoryContent,
                 cancellationToken);
 
             if (!historyAdded)
@@ -190,6 +211,21 @@ namespace NarrativeEchoes.LLM
             {
                 _client.Dispose();
             }
+        }
+
+        private static AssistantHistoryFormat ValidateHistoryFormat(
+            AssistantHistoryFormat format)
+        {
+            if (format != AssistantHistoryFormat.StructuredJson &&
+                format != AssistantHistoryFormat.PlainText)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(format),
+                    format,
+                    "未知的助手历史格式。");
+            }
+
+            return format;
         }
 
         private void ThrowIfDisposed()

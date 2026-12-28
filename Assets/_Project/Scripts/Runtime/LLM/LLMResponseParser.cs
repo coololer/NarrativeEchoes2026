@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -7,10 +8,24 @@ namespace NarrativeEchoes.LLM
     /// <summary>
     /// 负责解析和校验 LLM 返回的结构化对话 JSON。
     /// 不执行任何游戏状态修改。
+    ///
+    /// 契约说明：
+    /// 1. 输入必须是合法 JSON 对象；Markdown 代码块包裹（含前后带简短说明）会被剥离，
+    ///    但代码块内部必须是严格合法的 JSON，不做宽松补全。
+    /// 2. 仅读取 text / emotion / favorabilityDelta 三个字段，
+    ///    额外的未知字段会被忽略（与提示词说明一致，不视为错误）。
+    /// 3. favorabilityDelta 超出 [-5, 5] 直接判定失败，与 LLMDialogueResponse 的严格构造契约一致。
+    /// 4. 所有失败原因均为中文文案。
     /// </summary>
     public static class LLMResponseParser
     {
         public const int MaxTextLength = 500;
+
+        private static readonly char[] JsonStartChars = { '{', '[' };
+
+        // 静态缓存枚举名称映射：避免每次解析都调用 Enum.GetNames 产生分配。
+        private static readonly Dictionary<string, DialogueEmotion> EmotionByName =
+            BuildEmotionByName();
 
         public static bool TryParse(
             string json,
@@ -22,7 +37,7 @@ namespace NarrativeEchoes.LLM
 
             if (string.IsNullOrWhiteSpace(json))
             {
-                error = "Response JSON is empty.";
+                error = "响应内容为空。";
                 return false;
             }
 
@@ -39,7 +54,7 @@ namespace NarrativeEchoes.LLM
                 if (textToken == null ||
                     textToken.Type != JTokenType.String)
                 {
-                    error = "Field 'text' is missing or invalid.";
+                    error = "字段 'text' 缺失或不是字符串。";
                     return false;
                 }
 
@@ -48,21 +63,21 @@ namespace NarrativeEchoes.LLM
 
                 if (text.Length == 0)
                 {
-                    error = "Field 'text' cannot be empty.";
+                    error = "字段 'text' 不能为空。";
                     return false;
                 }
 
                 if (text.Length > MaxTextLength)
                 {
                     error =
-                        $"Field 'text' exceeds maximum length of {MaxTextLength}.";
+                        $"字段 'text' 超过最大长度 {MaxTextLength} 个字符。";
                     return false;
                 }
 
                 if (emotionToken == null ||
                     emotionToken.Type != JTokenType.String)
                 {
-                    error = "Field 'emotion' is missing or invalid.";
+                    error = "字段 'emotion' 缺失或不是字符串。";
                     return false;
                 }
 
@@ -70,14 +85,14 @@ namespace NarrativeEchoes.LLM
                     emotionToken.Value<string>(),
                     out DialogueEmotion emotion))
                 {
-                    error = "Field 'emotion' contains an unknown value.";
+                    error = "字段 'emotion' 的取值无法识别。";
                     return false;
                 }
 
                 if (favorabilityToken == null ||
                     favorabilityToken.Type != JTokenType.Integer)
                 {
-                    error = "Field 'favorabilityDelta' is missing or invalid.";
+                    error = "字段 'favorabilityDelta' 缺失或不是整数。";
                     return false;
                 }
 
@@ -89,13 +104,17 @@ namespace NarrativeEchoes.LLM
                 }
                 catch (Exception)
                 {
-                    error = "Field 'favorabilityDelta' is outside integer range.";
+                    error = "字段 'favorabilityDelta' 超出整数范围。";
                     return false;
                 }
 
-                if (favorabilityDelta < -5 || favorabilityDelta > 5)
+                if (favorabilityDelta < LLMDialogueResponse.MinFavorabilityDelta ||
+                    favorabilityDelta > LLMDialogueResponse.MaxFavorabilityDelta)
                 {
-                    error = "Field 'favorabilityDelta' must be between -5 and 5.";
+                    error =
+                        $"字段 'favorabilityDelta' 必须在 " +
+                        $"{LLMDialogueResponse.MinFavorabilityDelta} 到 " +
+                        $"{LLMDialogueResponse.MaxFavorabilityDelta} 之间。";
                     return false;
                 }
 
@@ -108,14 +127,29 @@ namespace NarrativeEchoes.LLM
             }
             catch (JsonException)
             {
-                error = "Response is not valid JSON.";
+                error = "响应不是合法的 JSON。";
                 return false;
             }
             catch (Exception)
             {
-                error = "Unexpected error while parsing LLM response.";
+                error = "解析 LLM 响应时发生未预期的错误。";
                 return false;
             }
+        }
+
+        private static Dictionary<string, DialogueEmotion> BuildEmotionByName()
+        {
+            Dictionary<string, DialogueEmotion> map =
+                new Dictionary<string, DialogueEmotion>(
+                    StringComparer.OrdinalIgnoreCase);
+
+            foreach (DialogueEmotion emotion in (DialogueEmotion[])
+                Enum.GetValues(typeof(DialogueEmotion)))
+            {
+                map[emotion.ToString()] = emotion;
+            }
+
+            return map;
         }
 
         private static bool TryParseEmotion(
@@ -129,52 +163,96 @@ namespace NarrativeEchoes.LLM
                 return false;
             }
 
-            string name = value.Trim();
-
-            foreach (string definedName in Enum.GetNames(
-                typeof(DialogueEmotion)))
+            if (!EmotionByName.TryGetValue(
+                value.Trim(),
+                out DialogueEmotion parsed))
             {
-                if (string.Equals(
-                    definedName,
-                    name,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    emotion = (DialogueEmotion)Enum.Parse(
-                        typeof(DialogueEmotion),
-                        definedName);
-                    return true;
-                }
+                return false;
             }
 
-            return false;
+            emotion = parsed;
+            return true;
         }
 
+        /// <summary>
+        /// 剥离 Markdown 代码块包裹，支持：
+        /// 1. 整段以 ``` 开头；
+        /// 2. 前后带简短说明文字的代码块；
+        /// 3. 单行形式 ```json {...}```。
+        /// 未成对闭合的代码块保持原样，交由后续 JSON 解析判定失败。
+        /// </summary>
         private static string RemoveMarkdownCodeBlock(string input)
         {
             string result = input.Trim();
 
-            if (!result.StartsWith("```"))
+            int openingFence = result.IndexOf(
+                "```",
+                StringComparison.Ordinal);
+
+            if (openingFence < 0)
             {
                 return result;
             }
 
-            int firstNewLine = result.IndexOf('\n');
+            int firstNewLine = result.IndexOf(
+                '\n',
+                openingFence + 3);
 
-            if (firstNewLine < 0)
+            int closingAfterNewLine = firstNewLine >= 0
+                ? result.IndexOf(
+                    "```",
+                    firstNewLine + 1,
+                    StringComparison.Ordinal)
+                : -1;
+
+            string inner;
+
+            if (closingAfterNewLine >= 0)
             {
-                return result;
+                inner = result.Substring(
+                    firstNewLine + 1,
+                    closingAfterNewLine - firstNewLine - 1);
+            }
+            else
+            {
+                int closingSameLine = result.IndexOf(
+                    "```",
+                    openingFence + 3,
+                    StringComparison.Ordinal);
+
+                if (closingSameLine < 0)
+                {
+                    return result;
+                }
+
+                inner = result.Substring(
+                    openingFence + 3,
+                    closingSameLine - openingFence - 3);
+
+                inner = StripLanguageTag(inner);
             }
 
-            int lastCodeBlock = result.LastIndexOf("```");
+            inner = inner.Trim();
 
-            if (lastCodeBlock <= firstNewLine)
+            return inner.Length > 0 ? inner : result;
+        }
+
+        private static string StripLanguageTag(string content)
+        {
+            string trimmed = content.Trim();
+
+            if (trimmed.Length == 0 ||
+                trimmed[0] == '{' ||
+                trimmed[0] == '[')
             {
-                return result;
+                return trimmed;
             }
 
-            return result.Substring(
-                firstNewLine + 1,
-                lastCodeBlock - firstNewLine - 1).Trim();
+            int braceIndex = trimmed.IndexOfAny(JsonStartChars);
+
+            return braceIndex >= 0
+                ? trimmed.Substring(braceIndex)
+                : trimmed;
         }
     }
 }

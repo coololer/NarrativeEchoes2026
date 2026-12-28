@@ -94,7 +94,18 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual("user", messages[0].Role);
             Assert.AreEqual("你是谁？", messages[0].Content);
             Assert.AreEqual("assistant", messages[1].Role);
-            Assert.AreEqual("愿回声指引你。", messages[1].Content);
+
+            bool historyParsed = LLMResponseParser.TryParse(
+                messages[1].Content,
+                out LLMDialogueResponse historyResponse,
+                out string historyError);
+
+            Assert.IsTrue(historyParsed, historyError);
+            Assert.AreEqual("愿回声指引你。", historyResponse.Text);
+            Assert.AreEqual(
+                DialogueEmotion.Curious,
+                historyResponse.Emotion);
+            Assert.AreEqual(2, historyResponse.FavorabilityDelta);
         }
 
         [Test]
@@ -439,6 +450,104 @@ namespace NarrativeEchoes.Tests
             Assert.IsNull(context.Inventory);
             Assert.IsNull(context.Quests);
             Assert.AreEqual(1, _history.GetTurnCount(NpcId));
+        }
+
+        [Test]
+        public async Task SendDialogueAsync_SecondTurn_ShouldSendStructuredHistory()
+        {
+            List<string> requestBodies = new List<string>();
+            StubHandler handler = null;
+
+            handler = new StubHandler(
+                (request, token) =>
+                {
+                    requestBodies.Add(handler.RequestBody);
+
+                    return Task.FromResult(
+                        LLMClientTestSupport.JsonResponse(
+                            HttpStatusCode.OK,
+                            ChatCompletionWithContent(
+                                ValidDialogueJson),
+                            "OK"));
+                });
+
+            using (LLMClient client = new LLMClient(_config, handler))
+            using (LLMDialogueService service =
+                   new LLMDialogueService(_config, _history, client))
+            {
+                await service.SendDialogueAsync(
+                    _npc, null, "第一问");
+                await service.SendDialogueAsync(
+                    _npc, null, "第二问");
+            }
+
+            Assert.AreEqual(2, requestBodies.Count);
+
+            JObject secondBody = JObject.Parse(requestBodies[1]);
+            JArray sentMessages =
+                (JArray)secondBody["messages"];
+
+            Assert.AreEqual(4, sentMessages.Count);
+            Assert.AreEqual("system", (string)sentMessages[0]["role"]);
+            Assert.AreEqual("user", (string)sentMessages[1]["role"]);
+            Assert.AreEqual("第一问", (string)sentMessages[1]["content"]);
+            Assert.AreEqual("assistant", (string)sentMessages[2]["role"]);
+            Assert.AreEqual("user", (string)sentMessages[3]["role"]);
+            Assert.AreEqual("第二问", (string)sentMessages[3]["content"]);
+
+            string assistantContent =
+                (string)sentMessages[2]["content"];
+
+            bool historyParsed = LLMResponseParser.TryParse(
+                assistantContent,
+                out LLMDialogueResponse historyResponse,
+                out string historyError);
+
+            Assert.IsTrue(historyParsed, historyError);
+            Assert.AreEqual("愿回声指引你。", historyResponse.Text);
+            Assert.AreEqual(
+                DialogueEmotion.Curious,
+                historyResponse.Emotion);
+            Assert.AreEqual(2, historyResponse.FavorabilityDelta);
+            Assert.AreEqual(2, _history.GetTurnCount(NpcId));
+        }
+
+        [Test]
+        public async Task SendDialogueAsync_PlainTextHistoryOption_ShouldStorePlainText()
+        {
+            StubHandler handler = DialogueHandler();
+
+            using (LLMClient client = new LLMClient(_config, handler))
+            using (LLMDialogueService service =
+                   new LLMDialogueService(
+                       _config,
+                       _history,
+                       client,
+                       assistantHistoryFormat:
+                           AssistantHistoryFormat.PlainText))
+            {
+                await service.SendDialogueAsync(
+                    _npc, null, "你是谁？");
+            }
+
+            IReadOnlyList<LLMMessage> messages =
+                _history.GetMessages(NpcId);
+
+            Assert.AreEqual(2, messages.Count);
+            Assert.AreEqual("assistant", messages[1].Role);
+            Assert.AreEqual("愿回声指引你。", messages[1].Content);
+        }
+
+        [Test]
+        public void Constructor_InvalidHistoryFormat_ShouldThrow()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new LLMDialogueService(
+                    _config,
+                    _history,
+                    promptBuilder: null,
+                    assistantHistoryFormat:
+                        (AssistantHistoryFormat)99));
         }
 
         [Test]

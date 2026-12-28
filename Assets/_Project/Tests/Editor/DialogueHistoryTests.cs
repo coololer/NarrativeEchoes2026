@@ -228,6 +228,21 @@ namespace NarrativeEchoes.Tests
         }
 
         [Test]
+        public void TryAddCompletedTurn_StructuredJsonAssistant_ShouldKeepContentIntact()
+        {
+            const string json =
+                "{\"text\":\"愿回声指引你。\",\"emotion\":\"Curious\",\"favorabilityDelta\":2}";
+
+            _history.TryAddCompletedTurn("yan", "你是谁？", json);
+
+            var messages = _history.GetMessages("yan");
+
+            Assert.AreEqual(2, messages.Count);
+            Assert.AreEqual("assistant", messages[1].Role);
+            Assert.AreEqual(json, messages[1].Content);
+        }
+
+        [Test]
         public void TryAddCompletedTurn_ShouldTrimWhitespace()
         {
             _history.TryAddCompletedTurn(
