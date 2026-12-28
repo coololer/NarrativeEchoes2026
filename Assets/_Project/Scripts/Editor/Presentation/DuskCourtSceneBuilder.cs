@@ -31,6 +31,7 @@ namespace NarrativeEchoes.Editor.Presentation
                 gameplayCamera);
             DuskCourtActorBuilder.Build(gameplayCamera);
             DuskCourtUiBuilder.Build();
+            DuskCourtAudioBuilder.Build();
 
             EditorSceneManager.MarkSceneDirty(
                 EditorSceneManager.GetActiveScene());
