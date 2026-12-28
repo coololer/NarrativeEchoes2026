@@ -344,6 +344,7 @@ namespace NarrativeEchoes.Narrative
         /// <summary>
         /// 只有正常走到 End 节点，才发布旧语义的 DialogueClosedEvent。
         /// 这样 TalkToNPC 任务仍然只会在玩家完成对话后推进。
+        /// 若 End 节点声明了结局 ID，无论是否打开过对话界面都广播 EndingReachedEvent。
         /// </summary>
         private void CompleteDialogueIfNeeded()
         {
@@ -356,17 +357,21 @@ namespace NarrativeEchoes.Narrative
             //无论是否打开过叙事界面，完成后都清掉执行器引用，避免残留 Completed 状态
             bool shouldNotify = _dialogueOpened;
             string npcId = _activeNpcId;
+            string endingId = _executor.ReachedEndingId;
             _dialogueOpened = false;
             _activeNpcId = string.Empty;
             _executor = null;
 
-            if (!shouldNotify)
+            if (shouldNotify)
             {
-                return;
+                EventBus.Raise(new NarrativeDialogueEndedEvent());
+                EventBus.Raise(new DialogueClosedEvent(npcId));
             }
 
-            EventBus.Raise(new NarrativeDialogueEndedEvent());
-            EventBus.Raise(new DialogueClosedEvent(npcId));
+            if (!string.IsNullOrWhiteSpace(endingId))
+            {
+                EventBus.Raise(new EndingReachedEvent(endingId));
+            }
         }
         private void HandleExecutionFailure(string message)
         {

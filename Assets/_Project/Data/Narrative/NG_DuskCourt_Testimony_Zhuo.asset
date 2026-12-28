@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fb18be01d9d6d74998daea57bbde516, type: 3}
+  m_Name: NG_DuskCourt_Testimony_Zhuo
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Narrative.NarrativeGraphData
+  NarrativeId: dusk_testimony_zhuo
+  StartNodeId: node_start
+  Nodes:
+  - rid: 1422645542545523059
+  - rid: 1422645542545523060
+  - rid: 1422645542545523062
+  - rid: 1422645542545523063
+  NodePositions:
+  - NodeId: node_start
+    Position: {x: 0, y: 0}
+  - NodeId: event_testimony
+    Position: {x: 220, y: 0}
+  - NodeId: dialogue_testimony
+    Position: {x: 440, y: 0}
+  - NodeId: node_end
+    Position: {x: 660, y: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 1422645542545523059
+      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_start
+        NextNodeId: event_testimony
+    - rid: 1422645542545523060
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: event_testimony
+        Actions:
+        - rid: 1422645542545523061
+        NextNodeId: dialogue_testimony
+    - rid: 1422645542545523061
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_zhuo
+        Value: 1
+    - rid: 1422645542545523062
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: dialogue_testimony
+        Speaker: "\u53F8\u706B\u8005\xB7\u707C"
+        Text: "\u6838\u5FC3\u66FE\u88AB\u5F3A\u884C\u7EF4\u6301\uFF0C\u6211\u53EA\u77E5\u9053\u6700\u540E\u4E00\u6B21\u7EF4\u62A4\u4E4B\u540E\uFF0C\u5C0F\u56DE\u58F0\u5C31\u4E0D\u518D\u5B8C\u6574\u4E86\u3002\u6211\u4E3B\u5F20\u91CD\u542F\u2014\u2014\u8BA9\u6BCF\u4E00\u4EFD\u8BB0\u5F55\u91CD\u65B0\u6D41\u901A\uFF0C\u54EA\u6015\u8981\u91CD\u65B0\u75BC\u4E00\u6B21\u3002"
+        NextNodeId: node_end
+    - rid: 1422645542545523063
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_end
+        EndingId: 

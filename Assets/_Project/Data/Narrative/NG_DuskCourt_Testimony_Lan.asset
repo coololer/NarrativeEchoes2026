@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fb18be01d9d6d74998daea57bbde516, type: 3}
+  m_Name: NG_DuskCourt_Testimony_Lan
+  m_EditorClassIdentifier: Assembly-CSharp::NarrativeEchoes.Narrative.NarrativeGraphData
+  NarrativeId: dusk_testimony_lan
+  StartNodeId: node_start
+  Nodes:
+  - rid: 1422645542545523064
+  - rid: 1422645542545523065
+  - rid: 1422645542545523067
+  - rid: 1422645542545523068
+  - rid: 1422645542545523070
+  - rid: 1422645542545523071
+  NodePositions:
+  - NodeId: node_start
+    Position: {x: 0, y: 0}
+  - NodeId: gate_log
+    Position: {x: 220, y: 0}
+  - NodeId: dialogue_locked
+    Position: {x: 440, y: 120}
+  - NodeId: event_testimony
+    Position: {x: 440, y: -100}
+  - NodeId: dialogue_testimony
+    Position: {x: 660, y: -100}
+  - NodeId: node_end
+    Position: {x: 880, y: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 1422645542545523064
+      type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_start
+        NextNodeId: gate_log
+    - rid: 1422645542545523065
+      type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: gate_log
+        TrueNodeId: event_testimony
+        FalseNodeId: dialogue_locked
+        Condition:
+          rid: 1422645542545523066
+    - rid: 1422645542545523066
+      type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        ItemId: EncryptedLog
+        Amount: 1
+    - rid: 1422645542545523067
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: dialogue_locked
+        Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
+        Text: "\u6211\u4FDD\u5B58\u7740\u5F7C\u6B64\u77DB\u76FE\u7684\u8BB0\u5F55\u3002\u53EF\u82E5\u6CA1\u770B\u5230\u90A3\u4EFD\u52A0\u5BC6\u65E5\u5FD7\uFF0C\u6211\u4EC0\u4E48\u4E5F\u4E0D\u4F1A\u8865\u5145\u3002"
+        NextNodeId: node_end
+    - rid: 1422645542545523068
+      type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: event_testimony
+        Actions:
+        - rid: 1422645542545523069
+        NextNodeId: dialogue_testimony
+    - rid: 1422645542545523069
+      type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        VariableKey: testimony_lan
+        Value: 1
+    - rid: 1422645542545523070
+      type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: dialogue_testimony
+        Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
+        Text: "\u52A0\u5BC6\u65E5\u5FD7\u5BF9\u4E0A\u4E86\u6211\u7684\u8BB0\u5F55\uFF1A\u8BB0\u5FC6\u4E0D\u662F\u610F\u5916\u4E22\u5931\u7684\uFF0C\u662F\u6709\u4EBA\u4E3B\u52A8\u5220\u53BB\u7684\u3002\u6211\u7684\u8BC1\u8BCD\u662F\u2014\u2014\u6211\u4EEC\u56DB\u4EBA\uFF0C\u90FD\u66FE\u5728\u573A\u3002"
+        NextNodeId: node_end
+    - rid: 1422645542545523071
+      type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: Assembly-CSharp}
+      data:
+        NodeId: node_end
+        EndingId: 

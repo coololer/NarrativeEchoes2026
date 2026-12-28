@@ -31,6 +31,7 @@ namespace NarrativeEchoes.Editor.Presentation
                 gameplayCamera);
             DuskCourtActorBuilder.Build(gameplayCamera);
             DuskCourtStageBuilder.Build();
+            DuskCourtNarrativeBuilder.Build();
             DuskCourtUiBuilder.Build();
             DuskCourtArchiveUiBuilder.Build();
             DuskCourtAudioBuilder.Build();

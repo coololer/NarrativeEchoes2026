@@ -29,6 +29,12 @@ namespace NarrativeEchoes.Narrative
         public ChoiceNode CurrentChoice { get; private set; }
 
         /// <summary>
+        /// 最近一次正常走到 End 节点时声明的结局 ID；
+        /// 未声明结局、尚未结束或已重新开始 / 中止 / 失败时为空字符串。
+        /// </summary>
+        public string ReachedEndingId { get; private set; } = string.Empty;
+
+        /// <summary>
         /// 创建叙事执行器。
         /// </summary>
         public NarrativeExecutor(GameContext context)
@@ -63,6 +69,7 @@ namespace NarrativeEchoes.Narrative
             _graph = graph;
             _nodeLookup.Clear();
             ClearWaitingNodes();
+            ReachedEndingId = string.Empty;
 
             if (!BuildNodeLookup())
             {
@@ -146,6 +153,7 @@ namespace NarrativeEchoes.Narrative
             CurrentNodeId = null;
             _graph = null;
             _nodeLookup.Clear();
+            ReachedEndingId = string.Empty;
             State = NarrativeExecutionState.Cancelled;
         }
 
@@ -222,10 +230,11 @@ namespace NarrativeEchoes.Narrative
                     {
                         CurrentNodeId = jump.TargetNodeId;
                     }
-                    else if (node is EndNode)
+                    else if (node is EndNode end)
                     {
                         ClearWaitingNodes();
                         CurrentNodeId = null;
+                        ReachedEndingId = end.EndingId ?? string.Empty;
                         State = NarrativeExecutionState.Completed;
                     }
                     else
@@ -272,6 +281,7 @@ namespace NarrativeEchoes.Narrative
         {
             ClearWaitingNodes();
             CurrentNodeId = null;
+            ReachedEndingId = string.Empty;
             State = NarrativeExecutionState.Failed;
             Debug.LogWarning($"[Narrative] {message}");
 
