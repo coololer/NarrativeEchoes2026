@@ -1,6 +1,7 @@
 # 正式场景与沙盒场景分离方案
 
 > 状态：**设计草案（2026-12-29），未改动任何 `.unity` 场景 YAML 与 `EditorBuildSettings.asset`**。
+> 进展（2026-12-31 ~ 2027-01-01，P9 完成）：`DuskCourt.unity` 已创建（GUID `255402dab191b044383b2d328fb543b3`）并完成首次构建与夹具清理；`DuskCourtSceneBuilder` 已拆为 `Build Formal Dusk Court` / `Build Sandbox Dusk Court` 双入口并加入安全校验；`TestPlayground.unity` 保留原 GUID 与测试夹具。**尚未执行**：`EditorBuildSettings.asset` 注册顺序调整、Build Profiles、沙盒瘦身与正式命名第二轮。本文中 452 GO / 716 例等为 2026-12-29 方案时口径，最新执行结果与遗留项见 `docs/Week9_Retro.md`「Day 62–63 执行结果」。
 > 目的：把当前一体化场景拆成「正式可玩/作品集演示场景」与「纯开发沙盒场景」，为后续正式关卡整理、构建发布与回归验收给出可执行计划。
 
 ## 1. 现状盘点

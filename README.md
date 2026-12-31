@@ -3,7 +3,7 @@
 一款数据驱动分支叙事 + LLM 动态对话的单人 RPG 原型，定位为 **Unity 客户端开发（Gameplay + AI 方向）作品集项目**。玩家作为提灯人进入「暮色回声庭」，收集三把钥匙、聆听四段证词，并在北端回响核心前回答：**封存**、**重启**，还是**共述**。
 
 - 引擎：Unity 6.3 LTS（**6000.3.28f1**）+ URP 17.3.0
-- 当前进度：**P1–P8 全部完成并验收**，另完成 W9 美术 / 相机升级与暮色回声庭剧情 V2；P9 进行中（Day 57–58 基线 / 角色模型审计、Day 60 NPC Prefab 化、Day 61 玩家 Prefab 化已完成，下一步 Day 62 沙盒整理与构建配置）
+- 当前进度：**P1–P8 全部完成并验收**，另完成 W9 美术 / 相机升级与暮色回声庭剧情 V2；**P9 正式场景与角色表现整合已完成并验收通过（2027-01-01）**——正式场景 `DuskCourt.unity`（已清理测试夹具）、沙盒 `TestPlayground.unity`（保留夹具）、`DuskCourtSceneBuilder` 双入口隔离；构建配置（`EditorBuildSettings` / Build Profiles / Windows Release 构建）与沙盒瘦身列为后续遗留项，见 [docs/Week9_Retro.md](docs/Week9_Retro.md)
 - 自动化测试：**731 例 EditMode 测试**（全绿；58 个测试文件 + 1 个公共支撑文件；2026-12-31 新增 `NPCPrefabTests` 7 例、`PlayerPrefabTests` 4 例、`CharacterStatsUIFillTests` 4 例）
 
 ## 核心亮点
@@ -299,8 +299,9 @@ P8 之后的增量（非 P 编号）：
 | [docs/Week8_Day53.md](docs/Week8_Day53.md) | P8 Day 53：结构化响应与解析设计记录 |
 | [docs/Week8_Day54_TestReport.md](docs/Week8_Day54_TestReport.md) | P8 Day 54：AI 对话 UI 介入验收记录 |
 | [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md) | P8 Day 56：集成测试与手动验收报告、10 项技术债 |
+| [docs/Week9_Retro.md](docs/Week9_Retro.md) | P9 正式场景与角色表现整合计划、执行记录与验收（Day 57–63） |
 | [docs/StreamingAssets_CrossPlatform_LLMConfig.md](docs/StreamingAssets_CrossPlatform_LLMConfig.md) | StreamingAssets 跨平台（Android / WebGL）LLM 配置读取设计草案（待确认后实施） |
-| [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md) | 正式场景 `DuskCourt.unity` 与沙盒 `TestPlayground.unity` 分离方案（仅设计，未改场景 YAML） |
+| [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md) | 正式场景 `DuskCourt.unity` 与沙盒 `TestPlayground.unity` 分离方案（P9 已落地场景与构建器拆分；构建配置待收尾） |
 | [docs/Git_LFS_Migration.md](docs/Git_LFS_Migration.md) | 大体积二进制资产后续迁移 Git LFS 的操作说明（尚未启用） |
 
 ## 工程约定
@@ -324,7 +325,7 @@ P8 之后的增量（非 P 编号）：
 - **LLM 数据边界**：对话历史仅会话内内存（每 NPC 6 轮），情绪 / 好感不落库；若需持久化需升级 `SaveData` 并处理旧档迁移。解析器与 DTO 已统一为严格契约（`favorabilityDelta` 超出 [-5, 5] 时解析器拒绝、构造器抛 `ArgumentOutOfRangeException`，不再静默截断），解析失败文案统一中文，未知额外字段按提示词说明忽略；助手历史默认写入标准化 JSON（可经 `AssistantHistoryFormat.PlainText` 回退旧行为）；`response_format` 可通过 `useJsonMode` 关闭（默认开启）；配置加载错误已把面向 UI 的简短提示与含本机路径的排查详情分离。
 - **平台**：`LLMConfig` 用 `File.ReadAllText` 读取 `StreamingAssets`，Android / WebGL 上不适用，跨平台适配设计见 [docs/StreamingAssets_CrossPlatform_LLMConfig.md](docs/StreamingAssets_CrossPlatform_LLMConfig.md)（待确认后实施）；当前仅在 Windows Editor 与 Windows（Mono + D3D12）验证。已按三件套拆分 asmdef（`NarrativeEchoes.Runtime` / `NarrativeEchoes.Editor` / `NarrativeEchoes.Tests.Editor`，`Core` / `LLM` 子程序集评估后暂缓），Play Mode 暂无自动化测试。
 - **编辑器侧遗留**：`DuskCourtAssetFactory` 仍有 1 处 `JsonUtility` 读取图集数据（违反「禁用 JsonUtility」约定，待改 Newtonsoft）；部分类接近或超过 300 行拆分建议（如 `SaveMenuPresenter`、`SaveLoadCoordinator`）；`PromptBuilder` 已拆出 `GameContextFormatter`（均 ≤300 行）。
-- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`NPC_Gatekeeper`，均已抽为 `Prefabs/Characters/NPC/` 下的 Prefab 实例）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 为历史遗留；正式关卡前需整理，拆分方案见 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md)（正式场景 `DuskCourt.unity` 为 index 0、沙盒 `TestPlayground.unity` 保留但 `enabled: 0`）。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
+- **场景与资产**：正式场景 `Assets/_Project/Scenes/DuskCourt.unity`（GUID `255402dab191b044383b2d328fb543b3`）已移除 `CharacterStatsTestInput` / `ConsumableTestInput` / `InventoryTestListener` / `QuestTestStarter` / `TestItemHealthPotion` / `TestItemManaPotion`；`ManualTest_Enemy`、`Enemy_Slime (1)(2)`、`TestItemKey` / `TestItemKey (1)`、`TestItemEncryptedLog` 因 Builder 常量约束保留（改名须同步 `DuskCourtActorBuilder`、`DuskCourtSceneBuilder.ValidateSceneSkeleton`、`DuskCourtPickupBuilder.KeptKeyPickupNames`），玩家可见文案「测试敌人」待改；`DuskCourtEndingStager._roseCrowns/_sageCrowns` 为空数组待确认。沙盒 `TestPlayground.unity`（GUID `b7dd4287b1b1600489587c920e8e7a36`）保留 NPC（4 个 AI NPC、`NPC_Plain`、`NPC_Gatekeeper`，均为 `Prefabs/Characters/NPC/` 下的 Prefab 实例）、调试组件（`F1–F4`、`1/2`）、`TestItem*` 与 `QuestTestStarter` 夹具，且仍含 `EchoCourtVisuals` / `DuskCourtStage` 等正式演出对象待瘦身；`Player.prefab` 的 `CameraTarget/eye` 上遗留启用非触发 `BoxCollider`；`NG_Ruins_test.asset` 为历史遗留；场景分离方案见 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md)。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
 - **美术与音频授权**：教程来源的肖像、植物图谱、模型与音频按方案 A 保留用于个人非商业作品集展示（教程活动页注明「免费授权商用」，但无独立许可全文与再分发条款）；字体按 OFL 1.1 使用、8 个环境音为 CC0。完整来源与再分发边界见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)；商业发行或对外再分发原文件前须重新确认或替换。
 - **范围边界（设计决定）**：单场景、少量敌人与 NPC、无联网 / 大地图 / 装备强化合成；结局尾声回望 UI 与结局后 AI NPC 反应尚未实现（结局变量已写入，可供后续消费）。
 - **轻量体验债（记一笔，下次改到顺手处理）**：① `AIInputHotkeys` 的逐字跳过判定为「任意键或点击」（`SkipPressed = keyboard.anyKey.wasPressedThisFrame || click`），逐字播放期间敲字母想直接输入下一句时可能先触发跳过且同帧字符仍进入输入框；后续可收窄为仅 `Space` / `Enter` 或点击回复区跳过。② `DialogueTypewriter.OnDisable()` 调用 `StopTyping()` 后 `maxVisibleCharacters` 停在半截位置；当前每次打开都会重新 `Play()` 所以无可见问题，仅记录。
@@ -333,7 +334,7 @@ P8 之后的增量（非 P 编号）：
 
 1. **LLM 质量收口**：补 UI 层集成测试与多轮真实模型回归（验证结构化历史对 `qwen2.5:7b` 格式漂移的改善）。
 2. **结局与回望**：基于 `ending_*_reached` 做结局尾声面板 / 回望界面；让 AI NPC 感知结局变量（当前默认仅注入 `public_` 前缀变量，需通过 `PromptBuilder` 白名单显式加入 `ending_*` 变量，无需改通信链路）。
-3. **正式关卡整理**：按 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md) 新建正式场景 `DuskCourt.unity`（6 个 NPC Prefab 与 `Player.prefab` 已分别于 `49e9012` 与 Day 61 抽好，场景内已是 Prefab 实例）、恢复 `TestPlayground.unity` 为纯沙盒，替换验收 NPC 人设与美术资源，完成授权清理与仓库体积瘦身（LFS 迁移说明见 [docs/Git_LFS_Migration.md](docs/Git_LFS_Migration.md)）。
+3. **P9 尾项与正式构建收口**：正式场景 `DuskCourt.unity` 已建立并验收（见 [docs/Week9_Retro.md](docs/Week9_Retro.md)）；待办为在 Unity 中配置 `EditorBuildSettings`（`DuskCourt.unity` index 0 `enabled: 1`、`TestPlayground.unity` index 1 `enabled: 0`）与 Build Profiles（`Windows Release` / `Dev Sandbox`）、执行 Windows Release 构建与启动验收；随后做 `TestPlayground.unity` 沙盒瘦身、正式命名第二轮（同步 Builder 常量）与「测试敌人」文案修改；其余为授权清理与仓库体积瘦身（LFS 迁移说明见 [docs/Git_LFS_Migration.md](docs/Git_LFS_Migration.md)）。
 4. **跨平台与打包**：按 [docs/StreamingAssets_CrossPlatform_LLMConfig.md](docs/StreamingAssets_CrossPlatform_LLMConfig.md) 确认并实施 `StreamingAssets` 跨平台读取，评估 IL2CPP、`Core` / `LLM` 子程序集拆分与调试组件清理，补 Play Mode 自动化。
 5. **内容扩展**：在现有数据驱动框架下扩充证词 / 对话 / 任务与敌人配置，保持单场景范围红线。
 
