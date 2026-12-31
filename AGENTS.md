@@ -48,13 +48,12 @@
 ```
 Assets/
 ├── _Project/
-│   ├── Art/{Materials, Models, Shaders, Textures}/ // D1
+│   ├── Art/{Fonts, Materials, Models, Shaders, Sprites, Textures}/ // D1（UI 美术源文件：字体在 Art/Fonts、图标/九宫格在 Art/Sprites、头像在 Art/Textures/Portraits）
 │   ├── Audio/                                 // D1（P8 才填充）
 │   ├── Prefabs/                               // D1（按模块再分子目录）
 │   ├── Scenes/                                // D1  TestPlayground.unity 与正式关卡分开命名
 │   ├── Settings/                              // D1  项目自有配置（Input / 后处理预设）
 │   │   └── Input/                             // PlayerControls.inputactions + 生成类
-│   ├── UI/                                    // D1  UI 美术源文件（Sprite/字体/九宫格），脚本不在此
 │   ├── Scripts/
 │   │   ├── Runtime/                           // 全部进 Player 的代码（NarrativeEchoes.Runtime.asmdef，全平台）
 │   │   │   ├── Core/                          // D1  EventBus、StateMachine、GameEvents.cs
@@ -282,6 +281,7 @@ Assets/
 
 | 日期 | 版本 | 变更 |
 |---|---|---|
+| 2026-12-31 | 1.37 | **清理孤儿 `Assets/_Project/UI.meta`**：`Assets/_Project/UI/` 本地为空目录、git 不跟踪空目录，导致 CI 静态检查报孤儿 .meta。已删除 `UI.meta` 与空目录，UI 美术源文件统一放 `Art/Fonts`、`Art/Sprites`、`Art/Textures/Portraits`；同步修正本文档 §3 目录树与 README 目录树。 |
 | 2026-12-31 | 1.36 | **通用局部表面呼吸发光（Shader Graph）**：新增 `Art/Shaders/LocalEmissionBreath.shadergraph`（URP Lit，着色器名 `Shader Graphs/LocalEmissionBreath`）：`Time.Time × _PulseSpeed → Sine → Remap [-1,1]→[0,1]` 得呼吸波 `wave`，`UV → GradientNoise(Scale=_NoiseScale)` 得有机噪声并以 `_NoiseStrength` 与 `wave` 混合，`Lerp(_EmissionColorDim, _EmissionColorBright, breath)` 做双色渐变后乘 `_EmissionIntensity`；局部遮罩 = UV 遮罩贴图 `_EmissionMask.R`（默认白） × 物体空间球形遮罩 `Lerp(1, saturate(1 - |ObjectPos - _LocalMaskCenter| / _LocalMaskRadius), _LocalMaskStrength)`（Strength=0 关闭，=1 时仅在网格局部球域发光，无需贴图），结果输出 `SurfaceDescription.Emission`，`_BaseColor` 接 `BaseColor`。新增通用遮罩 `Art/Textures/Shared/EmissionBreathMask_Noise.png`（原 KeyGemEmissionMask 迁移，可平铺 fBm 脊状灰度图）与两套通用材质 `Art/Materials/Shared/LocalEmissionBreath_Azure.mat`（青蓝预设，钥匙宝石用，原 CourtKeyGemGlow.mat 迁移并保留 GUID）、`LocalEmissionBreath_Amber.mat`（暖金预设，柱上宝石等暖色体）；`DuskCourtAssetFactory.PrepareAll` 新增 `CreateLocalEmissionBreathMaterials`/`CreateBreathMaterial`（缺着色器/遮罩抛错）与 `LoadSharedMaterial`；`DuskCourtPickupBuilder` 的 `Gem` 改用 `LocalEmissionBreath_Azure`；`TestPlayground.unity` 三把钥匙（`Pickup_AncientKey_01`、`TestItemKey`、`TestItemKey (1)`）宝石渲染器材质引用不变（GUID 保留）；峰值发光 > 1 交给场景已启用的 Bloom（`SampleSceneProfile`：threshold 1、intensity 0.25、scatter 0.5、highQualityFiltering 开）。EditMode 用例数不变（716）。 |
 | 2026-12-30 | 1.35 | **药水拾取物微光光效**：新增 `Runtime/Interaction/PickupGlowPulse`（点光源强度按世界相位错开做呼吸，仅表现不改数据）；`DuskCourtPickupBuilder.BuildPotion` 为每个药水在 `Visual/GlowLight` 下生成点光源（生命暖红 `(1, 0.42, 0.34)`、法力青蓝 `(0.36, 0.64, 1)`，范围 2.6、强度 0.72–1.3 呼吸，无阴影）并绑定脉冲组件；`DuskCourtAssetFactory` 与 `CourtPotionCoral.mat` / `CourtPotionAzure.mat` 提高药水自发光强度（高于 1）让液体在暮色中发亮；`TestPlayground.unity` 为 6 个药水拾取物（`Pickup_HealthPotion_01/02`、`Pickup_ManaPotion_01/02`、`TestItemHealthPotion`、`TestItemManaPotion`）注入 `GlowLight` 子物体，重跑构建器可复现；EditMode 用例数不变（716）。 |
 | 2026-12-29 | 1.34 | **开源工程基建与场景分离方案**：`.gitattributes` 补齐 `*.star3d`、`*.ttf`、`*.otf` 与模型 / 贴图 / 音视频 / 压缩包 / 原生库等二进制规则（不启用 LFS、不改历史）；新增 `.github/workflows/static-checks.yml` 与 `scripts/ci/static_checks.py`（Ubuntu、无 Unity License、秒级）执行 `.meta` 配对与孤儿检查、本地配置 / 非空 `apiKey` / 疑似 `sk-` 密钥扫描、`Runtime/` 下 `UnityEditor` 引用保护（支持嵌套 `#if` 与 `#else` / `#elif` 条件求值）与 `async void` / `FindObjectOfType` / `GameObject.Find*` 禁用检查；将 `PromptBuilderTests` 测试夹具改为不含 `sk-` 前缀的 dummy 值以保持规则零白名单。新增 `docs/Git_LFS_Migration.md`（大文件清单与后续 `git lfs migrate import` 操作说明，未执行）与 `docs/SceneSeparation_FormalAndSandbox.md`（现状盘点、6 个 NPC 清单、NPC Prefab 复用、正式场景 `DuskCourt.unity` 与纯沙盒 `TestPlayground.unity` 内容划分、`EditorBuildSettings` 顺序、构建器改造、回归验收与风险；仅文档，未改场景 YAML 与 `EditorBuildSettings.asset`）。README 同步。 |

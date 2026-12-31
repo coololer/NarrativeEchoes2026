@@ -58,7 +58,6 @@ NarrativeEchoes2026/
     │   ├── Prefabs/{Characters,Environment}/
     │   ├── Scenes/TestPlayground.unity
     │   ├── Settings/
-    │   ├── UI/
     │   ├── Scripts/
     │   │   ├── Runtime/            # 145 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
     │   │   │   ├── Core/           # 3   EventBus / GameEvents / StateMachine<T>
