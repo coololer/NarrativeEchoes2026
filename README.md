@@ -3,8 +3,8 @@
 一款数据驱动分支叙事 + LLM 动态对话的单人 RPG 原型，定位为 **Unity 客户端开发（Gameplay + AI 方向）作品集项目**。玩家作为提灯人进入「暮色回声庭」，收集三把钥匙、聆听四段证词，并在北端回响核心前回答：**封存**、**重启**，还是**共述**。
 
 - 引擎：Unity 6.3 LTS（**6000.3.28f1**）+ URP 17.3.0
-- 当前进度：**P1–P8 全部完成并验收**，另完成 W9 美术 / 相机升级与暮色回声庭剧情 V2
-- 自动化测试：**716 例 EditMode 测试**（674 例已确认全绿；2026-12-29 新增 Prompt 上下文治理 24 例与存档恢复/迁移 18 例待 Unity Test Runner 复跑；55 个测试文件 + 1 个公共支撑文件）
+- 当前进度：**P1–P8 全部完成并验收**，另完成 W9 美术 / 相机升级与暮色回声庭剧情 V2；P9 进行中（Day 57–58 基线 / 角色模型审计、Day 60 NPC Prefab 化已完成，下一步 Day 61 正式场景）
+- 自动化测试：**723 例 EditMode 测试**（全绿；56 个测试文件 + 1 个公共支撑文件；2026-12-31 新增 `NPCPrefabTests` 7 例）
 
 ## 核心亮点
 
@@ -14,7 +14,7 @@
 | **GraphView 可视化叙事编辑器** | `Editor/NarrativeGraph/`（10 个脚本）。在 Unity 中可视化编辑叙事图：创建节点、拖动、连线、属性编辑、搜索、校验与保存；Unity 6.3 的 GraphView API 已完成预研与落地（P6 验收 12 项达成）。 |
 | **LLM 动态对话与安全边界** | `Runtime/LLM/`（28 个脚本）：`HttpClient` + 超时 + `CancellationToken` + 请求代次取消、`response_format: json_object` 结构化输出（`useJsonMode` 可关闭以兼容旧服务）、只读上下文注入（属性 / 背包 / 任务目标进度 / 剧情变量白名单过滤与中文状态 / 历史）、每 NPC 6 轮记忆（助手历史默认写标准化 JSON 防止多轮格式漂移）、离线降级；响应解析器支持带说明文字的 Markdown 代码块提取、中文报错、静态情绪映射缓存与严格好感范围校验；`LLMDialogueService` 支持注入 `LLMClient` 便于桩测试，外部客户端默认不由服务释放；`AIInputPresenter` 已拆为纯 C# 的 `AIInputSession`（会话 / 代次 / 取消 / 租约）与热键、面板显示、请求协调辅助类，AI 回复与降级回复由 `Runtime/UI/DialogueTypewriter` 逐字播放（点击 / 按键跳过，Enter 提交并规避输入法组合与 Shift+Enter，ESC 关闭）。**AI 对话被隔离在旁路：不发布 `DialogueClosedEvent`、不写任务 / 背包 / 属性 / 剧情变量**，关闭按钮与 ESC 均走 `DialogueAbortedEvent`，情绪与好感变化仅展示。 |
 | **完整 RPG 闭环** | 角色属性与 `StatModifier`、20 格跨格堆叠背包、回合制战斗、事件驱动任务、三槽位 JSON 存档（两阶段恢复，不重放业务事件），统一深色 + 金色 UI 与输入锁。 |
-| **测试资产** | **716 例 EditMode 测试**（674 例已确认全绿 + 2026-12-29 新增上下文治理与解析器 24 例、存档恢复与迁移 18 例待复跑）；P8 收官基线 492 → 607 例并完成六项真实 AI 手动验收，见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)。 |
+| **测试资产** | **723 例 EditMode 测试**（全绿）；P8 收官基线 492 → 607 例并完成六项真实 AI 手动验收，见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)；2026-12-31 新增 `NPCPrefabTests` 7 例（6 个 NPC Prefab 与场景实例校验）。 |
 
 ## 技术栈
 
@@ -48,7 +48,7 @@ NarrativeEchoes2026/
     ├── _Project/                   # 项目自产资源，与第三方 / 模板资源隔离
     │   ├── Art/{Fonts,Materials,Models,Shaders,Sprites,Textures}/
     │   ├── Audio/{Ambience,Music,SFX}/
-    │   ├── Data/                   # ScriptableObject 数据资产（19 个 .asset）
+    │   ├── Data/                   # ScriptableObject 数据资产（20 个 .asset）
     │   │   ├── Characters/         # PlayerStats / EnemyStats
     │   │   ├── Items/{Consumables,NarrativeKeys,QuestItems}/
     │   │   ├── NPC/                # NPCDialogueData_{Yan,Zhuo,Lan,Ya}
@@ -59,24 +59,24 @@ NarrativeEchoes2026/
     │   ├── Scenes/TestPlayground.unity
     │   ├── Settings/
     │   ├── Scripts/
-    │   │   ├── Runtime/            # 145 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
+    │   │   ├── Runtime/            # 147 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
     │   │   │   ├── Core/           # 3   EventBus / GameEvents / StateMachine<T>
-    │   │   │   ├── Character/      # 17  CharacterStats / StatModifier / PlayerMovement / CameraFollow / 视觉组件
+    │   │   │   ├── Character/      # 15  CharacterStats / StatModifier / PlayerMovement / CameraFollow / 视觉组件
     │   │   │   ├── Interaction/    # 5   IInteractable / InteractionDetector / NPCInteractable / ItemPickup / PickupGlowPulse
-    │   │   │   ├── Inventory/      # 9   Inventory / InventoryManager / ItemData / ConsumableUseService
+    │   │   │   ├── Inventory/      # 7   Inventory / InventoryManager / ItemData / ConsumableUseService
     │   │   │   ├── UI/             # 18  HUD / DialogueUI / ChoiceUI / InventoryUI / QuestUI / BattleInputPresenter / SaveMenuPresenter / WindowManager / DialogueTypewriter / DuskCourt 表现
     │   │   │   ├── Combat/         # 8   BattleController / BattleStateMachine / BattleUnit / CombatResolver / EnemyAI
-    │   │   │   ├── Quest/          # 11  QuestManager / QuestData / QuestRuntime
+    │   │   │   ├── Quest/          # 10  QuestManager / QuestData / QuestRuntime
     │   │   │   ├── Narrative/      # 34  NarrativeExecutor / GameContext / 节点 / 条件 / 动作（Actions/ 9）
     │   │   │   ├── Save/           # 12  SaveData / SaveManager（.bak 兜底与迁移链）/ SaveMigrationRegistry / ISaveMigration / SaveLoadCoordinator / SaveDataCollector
     │   │   │   ├── LLM/            # 28  LLMConfig / LLMClient / PromptBuilder / GameContextFormatter / LLMDialogueResponse / LLMResponseParser / LLMDialogueService / DialogueHistory / AIInputSession / AIInputPresenter（Hotkeys · PanelView · RequestRunner） / FallbackDialogueProvider
     │   │   │   └── DebugTools/     # 7   调试组件（仅 UNITY_EDITOR || DEVELOPMENT_BUILD 生效，Release 留空壳防 Missing Script）
-    │   │   └── Editor/             # 31 个脚本 + NarrativeEchoes.Editor.asmdef（仅 Editor，引用 Runtime）
+    │   │   └── Editor/             # 32 个脚本 + NarrativeEchoes.Editor.asmdef（仅 Editor，引用 Runtime）
     │   │       ├── ChineseFontFallbackSetup.cs
     │   │       ├── AssemblyInfo.cs # InternalsVisibleTo("NarrativeEchoes.Tests.Editor")
     │   │       ├── NarrativeGraph/ # 10  窗口 / 图视图 / 节点视图 / 端口 / 搜索 / 校验 / 保存
-    │   │       └── Presentation/   # 19  场景与资产构建器（DuskCourtSceneBuilder / NarrativeBuilder / PickupBuilder / UiBuilder / 角色与美术烘焙等）
-    │   └── Tests/Editor/           # 56 个 .cs + NarrativeEchoes.Tests.Editor.asmdef（仅 Editor，UNITY_INCLUDE_TESTS）
+    │   │       └── Presentation/   # 20  场景与资产构建器（DuskCourtSceneBuilder / NarrativeBuilder / PickupBuilder / UiBuilder / NPCPrefabExtractor / 角色与美术烘焙等）
+    │   └── Tests/Editor/           # 57 个 .cs + NarrativeEchoes.Tests.Editor.asmdef（仅 Editor，UNITY_INCLUDE_TESTS）
     ├── StreamingAssets/            # llm_config.example.json（llm_config.json 不入库）
     ├── Settings/                   # URP 模板资产（保持原位）
     └── TextMesh Pro/               # TMP Essential Resources（已入库）
@@ -178,7 +178,7 @@ P8 之后的增量（非 P 编号）：
 - **W9 视觉与相机升级**：暮色回声庭美术资源、拾取物扩展、第三人称 `CameraFollow` 重写（`51cc96f`、`58d8247`）。
 - **剧情 V2**：提灯人设定、三票 = 三钥匙、四段证词扩写、封存 / 重启二次确认、结局达成变量（`ff533cd`，[docs/Story_DuskCourt.md](docs/Story_DuskCourt.md)）。
 
-当前主线 EditMode 测试 **716 例**：2026-12-28 基线的 638 例、`LLMConfigTests` / `LLMDialogueServiceTests` 19 例与 `AIInputSessionTests` 17 例均已由用户在 Unity Test Runner 确认全绿（累计 674）；2026-12-29 新增 `PromptBuilderTests` 6 例、`LLMResponseParserTests` 14 例、`LLMDialogueServiceTests` 3 例、`DialogueHistoryTests` 1 例（共 24 例）与 `SaveManagerTests` 18 例（`.bak` 兜底恢复 9 例 + 版本迁移链 9 例），待复跑确认（预期 698 / 698）。
+当前主线 EditMode 测试 **723 例（全绿）**：2026-12-28 基线的 638 例、`LLMConfigTests` / `LLMDialogueServiceTests` 19 例与 `AIInputSessionTests` 17 例（累计 674）；2026-12-29 新增 `PromptBuilderTests` 6 例、`LLMResponseParserTests` 14 例、`LLMDialogueServiceTests` 3 例、`DialogueHistoryTests` 1 例（共 24 例）与 `SaveManagerTests` 18 例（`.bak` 兜底恢复 9 例 + 版本迁移链 9 例），合计 716 例；2026-12-31 新增 `NPCPrefabTests` 7 例（6 个 `[TestCase]` + 1 个 `[Test]`），合计 **723 例**。
 
 ## 快速开始
 
@@ -199,8 +199,10 @@ P8 之后的增量（非 P 编号）：
 | `W` `A` `S` `D` | 移动（相机相对方向） |
 | `E` | 交互：NPC 对话、拾取物品、留声灯、回响核心、测试敌人开战 |
 | `Space` | 推进叙事对话 / 下一句 |
+| `Enter`（AI 面板） | 发送问题；输入法组合输入中不触发 |
+| `Shift+Enter`（AI 面板） | 输入框内换行，不发送 |
 | 鼠标左键 | 点击选项、面板按钮、AI 对话「发送 / 取消 / 关闭」、战斗按钮 |
-| `ESC` | 取消当前叙事对话或选项；按层关闭已打开窗口 |
+| `ESC` | 取消当前叙事对话或选项；关闭 AI 对话面板；按层关闭已打开窗口 |
 | `I` | 打开 / 关闭背包 |
 | `J` | 打开 / 关闭任务 |
 | `Tab` | 打开 / 关闭存档菜单（三槽位保存 / 读取 / 删除） |
@@ -245,7 +247,7 @@ P8 之后的增量（非 P 编号）：
    - `llm_config.json` 缺失时 `LLMConfig.CreateDefault()` 返回本机 Ollama 默认配置（`provider: 1`、`http://localhost:11434/v1`、`qwen2.5:7b`、`apiKey` 为空），可通过 `Validate()`。
    - 若使用 OpenAI 兼容在线服务：`provider: 0`，填 `baseUrl`、`model` 与自己的 `apiKey`；**不要把真实密钥写入仓库**。
 
-4. 重新 Play，靠近任一带 AI 对话的 NPC 按 `E`，在面板输入问题后点击「发送」。首次发送会读取配置并初始化服务；请求中可点「取消」，面板关闭用「关闭」按钮（`ESC` 用于叙事对话与窗口）。
+4. 重新 Play，靠近任一带 AI 对话的 NPC 按 `E`，在面板输入问题后点击「发送」或按 `Enter`（`Shift+Enter` 换行，输入法组合输入中不提交）。首次发送会读取配置并初始化服务；请求中可点「取消」，面板关闭用「关闭」按钮或 `ESC`（AI 回复逐字播放时点击或任意键跳过动画，跳过期间不触发提交）。
 
 ### 4. 离线降级体验
 
@@ -258,13 +260,13 @@ P8 之后的增量（非 P 编号）：
 
 ### 5. 测试与打包
 
-- 测试：`Window → General → Test Runner → EditMode → Run All`，当前 **716 例**（674 例已确认通过，2026-12-29 新增上下文治理与解析器 24 例、存档恢复与迁移 18 例待复跑，预期 716 / 716 通过）。
+- 测试：`Window → General → Test Runner → EditMode → Run All`，当前 **723 例**（全绿；含 2026-12-31 新增的 `NPCPrefabTests` 7 例）。
 - 打包：`File → Build Profiles` → 平台选 `Windows` → `Build And Run`；输出目录放在工程外的独立目录，避免 exe 与 `_Data` 混入版本库。当前验证配置为 **Mono + D3D12**。
 - 静态检查：`.github/workflows/static-checks.yml`（GitHub Actions，Ubuntu runner，无需 Unity License）执行 `python3 scripts/ci/static_checks.py`，检查 `Assets/` 的 `.meta` 配对与孤儿 `.meta`、`llm_config.json` / 非空 `apiKey` / 疑似 `sk-` 密钥、`Runtime/` 下未受 `#if UNITY_EDITOR` 保护的 `UnityEditor` 引用，以及 `async void` / `FindObjectOfType` / `GameObject.Find*`。本地可直接运行 `python scripts/ci/static_checks.py`。
 
 ## 测试结构
 
-- `Assets/_Project/Tests/Editor/` 共 56 个 `.cs` = **55 个测试文件（716 个 `[Test]` / `[TestCase]`）+ 1 个公共支撑**（`LLMClientTestSupport.cs` 提供可注入 `HttpMessageHandler` 桩；`LLMDialogueServiceTests.cs` 通过注入 `LLMClient` + 桩 `HttpMessageHandler` 覆盖服务层成功 / 失败 / 取消 / 解析失败 / `Dispose` 所有权 / 结构化历史 JSON 与 `PlainText` 开关；`AIInputSessionTests.cs` 覆盖会话开关、请求代次失效、并发拒绝、取消不触发降级、切换 NPC 隔离与释放；`PromptBuilderTests.cs` 覆盖任务目标进度与中文状态、剧情变量可见性过滤、物品名去内部 ID 与不含 API Key；`LLMResponseParserTests.cs` 覆盖带说明文字的代码块提取、未闭合围栏拒绝、额外字段忽略、中文报错与好感严格契约；`SaveManagerTests` 覆盖 `.bak` 缺失/损坏兜底恢复、高版本不回退旧备份、残留备份清理与版本迁移链）。
+- `Assets/_Project/Tests/Editor/` 共 57 个 `.cs` = **56 个测试文件（723 个 `[Test]` / `[TestCase]`）+ 1 个公共支撑**（`LLMClientTestSupport.cs` 提供可注入 `HttpMessageHandler` 桩；`LLMDialogueServiceTests.cs` 通过注入 `LLMClient` + 桩 `HttpMessageHandler` 覆盖服务层成功 / 失败 / 取消 / 解析失败 / `Dispose` 所有权 / 结构化历史 JSON 与 `PlainText` 开关；`AIInputSessionTests.cs` 覆盖会话开关、请求代次失效、并发拒绝、取消不触发降级、切换 NPC 隔离与释放；`PromptBuilderTests.cs` 覆盖任务目标进度与中文状态、剧情变量可见性过滤、物品名去内部 ID 与不含 API Key；`LLMResponseParserTests.cs` 覆盖带说明文字的代码块提取、未闭合围栏拒绝、额外字段忽略、中文报错与好感严格契约；`SaveManagerTests` 覆盖 `.bak` 缺失/损坏兜底恢复、高版本不回退旧备份、残留备份清理与版本迁移链；`NPCPrefabTests` 覆盖 6 个 NPC Prefab 的组件 / `NPCInteractable` 字段 / 嵌套视觉来源与场景实例引用、位置、朝向，并断言旧名 `TestNPC` 已不存在）。
 - 覆盖模块：Core、Character、Inventory、Combat、Quest、Narrative、Save、LLM 与暮色回声庭结局演出。
 - P8 收官基线：**607 / 607**（P7 基线 492 + 新增 115 例，10 个新测试类）；测试环境、数据分布与六项手动验收证据见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)。
 
@@ -325,12 +327,13 @@ P8 之后的增量（非 P 编号）：
 - **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`NPC_Gatekeeper`，均已抽为 `Prefabs/Characters/NPC/` 下的 Prefab 实例）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 为历史遗留；正式关卡前需整理，拆分方案见 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md)（正式场景 `DuskCourt.unity` 为 index 0、沙盒 `TestPlayground.unity` 保留但 `enabled: 0`）。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
 - **美术与音频授权**：教程来源的肖像、植物图谱、模型与音频按方案 A 保留用于个人非商业作品集展示（教程活动页注明「免费授权商用」，但无独立许可全文与再分发条款）；字体按 OFL 1.1 使用、8 个环境音为 CC0。完整来源与再分发边界见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)；商业发行或对外再分发原文件前须重新确认或替换。
 - **范围边界（设计决定）**：单场景、少量敌人与 NPC、无联网 / 大地图 / 装备强化合成；结局尾声回望 UI 与结局后 AI NPC 反应尚未实现（结局变量已写入，可供后续消费）。
+- **轻量体验债（记一笔，下次改到顺手处理）**：① `AIInputHotkeys` 的逐字跳过判定为「任意键或点击」（`SkipPressed = keyboard.anyKey.wasPressedThisFrame || click`），逐字播放期间敲字母想直接输入下一句时可能先触发跳过且同帧字符仍进入输入框；后续可收窄为仅 `Space` / `Enter` 或点击回复区跳过。② `DialogueTypewriter.OnDisable()` 调用 `StopTyping()` 后 `maxVisibleCharacters` 停在半截位置；当前每次打开都会重新 `Play()` 所以无可见问题，仅记录。
 
 **后续路线**
 
 1. **LLM 质量收口**：补 UI 层集成测试与多轮真实模型回归（验证结构化历史对 `qwen2.5:7b` 格式漂移的改善）。
 2. **结局与回望**：基于 `ending_*_reached` 做结局尾声面板 / 回望界面；让 AI NPC 感知结局变量（当前默认仅注入 `public_` 前缀变量，需通过 `PromptBuilder` 白名单显式加入 `ending_*` 变量，无需改通信链路）。
-3. **正式关卡整理**：按 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md) 抽出 6 个 NPC Prefab、新建正式场景 `DuskCourt.unity`、恢复 `TestPlayground.unity` 为纯沙盒，替换验收 NPC 人设与美术资源，完成授权清理与仓库体积瘦身（LFS 迁移说明见 [docs/Git_LFS_Migration.md](docs/Git_LFS_Migration.md)）。
+3. **正式关卡整理**：按 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md) 新建正式场景 `DuskCourt.unity`（6 个 NPC Prefab 已于 `49e9012` 抽好，场景内已是 Prefab 实例）、恢复 `TestPlayground.unity` 为纯沙盒，替换验收 NPC 人设与美术资源，完成授权清理与仓库体积瘦身（LFS 迁移说明见 [docs/Git_LFS_Migration.md](docs/Git_LFS_Migration.md)）。
 4. **跨平台与打包**：按 [docs/StreamingAssets_CrossPlatform_LLMConfig.md](docs/StreamingAssets_CrossPlatform_LLMConfig.md) 确认并实施 `StreamingAssets` 跨平台读取，评估 IL2CPP、`Core` / `LLM` 子程序集拆分与调试组件清理，补 Play Mode 自动化。
 5. **内容扩展**：在现有数据驱动框架下扩充证词 / 对话 / 任务与敌人配置，保持单场景范围红线。
 

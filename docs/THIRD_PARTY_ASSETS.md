@@ -1,6 +1,6 @@
 # 第三方资产与授权台账
 
-> 更新：2026-12-29。适用范围：本仓库内非项目自产的资源的来源、授权状态与使用边界。
+> 更新：2026-12-31。适用范围：本仓库内非项目自产的资源的来源、授权状态与使用边界。
 > 逐文件映射与编辑记录见 `Assets/_Project/Art/Textures/DuskCourt_Sources.md`、`Assets/_Project/Audio/DuskCourt_Audio_Sources.md` 与 `Assets/_Project/Audio/Ambience/Sources.txt`。
 
 ## 1. 使用范围与决定
@@ -26,6 +26,7 @@
 | 草地贴图 `MeadowGround.png` | 同上 | 1 个 / 2.54 MB | 教程 `Art/Environment/` | 同上 |
 | 主角模型与贴图 `Liyin.fbx`、`Liyin-Albedo.png` | `Assets/_Project/Art/Models/Characters/Liyin/` | 2 个；连同动捕共 5 个 / 7.59 MB | 教程 `Art/Models/LiyinRodin/` | 模型与贴图同上 |
 | 动捕 `CMU-118-02.fbx`、`CMU-127-27.fbx`、`CMU-Mocap-Credits.txt` | 同上 `Mocap/` | 3 个 | CMU Motion Capture 数据库（经教程工程） | 允许用于商业产品，**禁止转售动作数据本身**；当前未切片绑定 |
+| 储备角色模型 `tripo_bf89.fbx`、`tripo_ce3189.fbx` 及各自 `.fbm/`（材质 + `basecolor.jpg`） | `Assets/_Project/Art/Models/Characters/` | 2 个 FBX / 约 4.3 MB（另各 1 套 `.fbm`） | Tripo AI 生成（2026-12-30 归档，作为后续更换角色的储备，当前未被任何场景引用） | 项目自产（AI 生成）；贴图文件名含中文（`兔耳女孩3d模型_basecolor.jpg`、`3d模型儿童角色_basecolor.jpg`），正式启用前计划改为英文文件名 |
 | 音乐（Flower Valley / Flower Duel / Petalguard Clash） | `Assets/_Project/Audio/Music/` | 3 个 / 3.28 MB | 教程 `Starwhisper/Audio/Music/` | 无独立授权文件；按方案 A 保留 |
 | 战斗音效 | `Assets/_Project/Audio/SFX/Combat/` | 12 个 / 1.72 MB | 教程 `SFX/combat/` | 同上 |
 | 界面音效 | `Assets/_Project/Audio/SFX/Ui/` | 5 个 / 0.13 MB | 教程 `SFX/ui/` | 同上 |
@@ -34,7 +35,7 @@
 | 字体 `NotoSansSC-VF.ttf`、`NotoSansSC SDF.asset` | `Assets/_Project/Art/Fonts/` | 2 个 / 16.96 MB | Google Noto Sans SC（字体内嵌版权：Adobe，2014–2021，Reserved Font Name `Source`） | SIL OFL 1.1；OFL 全文见 `NotoSansSC-OFL.txt` |
 | 图标 `Icons/DuskCourt/*.png`（5 个） | `Assets/_Project/Art/Textures/Icons/DuskCourt/` | 5 个 / 9.2 KB | 项目自产：`Editor/Presentation/DuskCourtIconFactory.cs` 程序绘制（96×96） | 随项目代码 |
 
-项目自产内容包括：全部 `Assets/_Project/Scripts/` 代码、`Data/` 数据资产、`NG_*.asset` 叙事图、UI 预制体、材质、TMP SDF 资产生成物及文档。Unity 自带与 TextMeshPro 自带资源（如 `LiberationSans - OFL.txt`、`EmojiOne Attribution.txt`）按其原始许可使用。
+项目自产内容包括：全部 `Assets/_Project/Scripts/` 代码、`Data/` 数据资产、`NG_*.asset` 叙事图、UI 预制体、材质、TMP SDF 资产生成物及文档，以及 2026-12-30 归档的 Tripo AI 生成角色储备模型（见上表）。Unity 自带与 TextMeshPro 自带资源（如 `LiberationSans - OFL.txt`、`EmojiOne Attribution.txt`）按其原始许可使用。
 
 ## 3. 已完成的核对与补全（2026-12-29）
 
