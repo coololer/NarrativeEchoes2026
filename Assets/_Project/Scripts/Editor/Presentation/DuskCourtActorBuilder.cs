@@ -1,4 +1,5 @@
 using NarrativeEchoes.Character;
+using NarrativeEchoes.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -19,6 +20,8 @@ namespace NarrativeEchoes.Editor.Presentation
             "Assets/_Project/Prefabs/Characters/Player.prefab";
         private const string GuardianPrefabRoot =
             "Assets/_Project/Prefabs/Characters/Guardians/";
+        private const string InteractableLayerName = "Interactable";
+        private const string DefaultEnemyDisplayName = "测试敌人";
 
         public static void Build()
         {
@@ -37,6 +40,106 @@ namespace NarrativeEchoes.Editor.Presentation
             BuildGuardianActor("ManualTest_Enemy", "mon_lumina_baby");
             BuildGuardianActor("Enemy_Slime (1)", "mon_lumina");
             BuildGuardianActor("Enemy_Slime (2)", "mon_lumina_ult");
+
+            // 三处正式敌人都是战斗入口：统一挂交互组件并把碰撞体放到 Interactable 层，
+            // 否则 InteractionDetector 的 OverlapSphere 只能看到其中一个。
+            EnsureEnemyBattleEntry("ManualTest_Enemy");
+            EnsureEnemyBattleEntry("Enemy_Slime (1)");
+            EnsureEnemyBattleEntry("Enemy_Slime (2)");
+        }
+
+        /// <summary>
+        /// 为敌人补齐战斗入口：Layer 设为 Interactable、挂 BattleTriggerInteractable，
+        /// 并绑定场景内唯一的 BattleInputPresenter 与显示名。
+        /// </summary>
+        private static void EnsureEnemyBattleEntry(string actorName)
+        {
+            Transform actor = Find(actorName);
+
+            int interactableLayer = LayerMask.NameToLayer(InteractableLayerName);
+
+            if (interactableLayer < 0)
+            {
+                throw new System.InvalidOperationException(
+                    "场景缺少 Layer：" + InteractableLayerName);
+            }
+
+            actor.gameObject.layer = interactableLayer;
+
+            Collider[] colliders = actor.GetComponentsInChildren<Collider>(true);
+
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                colliders[i].gameObject.layer = interactableLayer;
+            }
+
+            BattleTriggerInteractable trigger =
+                actor.GetComponent<BattleTriggerInteractable>();
+
+            if (trigger == null)
+            {
+                trigger = actor.gameObject.AddComponent<BattleTriggerInteractable>();
+            }
+
+            BattleInputPresenter presenter = FindSceneBattleInputPresenter();
+            SerializedObject serialized = new SerializedObject(trigger);
+            SerializedProperty presenterProperty =
+                serialized.FindProperty("_battlePresenter");
+
+            if (presenterProperty == null)
+            {
+                throw new System.InvalidOperationException(
+                    "BattleTriggerInteractable 缺少字段：_battlePresenter");
+            }
+
+            presenterProperty.objectReferenceValue = presenter;
+
+            SerializedProperty enemyNameProperty =
+                serialized.FindProperty("_enemyName");
+
+            if (enemyNameProperty != null &&
+                string.IsNullOrWhiteSpace(enemyNameProperty.stringValue))
+            {
+                enemyNameProperty.stringValue = DefaultEnemyDisplayName;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(trigger);
+        }
+
+        private static BattleInputPresenter FindSceneBattleInputPresenter()
+        {
+            GameObject[] roots =
+                UnityEngine.SceneManagement.SceneManager
+                    .GetActiveScene()
+                    .GetRootGameObjects();
+
+            BattleInputPresenter found = null;
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                BattleInputPresenter[] presenters =
+                    roots[i].GetComponentsInChildren<BattleInputPresenter>(true);
+
+                for (int j = 0; j < presenters.Length; j++)
+                {
+                    if (found != null && found != presenters[j])
+                    {
+                        throw new System.InvalidOperationException(
+                            "场景中存在多个 BattleInputPresenter，无法确定战斗入口绑定。");
+                    }
+
+                    found = presenters[j];
+                }
+            }
+
+            if (found == null)
+            {
+                throw new System.InvalidOperationException(
+                    "场景中找不到 BattleInputPresenter，无法绑定战斗入口。");
+            }
+
+            return found;
         }
 
         private static void PlaceActor(string actorName, float x, float z)

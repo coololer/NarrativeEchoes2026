@@ -38,6 +38,10 @@ namespace NarrativeEchoes.UI
         [SerializeField]
         private Image _detailIcon;
 
+        [Tooltip("详情区的使用按钮，仅选中消耗品时显示；未绑定时不提供使用入口")]
+        [SerializeField]
+        private Button _useButton;
+
         [Header("降级显示（未绑定格位时生效）")]
         [SerializeField]
         private TMP_Text _listText;
@@ -61,6 +65,8 @@ namespace NarrativeEchoes.UI
         private void OnEnable()
         {
             EventBus.Subscribe<InventoryChangedEvent>(OnInventoryChanged);
+            if (_useButton != null)
+                _useButton.onClick.AddListener(OnUseClicked);
             EnsureSlotViews();
             // 每次打开面板回到未选中态，避免显示上次打开时残留的详情
             _selectedIndex = -1;
@@ -70,6 +76,8 @@ namespace NarrativeEchoes.UI
         private void OnDisable()
         {
             EventBus.Unsubscribe<InventoryChangedEvent>(OnInventoryChanged);
+            if (_useButton != null)
+                _useButton.onClick.RemoveListener(OnUseClicked);
         }
 
         private void OnInventoryChanged(InventoryChangedEvent evt)
@@ -154,6 +162,45 @@ namespace NarrativeEchoes.UI
             else
                 RefreshText();
             RefreshDetail();
+            RefreshUseButton();
+        }
+
+        /// <summary>
+        /// 使用按钮只在选中「消耗品」时出现：钥匙、日志等物品不提供使用入口。
+        /// 生命 / 魔力已满时仍保留按钮，点击后由 InventoryManager 给出具体失败原因。
+        /// </summary>
+        private void RefreshUseButton()
+        {
+            if (_useButton == null)
+                return;
+
+            bool usable = TryGetSelectedItem(out ItemData data) &&
+                data.ItemType == ItemType.Consumable;
+            if (_useButton.gameObject.activeSelf != usable)
+                _useButton.gameObject.SetActive(usable);
+        }
+
+        /// <summary>点击使用：只把当前选中的物品转交给 InventoryManager，扣除与恢复规则在那里。</summary>
+        private void OnUseClicked()
+        {
+            if (_inventory == null || !TryGetSelectedItem(out ItemData data))
+                return;
+            _inventory.UseConsumable(data);
+        }
+
+        /// <summary>取当前选中格子对应的物品配置；空格、越界或配置缺失时返回 false。</summary>
+        private bool TryGetSelectedItem(out ItemData data)
+        {
+            data = null;
+            if (_inventory == null || _selectedIndex < 0)
+                return false;
+
+            IReadOnlyList<InventorySlot> slots = _inventory.Slots;
+            if (_selectedIndex >= slots.Count || slots[_selectedIndex].Amount <= 0)
+                return false;
+
+            data = _inventory.GetItemData(slots[_selectedIndex].ItemId);
+            return data != null;
         }
 
         private void RefreshGrid()

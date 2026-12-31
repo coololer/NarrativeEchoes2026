@@ -34,9 +34,9 @@ namespace NarrativeEchoes.UI
                 return;
             }
 
-            if (!_battlePresenter.TryStartBattleFromWorld())
+            if (!_battlePresenter.TryStartBattleFromWorld(_enemyName))
             {
-                Debug.Log("[战斗入口] 当前无法开始战斗（战斗中或战斗界面尚未关闭）");
+                Debug.Log("[战斗入口] 当前无法开始战斗（战斗中或战斗界面尚未关闭）", this);
             }
         }
     }

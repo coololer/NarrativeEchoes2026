@@ -133,9 +133,14 @@ namespace NarrativeEchoes.Editor.Presentation
                 detailRect.anchorMin = Vector2.zero;
                 detailRect.anchorMax = Vector2.one;
                 detailRect.pivot = new Vector2(0.5f, 0.5f);
-                detailRect.offsetMin = new Vector2(20f, 18f);
+                detailRect.offsetMin = new Vector2(20f, 70f);
                 detailRect.offsetMax = new Vector2(-20f, -88f);
             }
+
+            TMP_Text labelSource = detailText != null
+                ? detailText.GetComponent<TMP_Text>()
+                : null;
+            Button useButton = EnsureUseButton(detailPanel, labelSource);
 
             InventoryUI inventoryUi = panel.GetComponent<InventoryUI>();
 
@@ -144,8 +149,122 @@ namespace NarrativeEchoes.Editor.Presentation
                 SerializedObject serialized = new SerializedObject(inventoryUi);
                 serialized.FindProperty("_detailIcon")
                     .objectReferenceValue = detailIcon;
+                serialized.FindProperty("_useButton")
+                    .objectReferenceValue = useButton;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
+        }
+
+        /// <summary>
+        /// 详情区底部的「使用」按钮：沿用关闭按钮的配色与九宫格底图，
+        /// 文本字体从详情文本复制，保证中文不落到缺字的默认字体上。
+        /// </summary>
+        private static Button EnsureUseButton(
+            Transform detailPanel,
+            TMP_Text labelSource)
+        {
+            Transform existing = detailPanel.Find("InventoryUseButton");
+            GameObject go;
+
+            if (existing != null)
+            {
+                go = existing.gameObject;
+            }
+            else
+            {
+                go = new GameObject(
+                    "InventoryUseButton",
+                    typeof(RectTransform),
+                    typeof(CanvasRenderer),
+                    typeof(Image),
+                    typeof(Button));
+                go.layer = UiLayer;
+                go.transform.SetParent(detailPanel, false);
+            }
+
+            RectTransform rect = (RectTransform)go.transform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(20f, 18f);
+            rect.sizeDelta = new Vector2(272f, 42f);
+
+            Image image = go.GetComponent<Image>();
+
+            if (image == null)
+            {
+                image = go.AddComponent<Image>();
+            }
+
+            image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>(
+                "UI/Skin/UISprite.psd");
+            image.type = Image.Type.Sliced;
+            image.raycastTarget = true;
+            image.color = Color.white;
+
+            Button button = go.GetComponent<Button>();
+
+            if (button == null)
+            {
+                button = go.AddComponent<Button>();
+            }
+
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.ColorTint;
+            ColorBlock colors = button.colors;
+            colors.normalColor = new Color(0.145098f, 0.172549f, 0.219608f, 1f);
+            colors.highlightedColor = new Color(0.203922f, 0.243137f, 0.313725f, 1f);
+            colors.pressedColor = new Color(0.090196f, 0.105882f, 0.141176f, 1f);
+            colors.selectedColor = new Color(0.203922f, 0.243137f, 0.313725f, 1f);
+            colors.disabledColor = new Color(0.211765f, 0.231373f, 0.266667f, 0.75f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.1f;
+            button.colors = colors;
+
+            Transform textNode = go.transform.Find("Text");
+            TMP_Text label;
+
+            if (textNode != null)
+            {
+                label = textNode.GetComponent<TMP_Text>();
+
+                if (label == null)
+                {
+                    label = textNode.gameObject.AddComponent<TextMeshProUGUI>();
+                }
+            }
+            else
+            {
+                GameObject textGo = new GameObject(
+                    "Text",
+                    typeof(RectTransform),
+                    typeof(CanvasRenderer));
+                textGo.layer = UiLayer;
+                textGo.transform.SetParent(go.transform, false);
+                label = textGo.AddComponent<TextMeshProUGUI>();
+            }
+
+            RectTransform labelRect = (RectTransform)label.transform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.pivot = new Vector2(0.5f, 0.5f);
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+
+            label.text = "使用";
+            label.fontSize = 22f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = Gold;
+            label.raycastTarget = false;
+
+            if (labelSource != null && labelSource.font != null &&
+                label.font != labelSource.font)
+            {
+                label.font = labelSource.font;
+                label.fontSharedMaterial = labelSource.font.material;
+            }
+
+            return button;
         }
 
         private static void RestyleQuest()

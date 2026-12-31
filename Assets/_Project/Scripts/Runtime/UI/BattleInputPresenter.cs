@@ -49,6 +49,8 @@ namespace NarrativeEchoes.UI
         private BattleUnit _playerUnit;
         private BattleUnit _enemyUnit;
         private BattleUnit _selectedTarget;
+        // 世界战斗入口可指定本次遭遇的敌人显示名；为空时沿用序列化的默认敌人名。
+        private string _activeEnemyDisplayName;
         [Header("参战单位信息")]
         [SerializeField]
         private string _playerUnitId = "player";
@@ -119,9 +121,12 @@ namespace NarrativeEchoes.UI
                 _playerDisplayName,
                 _playerStatsController.Stats
                 );
+            string enemyDisplayName = string.IsNullOrWhiteSpace(_activeEnemyDisplayName)
+                ? _enemyDisplayName
+                : _activeEnemyDisplayName;
             _enemyUnit = new BattleUnit(
                  _enemyUnitId,
-                 _enemyDisplayName,
+                 enemyDisplayName,
                 _enemyStatsController.Stats
                  );
             List<BattleUnit> playerUnits = new List<BattleUnit> { _playerUnit };
@@ -142,6 +147,25 @@ namespace NarrativeEchoes.UI
         /// 战斗中、结算界面仍打开或组件未启用时返回 false，不改变任何状态。
         /// </summary>
         public bool TryStartBattleFromWorld()
+        {
+            // 无参入口沿用序列化配置的默认敌人名，避免上一次遭遇名残留。
+            _activeEnemyDisplayName = null;
+            return TryStartBattleFromWorldCore();
+        }
+
+        /// <summary>
+        /// 世界交互入口：以指定敌人显示名开始战斗；战斗数值仍取自当前配置的敌人属性组件。
+        /// 与无参重载共享同一套开战校验，不修改任何敌人配置数据。
+        /// </summary>
+        public bool TryStartBattleFromWorld(string enemyDisplayName)
+        {
+            _activeEnemyDisplayName = string.IsNullOrWhiteSpace(enemyDisplayName)
+                ? null
+                : enemyDisplayName.Trim();
+            return TryStartBattleFromWorldCore();
+        }
+
+        private bool TryStartBattleFromWorldCore()
         {
             if (!enabled)
             {
