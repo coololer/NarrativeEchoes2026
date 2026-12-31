@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/DuskCourt.unity
+    guid: 255402dab191b044383b2d328fb543b3
+  - enabled: 0
     path: Assets/_Project/Scenes/TestPlayground.unity
     guid: b7dd4287b1b1600489587c920e8e7a36
   m_configObjects:
