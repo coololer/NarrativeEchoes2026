@@ -15,6 +15,8 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string GuardianVisualName = "GuardianVisual";
         private const string LiyinPrefabPath =
             "Assets/_Project/Prefabs/Characters/LiyinRodin.prefab";
+        private const string PlayerPrefabPath =
+            "Assets/_Project/Prefabs/Characters/Player.prefab";
         private const string GuardianPrefabRoot =
             "Assets/_Project/Prefabs/Characters/Guardians/";
 
@@ -69,6 +71,24 @@ namespace NarrativeEchoes.Editor.Presentation
         private static void BuildPlayer()
         {
             Transform player = Find("Player");
+
+            // 完整 Player 预制体已接管视觉层级与组件引用：重建场景时
+            // 不再拆改预制体结构，只补全场景侧相机绑定。
+            if (PrefabUtility.IsPartOfPrefabInstance(player))
+            {
+                string sourcePath = PrefabUtility
+                    .GetPrefabAssetPathOfNearestInstanceRoot(player);
+
+                if (sourcePath != PlayerPrefabPath)
+                {
+                    throw new System.InvalidOperationException(
+                        "Player 属于其他预制体实例，请检查：" + sourcePath);
+                }
+
+                BindSceneCameraReferences(player);
+                return;
+            }
+
             DestroyGeneratedChild(player, PuppetRootName);
             DestroyGeneratedChild(player, LiyinVisualName);
             RemoveComponents<LanternPuppetVisual>(player);
@@ -198,6 +218,80 @@ namespace NarrativeEchoes.Editor.Presentation
                 // 玩家胶囊中心在脚底上方 1.08（含 skinWidth），故本地 y = 0.21。
                 cameraTarget.localPosition = new Vector3(0f, 0.21f, 0f);
                 EditorUtility.SetDirty(cameraTarget);
+            }
+        }
+
+        /// <summary>
+        /// 为 Player 预制体实例补全场景侧相机绑定：
+        /// 只补空引用，不覆盖已有设置（PlayerMovement → Main Camera，
+        /// CameraFollow → Player/CameraTarget）。
+        /// </summary>
+        internal static void BindSceneCameraReferences(Transform player)
+        {
+            Camera mainCamera = Camera.main;
+
+            if (mainCamera == null)
+            {
+                throw new System.InvalidOperationException(
+                    "测试场景缺少 Main Camera。");
+            }
+
+            PlayerMovement movement = player.GetComponent<PlayerMovement>();
+
+            if (movement == null)
+            {
+                throw new System.InvalidOperationException(
+                    "Player 缺少 PlayerMovement 组件。");
+            }
+
+            SerializedObject serialized = new SerializedObject(movement);
+            SerializedProperty cameraProperty =
+                serialized.FindProperty("_cameraTransform");
+
+            if (cameraProperty == null)
+            {
+                throw new System.InvalidOperationException(
+                    "PlayerMovement 缺少 _cameraTransform 字段。");
+            }
+
+            if (cameraProperty.objectReferenceValue == null)
+            {
+                cameraProperty.objectReferenceValue = mainCamera.transform;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.RecordPrefabInstancePropertyModifications(
+                    movement);
+                EditorUtility.SetDirty(movement);
+                Debug.Log(
+                    "[DuskCourtActorBuilder] 已绑定 PlayerMovement._cameraTransform → Main Camera。");
+            }
+
+            CameraFollow follow = mainCamera.GetComponent<CameraFollow>();
+
+            if (follow == null)
+            {
+                return;
+            }
+
+            Transform cameraTarget = player.Find("CameraTarget");
+
+            if (cameraTarget == null)
+            {
+                throw new System.InvalidOperationException(
+                    "Player 缺少子物体 CameraTarget。");
+            }
+
+            SerializedObject followSerialized = new SerializedObject(follow);
+            SerializedProperty targetProperty =
+                followSerialized.FindProperty("_target");
+
+            if (targetProperty != null &&
+                targetProperty.objectReferenceValue == null)
+            {
+                targetProperty.objectReferenceValue = cameraTarget;
+                followSerialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(follow);
+                Debug.Log(
+                    "[DuskCourtActorBuilder] 已绑定 CameraFollow._target → Player/CameraTarget。");
             }
         }
 
