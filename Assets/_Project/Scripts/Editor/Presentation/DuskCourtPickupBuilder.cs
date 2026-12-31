@@ -27,6 +27,13 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string InventoryObjectName = "InventoryManager";
         private const string InteractableLayerName = "Interactable";
         private const float PickupHeight = 0.5f;
+        private const float GlowLightHeight = -0.2f;
+        private const float GlowLightRange = 2.6f;
+        private const float GlowLightMaxIntensity = 1.3f;
+        private static readonly Color HealthGlowColor =
+            new Color(1f, 0.42f, 0.34f);
+        private static readonly Color ManaGlowColor =
+            new Color(0.36f, 0.64f, 1f);
 
         // 三把古旧钥匙分别落在南庭、中庭、北庭；其余同名拾取物在重建时移除
         private const string AncientKeyItemId = "AncientKey";
@@ -55,6 +62,7 @@ namespace NarrativeEchoes.Editor.Presentation
             public Material AquaCrystal;
             public Material Coral;
             public Material Azure;
+            public Material KeyGem;
             public Material LogCover;
             public Material LogPages;
         }
@@ -155,6 +163,16 @@ namespace NarrativeEchoes.Editor.Presentation
                 DuskCourtAssetFactory.LoadMaterial("CourtPotionCoral");
             parts.Azure =
                 DuskCourtAssetFactory.LoadMaterial("CourtPotionAzure");
+            parts.KeyGem =
+                DuskCourtAssetFactory.LoadSharedMaterial(
+                    "LocalEmissionBreath_Azure");
+
+            if (parts.KeyGem == null)
+            {
+                throw new InvalidOperationException(
+                    "缺少钥匙宝石材质：LocalEmissionBreath_Azure（先执行 PrepareAll 生成）");
+            }
+
             parts.LogCover =
                 DuskCourtAssetFactory.LoadMaterial("CourtLogCover");
             parts.LogPages =
@@ -390,7 +408,8 @@ namespace NarrativeEchoes.Editor.Presentation
                         parts,
                         parts.Coral,
                         parts.Aqua,
-                        parts.AquaCrystal);
+                        parts.AquaCrystal,
+                        HealthGlowColor);
                     break;
                 case PickupKind.ManaPotion:
                     BuildPotion(
@@ -398,7 +417,8 @@ namespace NarrativeEchoes.Editor.Presentation
                         parts,
                         parts.Azure,
                         parts.Amethyst,
-                        parts.AmethystCrystal);
+                        parts.AmethystCrystal,
+                        ManaGlowColor);
                     break;
                 case PickupKind.AncientKey:
                     BuildKey(visual, parts);
@@ -414,7 +434,8 @@ namespace NarrativeEchoes.Editor.Presentation
             Parts parts,
             Material liquid,
             Mesh stopperMesh,
-            Material stopperMaterial)
+            Material stopperMaterial,
+            Color glowColor)
         {
             // 药液球体略沉入地面，金颈与水晶塞复刻背包里的药水图标
             AddMesh(
@@ -457,6 +478,37 @@ namespace NarrativeEchoes.Editor.Presentation
                 new Vector3(0f, 0.072f, 0f),
                 new Vector3(0f, 35f, 0f),
                 Vector3.one * 0.04f);
+            BuildGlow(visual, glowColor);
+        }
+
+        private static void BuildGlow(Transform visual, Color glowColor)
+        {
+            GameObject host = new GameObject("GlowLight");
+            host.transform.SetParent(visual, false);
+            host.transform.localPosition =
+                new Vector3(0f, GlowLightHeight, 0f);
+            host.transform.localRotation = Quaternion.identity;
+            host.transform.localScale = Vector3.one;
+
+            Light glowLight = host.AddComponent<Light>();
+            glowLight.type = LightType.Point;
+            glowLight.color = glowColor;
+            glowLight.intensity = GlowLightMaxIntensity;
+            glowLight.range = GlowLightRange;
+            glowLight.shadows = LightShadows.None;
+
+            PickupGlowPulse pulse =
+                host.AddComponent<PickupGlowPulse>();
+            SerializedObject serialized = new SerializedObject(pulse);
+            serialized.FindProperty("_glowLight").objectReferenceValue =
+                glowLight;
+            // 用每个拾取物已错开的朝向生成相位，避免多瓶药水同步呼吸
+            serialized.FindProperty("_phaseOffset").floatValue =
+                Mathf.Repeat(
+                    visual.localEulerAngles.y * 0.02f,
+                    6.2831853f);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pulse);
         }
 
         private static void BuildKey(Transform visual, Parts parts)
@@ -509,11 +561,12 @@ namespace NarrativeEchoes.Editor.Presentation
                 new Vector3(0f, 0.075f, 0f),
                 Vector3.zero,
                 new Vector3(0.50f, 0.50f, 0.24f));
+            // 宝石用通用呼吸发光材质，局部遮罩靠 UV 遮罩表现内部纹理，靠 Bloom 形成光晕
             AddMesh(
                 visual,
                 "Gem",
                 parts.Orb,
-                parts.AquaCrystal,
+                parts.KeyGem,
                 new Vector3(0f, 0.075f, 0.055f),
                 Vector3.zero,
                 new Vector3(0.32f, 0.32f, 0.18f));

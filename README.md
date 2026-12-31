@@ -46,7 +46,7 @@ NarrativeEchoes2026/
 ├── docs/                           # 17 份文档，见「文档导航」
 └── Assets/                       # 模板残留（TutorialInfo / Scenes / _Recovery）与旧宝箱目录已清理
     ├── _Project/                   # 项目自产资源，与第三方 / 模板资源隔离
-    │   ├── Art/{Fonts,Materials,Models,Sprites,Textures}/
+    │   ├── Art/{Fonts,Materials,Models,Shaders,Sprites,Textures}/
     │   ├── Audio/{Ambience,Music,SFX}/
     │   ├── Data/                   # ScriptableObject 数据资产（19 个 .asset）
     │   │   ├── Characters/         # PlayerStats / EnemyStats
@@ -60,10 +60,10 @@ NarrativeEchoes2026/
     │   ├── Settings/
     │   ├── UI/
     │   ├── Scripts/
-    │   │   ├── Runtime/            # 144 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
+    │   │   ├── Runtime/            # 145 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
     │   │   │   ├── Core/           # 3   EventBus / GameEvents / StateMachine<T>
     │   │   │   ├── Character/      # 17  CharacterStats / StatModifier / PlayerMovement / CameraFollow / 视觉组件
-    │   │   │   ├── Interaction/    # 4   IInteractable / InteractionDetector / NPCInteractable / ItemPickup
+    │   │   │   ├── Interaction/    # 5   IInteractable / InteractionDetector / NPCInteractable / ItemPickup / PickupGlowPulse
     │   │   │   ├── Inventory/      # 9   Inventory / InventoryManager / ItemData / ConsumableUseService
     │   │   │   ├── UI/             # 18  HUD / DialogueUI / ChoiceUI / InventoryUI / QuestUI / BattleInputPresenter / SaveMenuPresenter / WindowManager / DialogueTypewriter / DuskCourt 表现
     │   │   │   ├── Combat/         # 8   BattleController / BattleStateMachine / BattleUnit / CombatResolver / EnemyAI

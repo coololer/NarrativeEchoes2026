@@ -19,6 +19,14 @@ namespace NarrativeEchoes.Editor.Presentation
             "Assets/_Project/Art/Sprites/DuskCourt/";
         private const string MaterialRoot =
             "Assets/_Project/Art/Materials/DuskCourt/";
+        private const string SharedMaterialRoot =
+            "Assets/_Project/Art/Materials/Shared/";
+        private const string SharedTextureRoot =
+            "Assets/_Project/Art/Textures/Shared/";
+        private const string BreathShaderName =
+            "Shader Graphs/LocalEmissionBreath";
+        private const string BreathMaskFile =
+            "EmissionBreathMask_Noise.png";
 
         private static readonly string[] PortraitFiles =
         {
@@ -52,6 +60,7 @@ namespace NarrativeEchoes.Editor.Presentation
             AssetDatabase.Refresh();
             EnsureFolder(SpriteRoot);
             EnsureFolder(MaterialRoot);
+            EnsureFolder(SharedMaterialRoot);
 
             for (int i = 0; i < PortraitFiles.Length; i++)
             {
@@ -135,15 +144,20 @@ namespace NarrativeEchoes.Editor.Presentation
                 "DuskSun",
                 new Color(1f, 0.74f, 0.56f),
                 new Color(1f, 0.74f, 0.56f));
-            // 药水液体与封面封蜡用带自发光的 Lit，暮色下仍能被一眼认出
+            // 药水液体与封面封蜡用带自发光的 Lit，暮色下仍能被一眼认出；
+            // 发光强度高于 1，配合附近点光源形成醒目的药水微光
             CreateGlowMaterial(
                 "CourtPotionCoral",
                 new Color(0.74f, 0.26f, 0.26f),
-                new Color(0.62f, 0.19f, 0.19f));
+                new Color(1.45f, 0.46f, 0.36f));
             CreateGlowMaterial(
                 "CourtPotionAzure",
                 new Color(0.24f, 0.50f, 0.80f),
-                new Color(0.16f, 0.38f, 0.74f));
+                new Color(0.34f, 0.78f, 1.5f));
+            // 通用局部表面呼吸发光：Time/Sine/Remap 呼吸波叠加噪声、双色渐变，
+            // 再乘 UV 遮罩与物体空间球形局部遮罩；预设青蓝与暖金两套，
+            // 钥匙宝石、柱上宝石等任意表面换材质/调参数即可复用
+            CreateLocalEmissionBreathMaterials();
             CreateLitMaterial(
                 "CourtLogCover",
                 new Color(0.13f, 0.17f, 0.30f),
@@ -185,6 +199,12 @@ namespace NarrativeEchoes.Editor.Presentation
         {
             return AssetDatabase.LoadAssetAtPath<Material>(
                 MaterialRoot + name + ".mat");
+        }
+
+        public static Material LoadSharedMaterial(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>(
+                SharedMaterialRoot + name + ".mat");
         }
 
         public static Material LoadPortraitMaterial(
@@ -425,6 +445,98 @@ namespace NarrativeEchoes.Editor.Presentation
             material.globalIlluminationFlags =
                 MaterialGlobalIlluminationFlags.RealtimeEmissive;
             EditorUtility.SetDirty(material);
+        }
+
+        private static void CreateLocalEmissionBreathMaterials()
+        {
+            Shader shader = Shader.Find(BreathShaderName);
+
+            if (shader == null)
+            {
+                throw new InvalidOperationException(
+                    "找不到 Shader Graph 着色器：" + BreathShaderName +
+                    "（确认 LocalEmissionBreath.shadergraph 已导入且无编译错误）");
+            }
+
+            Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                SharedTextureRoot + BreathMaskFile);
+
+            if (mask == null)
+            {
+                throw new InvalidOperationException(
+                    "缺少通用呼吸遮罩：" + SharedTextureRoot +
+                    BreathMaskFile);
+            }
+
+            // 青蓝预设：钥匙宝石、冷色水晶
+            CreateBreathMaterial(
+                "LocalEmissionBreath_Azure",
+                shader,
+                mask,
+                new Color(0.045f, 0.075f, 0.13f, 1f),
+                new Color(0.05f, 0.16f, 0.38f, 1f),
+                new Color(0.62f, 0.94f, 1f, 1f),
+                2.2f,
+                2.4f,
+                0.35f);
+            // 暖金预设：柱上宝石、灯笼等暖色发光体
+            CreateBreathMaterial(
+                "LocalEmissionBreath_Amber",
+                shader,
+                mask,
+                new Color(0.09f, 0.055f, 0.02f, 1f),
+                new Color(0.35f, 0.12f, 0.03f, 1f),
+                new Color(1f, 0.72f, 0.32f, 1f),
+                1.8f,
+                2.6f,
+                0.4f);
+        }
+
+        private static void CreateBreathMaterial(
+            string name,
+            Shader shader,
+            Texture2D mask,
+            Color baseColor,
+            Color dimColor,
+            Color brightColor,
+            float pulseSpeed,
+            float intensity,
+            float noiseStrength)
+        {
+            Material material = EnsureSharedMaterial(name, shader);
+            material.SetColor("_BaseColor", baseColor);
+            material.SetColor("_EmissionColorDim", dimColor);
+            material.SetColor("_EmissionColorBright", brightColor);
+            material.SetFloat("_PulseSpeed", pulseSpeed);
+            material.SetFloat("_EmissionIntensity", intensity);
+            material.SetFloat("_NoiseStrength", noiseStrength);
+            material.SetFloat("_NoiseScale", 6f);
+            material.SetTexture("_EmissionMask", mask);
+            // 默认只用 UV 遮罩；放到单个网格上时把 Strength 调 1 并设中心/半径
+            material.SetVector("_LocalMaskCenter", Vector4.zero);
+            material.SetFloat("_LocalMaskRadius", 1f);
+            material.SetFloat("_LocalMaskStrength", 0f);
+            EditorUtility.SetDirty(material);
+        }
+
+        private static Material EnsureSharedMaterial(
+            string name,
+            Shader shader)
+        {
+            string path = SharedMaterialRoot + name + ".mat";
+            Material material =
+                AssetDatabase.LoadAssetAtPath<Material>(path);
+
+            if (material == null)
+            {
+                material = new Material(shader);
+                material.name = name;
+                AssetDatabase.CreateAsset(material, path);
+                return material;
+            }
+
+            material.shader = shader;
+            return material;
         }
 
         private static void CreateBackdropMaterial()
