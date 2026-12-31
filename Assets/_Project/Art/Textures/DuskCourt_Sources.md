@@ -95,7 +95,7 @@
 派生资产由本工程烘焙生成：
 
 - `Art/Models/Characters/Guardians/mon_vespera.star3d` → NPC_Plain
-- `Art/Models/Characters/Guardians/mon_vespera_ult.star3d` → TestNPC
+- `Art/Models/Characters/Guardians/mon_vespera_ult.star3d` → NPC_Gatekeeper（原 TestNPC）
 - `Art/Models/Characters/Guardians/mon_lumina_baby.star3d` → ManualTest_Enemy
 - `Art/Models/Characters/Guardians/mon_lumina.star3d` → Enemy_Slime (1)
 - `Art/Models/Characters/Guardians/mon_lumina_ult.star3d` → Enemy_Slime (2)

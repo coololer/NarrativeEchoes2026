@@ -31,7 +31,7 @@ namespace NarrativeEchoes.Editor.Presentation
             BuildGuardianActor("NPC_Lan", "mon_dewfin");
             BuildGuardianActor("NPC_Ya", "mon_vespera_baby");
             BuildGuardianActor("NPC_Plain", "mon_vespera");
-            BuildGuardianActor("TestNPC", "mon_vespera_ult");
+            BuildGuardianActor("NPC_Gatekeeper", "mon_vespera_ult");
             BuildGuardianActor("ManualTest_Enemy", "mon_lumina_baby");
             BuildGuardianActor("Enemy_Slime (1)", "mon_lumina");
             BuildGuardianActor("Enemy_Slime (2)", "mon_lumina_ult");
@@ -224,6 +224,14 @@ namespace NarrativeEchoes.Editor.Presentation
             string guardianId)
         {
             Transform actor = Find(actorName);
+
+            // 正式 NPC 已抽取为共享预制体：视觉子物体随预制体维护，
+            // 重建场景时不再重复生成或覆盖。
+            if (PrefabUtility.IsPartOfPrefabInstance(actor))
+            {
+                return;
+            }
+
             DestroyGeneratedChild(actor, PaperRootName);
             DestroyGeneratedChild(actor, GuardianVisualName);
             RemoveComponents<PaperSpiritVisual>(actor);

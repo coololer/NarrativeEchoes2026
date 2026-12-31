@@ -26,7 +26,7 @@
 
 | 对象 | 实际职责 | 证据 / 配置 |
 |---|---|---|
-| `TestNPC` | 正式序幕「守门者·砚」 | `npc_ruins_guard`，`_narrativeId: ruins_guard_secret`，`DuskCourtNarrativeBuilder.GuardRootName = "TestNPC"`；见 `docs/Story_DuskCourt.md` §2 |
+| `NPC_Gatekeeper`（原 `TestNPC`） | 正式序幕「守门者·砚」 | `npc_ruins_guard`，`_narrativeId: ruins_guard_secret`，`DuskCourtNarrativeBuilder.GuardRootName = "NPC_Gatekeeper"`；见 `docs/Story_DuskCourt.md` §2。Day 60（2026-12-31）已在沙盒完成改名 |
 | `TestItemKey`、`TestItemKey (1)`、`Pickup_AncientKey_01` | 三把正式钥匙（南庭 / 中庭 / 北庭） | 坐标 `(-5, 0.5, 5.37)`、`(-0.39, 0.5, 20.4)`、`(-3.3, 0.5, 33.7)`；`DuskCourtPickupBuilder.KeptKeyPickupNames` 明确保留这三个名字 |
 | `TestItemEncryptedLog` | 正式「加密日志」拾取物 | 坐标 `(7.82, 0.5, 5.37)`，澜的证词与「共述」结局的前置条件 |
 
@@ -39,9 +39,11 @@
 | `NPC_Lan`（澜） | `lan` | AI | `NPCDialogueData_Lan`（GUID `a0cd…`） | `mon_dewfin.prefab` | `(-6, 1, 9)` | 正式 AI 守护者 |
 | `NPC_Ya`（芽） | `ya` | AI | `NPCDialogueData_Ya`（GUID `df3a…`） | `mon_vespera_baby.prefab` | `(6, 1, 9)` | 正式 AI 守护者 |
 | `NPC_Plain`（地方守卫） | `plain_guard` | 固定对话 | 世界观引导台词 | `mon_vespera.prefab` | `(5, 1, -1)` | 正式固定对话 NPC |
-| `TestNPC`（守门者·砚） | `npc_ruins_guard` | 叙事图 | `NG_Ruins_Guard`；`ruins_guard_secret` | `mon_vespera_ult.prefab` | `(0.06, 1, 12.41)` | 正式序幕 / 任务入口（历史上是 P5 测试夹具） |
+| `NPC_Gatekeeper`（守门者·砚，原 `TestNPC`） | `npc_ruins_guard` | 叙事图 | `NG_Ruins_Guard`；`ruins_guard_secret` | `mon_vespera_ult.prefab` | `(0.06, 1, 12.41)` | 正式序幕 / 任务入口（历史上是 P5 测试夹具） |
 
 结论：6 个 NPC 既是 Day54–56 的验收夹具，也是 `Story_DuskCourt.md` 的正式角色。分离时**不应删除**，而是抽成共享 Prefab 供两个场景复用；正式场景里只清理命名与调试依赖。
+
+> 进展（Day 60，2026-12-31）：6 个 NPC 已在 `TestPlayground.unity` 完成 Prefab 抽取（`Assets/_Project/Prefabs/Characters/NPC/` 下 6 个 Prefab，场景中已就地转为 Prefab 实例），`TestNPC` 已改名 `NPC_Gatekeeper`，构建器常量与 `NPCPrefabTests` 同步；见 `docs/Week9_Retro.md` Day 60 执行结果。
 
 ### 1.4 其余对象归类
 
@@ -82,7 +84,7 @@
 | `NPC_Gatekeeper.prefab` | `npc_ruins_guard` / 叙事图 `ruins_guard_secret` | `mon_vespera_ult.prefab` |
 
 - 建法：在场景中选中现成根对象 → 拖入 Project 窗口生成 Prefab（保留 GUID 引用）→ 两个场景都改为实例化同一 Prefab，再删除场景里的散件根对象。
-- 正式场景中 `TestNPC` 实例命名为 `NPC_Gatekeeper`（同步修改 `DuskCourtActorBuilder` / `DuskCourtNarrativeBuilder.GuardRootName`）；沙盒中可继续叫 `TestNPC` 或同样改名，只要构建器常量一致。
+- 正式场景中 `TestNPC` 实例命名为 `NPC_Gatekeeper`（同步修改 `DuskCourtActorBuilder` / `DuskCourtNarrativeBuilder.GuardRootName`）；沙盒中可继续叫 `TestNPC` 或同样改名，只要构建器常量一致。**（已完成：Day 60 沙盒与构建器均已改用 `NPC_Gatekeeper`）**
 - 可选：把 4 盏留声灯 + `CoreInteractable` 抽成 `TestimonyLamp.prefab` / `DuskCourtCore.prefab`，把 3 把钥匙 + 加密日志抽成拾取物 Prefab；第一轮先抽 NPC，降低风险。
 
 ### 3.3 数据资产引用原则

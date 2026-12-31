@@ -43,7 +43,7 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string InteractableLayerName = "Interactable";
         private const string CoreSpeaker = "回响核心";
         private const string GuardNpcName = "守门者·砚";
-        private const string GuardRootName = "TestNPC";
+        private const string GuardRootName = "NPC_Gatekeeper";
         private const string CoreNpcId = "dusk_core";
         private const string CoreNpcName = "回响核心";
 

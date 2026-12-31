@@ -151,7 +151,7 @@ flowchart LR
 
 | 幕 | 场景 / 叙事图 | 内容 |
 |---|---|---|
-| 序幕 · 抵达 | `TestNPC` → `NG_Ruins_Guard` | 守门者砚认出提灯人，说明回响树失声与核心上锁，接取任务「回声失声」 |
+| 序幕 · 抵达 | `NPC_Gatekeeper` → `NG_Ruins_Guard` | 守门者砚认出提灯人，说明回响树失声与核心上锁，接取任务「回声失声」 |
 | 第一幕 · 问门 | `NG_Ruins_Guard` | 询问钥匙下落；三把钥匙是三位赞成者的凭据，第四位守护者芽没有钥匙；集齐钥匙后复谈可得到明确指引 |
 | 第二幕 · 听庭 | 3 把 `AncientKey` + `EncryptedLog` + 4 盏留声灯 | 散落三庭的三把钥匙、加密日志与四段证词（各 3 句；澜的第三句需持有日志） |
 | 第三幕 · 回答 | `NG_DuskCourt_Endings` | 北端回响核心四选一：封存 / 重启 / 共述 / 暂且离开；封存与重启在证词未听全时需二次确认 |
@@ -190,7 +190,7 @@ P8 之后的增量（非 P 编号）：
 4. 打开 `Assets/_Project/Scenes/TestPlayground.unity`。
 5. 点击 **Play**。
 
-场景功能入口：起点附近与 `TestNPC`（守门者砚）按 `E` 开始主线；四个 AI NPC（`NPC_Yan` / `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya`）与固定对话 NPC `NPC_Plain` 分布在南庭与中庭；南、中、北庭各有一把钥匙；北端是回响核心；测试敌人用 `E` 交互触发战斗。
+场景功能入口：起点附近与 `NPC_Gatekeeper`（守门者砚）按 `E` 开始主线；四个 AI NPC（`NPC_Yan` / `NPC_Zhuo` / `NPC_Lan` / `NPC_Ya`）与固定对话 NPC `NPC_Plain` 分布在南庭与中庭；南、中、北庭各有一把钥匙；北端是回响核心；测试敌人用 `E` 交互触发战斗。
 
 ### 2. 操作按键
 
@@ -322,7 +322,7 @@ P8 之后的增量（非 P 编号）：
 - **LLM 数据边界**：对话历史仅会话内内存（每 NPC 6 轮），情绪 / 好感不落库；若需持久化需升级 `SaveData` 并处理旧档迁移。解析器与 DTO 已统一为严格契约（`favorabilityDelta` 超出 [-5, 5] 时解析器拒绝、构造器抛 `ArgumentOutOfRangeException`，不再静默截断），解析失败文案统一中文，未知额外字段按提示词说明忽略；助手历史默认写入标准化 JSON（可经 `AssistantHistoryFormat.PlainText` 回退旧行为）；`response_format` 可通过 `useJsonMode` 关闭（默认开启）；配置加载错误已把面向 UI 的简短提示与含本机路径的排查详情分离。
 - **平台**：`LLMConfig` 用 `File.ReadAllText` 读取 `StreamingAssets`，Android / WebGL 上不适用，跨平台适配设计见 [docs/StreamingAssets_CrossPlatform_LLMConfig.md](docs/StreamingAssets_CrossPlatform_LLMConfig.md)（待确认后实施）；当前仅在 Windows Editor 与 Windows（Mono + D3D12）验证。已按三件套拆分 asmdef（`NarrativeEchoes.Runtime` / `NarrativeEchoes.Editor` / `NarrativeEchoes.Tests.Editor`，`Core` / `LLM` 子程序集评估后暂缓），Play Mode 暂无自动化测试。
 - **编辑器侧遗留**：`DuskCourtAssetFactory` 仍有 1 处 `JsonUtility` 读取图集数据（违反「禁用 JsonUtility」约定，待改 Newtonsoft）；部分类接近或超过 300 行拆分建议（如 `SaveMenuPresenter`、`SaveLoadCoordinator`）；`PromptBuilder` 已拆出 `GameContextFormatter`（均 ≤300 行）。
-- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`TestNPC`）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 为历史遗留；正式关卡前需整理，拆分方案见 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md)（正式场景 `DuskCourt.unity` 为 index 0、沙盒 `TestPlayground.unity` 保留但 `enabled: 0`）。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
+- **场景与资产**：场景中 NPC（4 个 AI NPC、`NPC_Plain`、`NPC_Gatekeeper`，均已抽为 `Prefabs/Characters/NPC/` 下的 Prefab 实例）与调试组件（`F1–F4`、`1/2`）为验收夹具；`NG_Ruins_test.asset` 为历史遗留；正式关卡前需整理，拆分方案见 [docs/SceneSeparation_FormalAndSandbox.md](docs/SceneSeparation_FormalAndSandbox.md)（正式场景 `DuskCourt.unity` 为 index 0、沙盒 `TestPlayground.unity` 保留但 `enabled: 0`）。模板残留 `Assets/_Recovery/`、`Assets/TutorialInfo/`、`Assets/Readme.asset`、`Assets/Scenes/SampleScene.unity` 与旧 `Assets/宝箱/` 已于 2026-12-29 清理。
 - **美术与音频授权**：教程来源的肖像、植物图谱、模型与音频按方案 A 保留用于个人非商业作品集展示（教程活动页注明「免费授权商用」，但无独立许可全文与再分发条款）；字体按 OFL 1.1 使用、8 个环境音为 CC0。完整来源与再分发边界见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)；商业发行或对外再分发原文件前须重新确认或替换。
 - **范围边界（设计决定）**：单场景、少量敌人与 NPC、无联网 / 大地图 / 装备强化合成；结局尾声回望 UI 与结局后 AI NPC 反应尚未实现（结局变量已写入，可供后续消费）。
 
