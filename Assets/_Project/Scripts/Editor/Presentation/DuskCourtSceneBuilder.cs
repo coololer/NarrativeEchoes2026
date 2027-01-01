@@ -19,9 +19,9 @@ namespace NarrativeEchoes.Editor.Presentation
     /// </summary>
     public static class DuskCourtSceneBuilder
     {
-        private const string FormalScenePath =
+        internal const string FormalScenePath =
             "Assets/_Project/Scenes/DuskCourt.unity";
-        private const string SandboxScenePath =
+        internal const string SandboxScenePath =
             "Assets/_Project/Scenes/TestPlayground.unity";
         private const string InteractableLayerName = "Interactable";
 
@@ -98,6 +98,14 @@ namespace NarrativeEchoes.Editor.Presentation
                     "，已停止构建。");
             }
 
+            // Day 68 命名迁移：旧场景若仍是测试命名，先统一为正式名再校验骨架；
+            // 命名已统一时为空操作，不改变原有对象与组件。
+            DuskCourtActorBuilder.ApplyFormalEnemyNamingToScene(scene, sceneLabel);
+            DuskCourtPickupBuilder.ApplyFormalPickupNamingToScene(
+                scene,
+                sceneLabel,
+                targetScenePath == FormalScenePath);
+
             // 前置检查先于资产烘焙与任何破坏性构建步骤：缺失骨架对象时整条链不执行。
             ValidateSceneSkeleton(scene, sceneLabel);
 
@@ -156,6 +164,12 @@ namespace NarrativeEchoes.Editor.Presentation
             DuskCourtUiBuilder.Build();
             DuskCourtArchiveUiBuilder.Build();
             DuskCourtAudioBuilder.Build();
+
+            // 结局摘要面板只在正式场景创建与接线；沙盒场景不生成该面板
+            if (scene.path == FormalScenePath)
+            {
+                DuskCourtEndingUiBuilder.Build();
+            }
 
             EditorSceneManager.MarkSceneDirty(
                 EditorSceneManager.GetActiveScene());
@@ -261,9 +275,9 @@ namespace NarrativeEchoes.Editor.Presentation
             RequireTransform(scene, "NPC_Lan", missing);
             RequireTransform(scene, "NPC_Ya", missing);
             RequireTransform(scene, "NPC_Plain", missing);
-            RequireTransform(scene, "ManualTest_Enemy", missing);
-            RequireTransform(scene, "Enemy_Slime (1)", missing);
-            RequireTransform(scene, "Enemy_Slime (2)", missing);
+            RequireTransform(scene, DuskCourtActorBuilder.EncounterEnemyName, missing);
+            RequireTransform(scene, DuskCourtActorBuilder.LuminaEnemyName, missing);
+            RequireTransform(scene, DuskCourtActorBuilder.LuminaUltEnemyName, missing);
 
             // 叙事：DuskCourtNarrativeBuilder
             GameObject gatekeeper = FindRootObject(scene, "NPC_Gatekeeper");
@@ -301,6 +315,10 @@ namespace NarrativeEchoes.Editor.Presentation
             }
 
             ValidateRootPickups(scene, missing);
+            ValidateNarrativePickups(
+                scene,
+                missing,
+                scene.path == FormalScenePath);
 
             // 对话框与 AI 面板：DuskCourtUiBuilder
             RequireTransform(scene, "DialoguePanel", missing);
@@ -521,6 +539,130 @@ namespace NarrativeEchoes.Editor.Presentation
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// 检查四个正式剧情拾取物：南庭钥匙、中庭钥匙、加密日志为根对象，
+        /// 北庭钥匙为 DuskCourtPickups 子物体；ItemId 必须分别为
+        /// AncientKey / AncientKey / EncryptedLog / AncientKey。
+        /// 沙盒瘦身后没有 DuskCourtPickups 根，北庭钥匙由拾取物构建器重建，
+        /// 因此仅正式场景强制要求北庭钥匙已存在。
+        /// </summary>
+        private static void ValidateNarrativePickups(
+            Scene scene,
+            List<string> missing,
+            bool requireNorthKey)
+        {
+            ValidateRootPickupItemId(
+                scene,
+                DuskCourtPickupBuilder.AncientKeySouthName,
+                DuskCourtPickupBuilder.AncientKeyItemId,
+                missing);
+            ValidateRootPickupItemId(
+                scene,
+                DuskCourtPickupBuilder.AncientKeyMiddleName,
+                DuskCourtPickupBuilder.AncientKeyItemId,
+                missing);
+            ValidateRootPickupItemId(
+                scene,
+                DuskCourtPickupBuilder.EncryptedLogName,
+                DuskCourtPickupBuilder.EncryptedLogItemId,
+                missing);
+
+            GameObject pickupsRoot =
+                FindRootObject(scene, DuskCourtPickupBuilder.RootName);
+
+            if (pickupsRoot == null)
+            {
+                if (requireNorthKey)
+                {
+                    missing.Add(
+                        "根对象 " + DuskCourtPickupBuilder.RootName + "（北庭钥匙所在）");
+                }
+
+                return;
+            }
+
+            string northPath =
+                DuskCourtPickupBuilder.RootName + "/" +
+                DuskCourtPickupBuilder.AncientKeyNorthName;
+            Transform north =
+                pickupsRoot.transform.Find(DuskCourtPickupBuilder.AncientKeyNorthName);
+
+            if (north == null)
+            {
+                if (requireNorthKey)
+                {
+                    missing.Add(northPath);
+                }
+
+                return;
+            }
+
+            ValidatePickupItemId(
+                north.gameObject,
+                northPath,
+                DuskCourtPickupBuilder.AncientKeyItemId,
+                missing);
+        }
+
+        private static void ValidateRootPickupItemId(
+            Scene scene,
+            string objectName,
+            string expectedItemId,
+            List<string> missing)
+        {
+            GameObject root = FindRootObject(scene, objectName);
+
+            if (root == null)
+            {
+                missing.Add("根对象拾取物 " + objectName);
+                return;
+            }
+
+            ValidatePickupItemId(root, objectName, expectedItemId, missing);
+        }
+
+        private static void ValidatePickupItemId(
+            GameObject pickupObject,
+            string displayPath,
+            string expectedItemId,
+            List<string> missing)
+        {
+            ItemPickup pickup = pickupObject.GetComponent<ItemPickup>();
+
+            if (pickup == null)
+            {
+                missing.Add("拾取物 " + displayPath + " 上的 ItemPickup 组件");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(pickup);
+            SerializedProperty itemProperty =
+                serialized.FindProperty("_itemData");
+
+            if (itemProperty == null)
+            {
+                missing.Add(
+                    "拾取物 " + displayPath + " 的 ItemPickup 缺少 _itemData 字段");
+                return;
+            }
+
+            ItemData item = itemProperty.objectReferenceValue as ItemData;
+
+            if (item == null)
+            {
+                missing.Add(
+                    "拾取物 " + displayPath + " 的 ItemPickup 缺少 ItemData 配置");
+                return;
+            }
+
+            if (item.ItemId != expectedItemId)
+            {
+                missing.Add(
+                    "拾取物 " + displayPath + " 的 ItemId 应为 " +
+                    expectedItemId + "，实际为 " + item.ItemId);
+            }
         }
 
         /// <summary>

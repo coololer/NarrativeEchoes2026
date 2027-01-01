@@ -59,7 +59,7 @@ namespace NarrativeEchoes.UI
         [SerializeField]
         private string _enemyUnitId = "test_enemy";
         [SerializeField]
-        private string _enemyDisplayName = "测试敌人";
+        private string _enemyDisplayName = "遭遇战敌人";
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         void Start()
         {

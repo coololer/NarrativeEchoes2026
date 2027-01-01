@@ -15,14 +15,14 @@ MonoBehaviour:
   NarrativeId: dusk_testimony_lan
   StartNodeId: node_start
   Nodes:
-  - rid: 1422645611308254004
-  - rid: 1422645611308254005
-  - rid: 1422645611308254007
-  - rid: 1422645611308254008
-  - rid: 1422645611308254010
-  - rid: 1422645611308254011
-  - rid: 1422645611308254012
-  - rid: 1422645611308254013
+  - rid: 4859751265776435574
+  - rid: 4859751265776435575
+  - rid: 4859751265776435577
+  - rid: 4859751265776435578
+  - rid: 4859751265776435580
+  - rid: 4859751265776435581
+  - rid: 4859751265776435582
+  - rid: 4859751265776435583
   NodePositions:
   - NodeId: node_start
     Position: {x: 0, y: 0}
@@ -43,65 +43,65 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 1422645611308254004
+    - rid: 4859751265776435574
       type: {class: StartNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_start
         NextNodeId: gate_log
-    - rid: 1422645611308254005
+    - rid: 4859751265776435575
       type: {class: ConditionNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: gate_log
         TrueNodeId: event_testimony
         FalseNodeId: dialogue_locked
         Condition:
-          rid: 1422645611308254006
-    - rid: 1422645611308254006
+          rid: 4859751265776435576
+    - rid: 4859751265776435576
       type: {class: HasItemCondition, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         ItemId: EncryptedLog
         Amount: 1
-    - rid: 1422645611308254007
+    - rid: 4859751265776435577
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_locked
         Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
         Text: "\u6211\u4FDD\u5B58\u7740\u5F7C\u6B64\u77DB\u76FE\u7684\u8BB0\u5F55\u3002\u53EF\u82E5\u6CA1\u770B\u5230\u90A3\u4EFD\u52A0\u5BC6\u65E5\u5FD7\uFF0C\u6211\u4EC0\u4E48\u4E5F\u4E0D\u4F1A\u8865\u5145\u3002"
         NextNodeId: node_end
-    - rid: 1422645611308254008
+    - rid: 4859751265776435578
       type: {class: EventNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: event_testimony
         Actions:
-        - rid: 1422645611308254009
+        - rid: 4859751265776435579
         NextNodeId: dialogue_testimony
-    - rid: 1422645611308254009
+    - rid: 4859751265776435579
       type: {class: SetStoryVariableAction, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         VariableKey: testimony_lan
         Value: 1
-    - rid: 1422645611308254010
+    - rid: 4859751265776435580
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony
         Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
         Text: "\u52A0\u5BC6\u65E5\u5FD7\u5BF9\u4E0A\u4E86\u6211\u7684\u8BB0\u5F55\uFF1A\u8BB0\u5FC6\u4E0D\u662F\u610F\u5916\u4E22\u5931\u7684\uFF0C\u662F\u6709\u4EBA\u4E3B\u52A8\u5220\u53BB\u7684\u3002"
         NextNodeId: dialogue_testimony_2
-    - rid: 1422645611308254011
+    - rid: 4859751265776435581
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony_2
         Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
         Text: "\u8868\u51B3\u7ED3\u679C\u5199\u5F97\u5F88\u6E05\u695A\uFF1A\u4E09\u7968\u8D5E\u6210\uFF0C\u4E00\u5C01\u5B58\u3002\u6295\u8D5E\u6210\u7684\u662F\u781A\u3001\u707C\uFF0C\u8FD8\u6709\u6211\u3002"
         NextNodeId: dialogue_testimony_3
-    - rid: 1422645611308254012
+    - rid: 4859751265776435582
       type: {class: DialogueNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: dialogue_testimony_3
         Speaker: "\u542C\u6C34\u8005\xB7\u6F9C"
         Text: "\u65E5\u5FD7\u6700\u540E\u4E00\u884C\u5199\u7740\u5C0F\u56DE\u58F0\u7684\u7F16\u53F7\u2014\u2014\u5B83\u6CA1\u6709\u94A5\u5319\uFF0C\u56E0\u4E3A\u5B83\u5C31\u662F\u88AB\u5C01\u5B58\u6389\u7684\u90A3\u4E00\u90E8\u5206\u3002\u6211\u7684\u8BC1\u8BCD\u662F\uFF1A\u6211\u4EEC\u56DB\u4EBA\uFF0C\u90FD\u66FE\u5728\u573A\u3002"
         NextNodeId: node_end
-    - rid: 1422645611308254013
+    - rid: 4859751265776435583
       type: {class: EndNode, ns: NarrativeEchoes.Narrative, asm: NarrativeEchoes.Runtime}
       data:
         NodeId: node_end

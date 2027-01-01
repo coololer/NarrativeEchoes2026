@@ -133,6 +133,15 @@ namespace NarrativeEchoes.LLM
         }
 
         /// <summary>
+        /// 创建 AI 对话使用的提示词构建器：
+        /// 在默认 public_ 规则之外，仅额外开放三个结局达成变量。
+        /// </summary>
+        public static PromptBuilder CreateDialoguePromptBuilder()
+        {
+            return new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+        }
+
+        /// <summary>
         /// 初始化 AI 对话服务。配置缺失时状态栏只显示简短中文提示，
         /// 含本机路径的详情只写入日志。
         /// </summary>
@@ -156,7 +165,8 @@ namespace NarrativeEchoes.LLM
             {
                 _dialogueService = new LLMDialogueService(
                     config,
-                    new DialogueHistory());
+                    new DialogueHistory(),
+                    CreateDialoguePromptBuilder());
                 _isInitialized = true;
                 _view.SetStatus("AI 对话服务已就绪。");
                 return true;

@@ -376,6 +376,242 @@ namespace NarrativeEchoes.LLM.Tests
         }
 
         [Test]
+        public void EndingStoryVariableKeys_ShouldContainExactlyThreeEndingKeys()
+        {
+            Assert.AreEqual(3, PromptBuilder.EndingStoryVariableKeys.Count);
+
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "ending_seal_reached",
+                    "ending_restart_reached",
+                    "ending_retell_reached"
+                },
+                PromptBuilder.EndingStoryVariableKeys.ToArray());
+
+            Assert.IsFalse(PromptBuilder.EndingStoryVariableKeys.Any(
+                key => key.StartsWith("testimony_", StringComparison.Ordinal)));
+            Assert.IsFalse(PromptBuilder.EndingStoryVariableKeys.Any(
+                key => key.StartsWith("public_", StringComparison.Ordinal)));
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_ShouldOutputChineseSealEnding()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你记得结局吗？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 封存核心", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("共述回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_ShouldOutputChineseRestartEnding()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_restart_reached", 1);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你记得结局吗？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 重启回声", system);
+            StringAssert.DoesNotContain("封存核心", system);
+            StringAssert.DoesNotContain("共述回声", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_ShouldOutputChineseRetellEnding()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_retell_reached", 1);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你记得结局吗？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 共述回声", system);
+            StringAssert.DoesNotContain("封存核心", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_AllEndingsReached_ShouldOutputAll()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+            context.SetStoryVariable("ending_restart_reached", 1);
+            context.SetStoryVariable("ending_retell_reached", 1);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你记得哪些结局？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 封存核心", system);
+            StringAssert.Contains("- 重启回声", system);
+            StringAssert.Contains("- 共述回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_MissingEndings_ShouldNotOutputEndingSection()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("public_trust", 2);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "结局呢？");
+
+            string system = messages[0].Content;
+
+            StringAssert.DoesNotContain("玩家已经达成的结局", system);
+            StringAssert.DoesNotContain("封存核心", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("共述回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_ZeroValue_ShouldNotOutputEnding()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 0);
+            context.SetStoryVariable("ending_restart_reached", 0);
+            context.SetStoryVariable("ending_retell_reached", 0);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "结局呢？");
+
+            string system = messages[0].Content;
+
+            StringAssert.DoesNotContain("玩家已经达成的结局", system);
+            StringAssert.DoesNotContain("封存核心", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("共述回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
+        public void BuildMessages_WithEndingWhitelist_ShouldHideTestimonyAndKeepPublicRule()
+        {
+            PromptBuilder builder =
+                new PromptBuilder(PromptBuilder.EndingStoryVariableKeys);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+            context.SetStoryVariable("testimony_yan", 1);
+            context.SetStoryVariable("testimony_zhuo", 2);
+            context.SetStoryVariable("public_trust", 3);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你知道什么？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("- 封存核心", system);
+            StringAssert.Contains("- trust = 3", system);
+            StringAssert.DoesNotContain("testimony_yan", system);
+            StringAssert.DoesNotContain("testimony_zhuo", system);
+            StringAssert.DoesNotContain("testimony_", system);
+            StringAssert.DoesNotContain("public_trust", system);
+        }
+
+        [Test]
+        public void BuildMessages_DefaultBuilder_ShouldNotExposeEndingVariables()
+        {
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+            context.SetStoryVariable("ending_restart_reached", 1);
+            context.SetStoryVariable("ending_retell_reached", 1);
+            context.SetStoryVariable("public_trust", 1);
+
+            var messages = _builder.BuildMessages(
+                _npc, context, null, "你记得结局吗？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("- trust = 1", system);
+            StringAssert.DoesNotContain("玩家已经达成的结局", system);
+            StringAssert.DoesNotContain("封存核心", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("共述回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
+        public void CreateDialoguePromptBuilder_ShouldWireEndingWhitelistForAIService()
+        {
+            PromptBuilder builder =
+                AIInputPresenter.CreateDialoguePromptBuilder();
+
+            Assert.IsNotNull(builder);
+
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+            context.SetStoryVariable("ending_restart_reached", 1);
+            context.SetStoryVariable("ending_retell_reached", 1);
+            context.SetStoryVariable("testimony_yan", 1);
+            context.SetStoryVariable("public_trust", 2);
+
+            var messages = builder.BuildMessages(
+                _npc, context, null, "你记得结局吗？");
+
+            string system = messages[0].Content;
+
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 封存核心", system);
+            StringAssert.Contains("- 重启回声", system);
+            StringAssert.Contains("- 共述回声", system);
+            StringAssert.Contains("- trust = 2", system);
+            StringAssert.DoesNotContain("testimony_", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+        }
+
+        [Test]
         public void BuildMessages_ShouldNotContainApiKeyOrAuthorization()
         {
             LLMConfig config = LLMConfig.CreateDefault();

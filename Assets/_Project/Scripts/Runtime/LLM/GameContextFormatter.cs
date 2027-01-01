@@ -19,6 +19,15 @@ namespace NarrativeEchoes.LLM
         /// <summary>约定：以该前缀开头的剧情变量视为对外可见。</summary>
         public const string PublicStoryVariablePrefix = "public_";
 
+        /// <summary>结局变量的中文显示名：封存核心。</summary>
+        public const string EndingSealDisplayName = "封存核心";
+
+        /// <summary>结局变量的中文显示名：重启回声。</summary>
+        public const string EndingRestartDisplayName = "重启回声";
+
+        /// <summary>结局变量的中文显示名：共述回声。</summary>
+        public const string EndingRetellDisplayName = "共述回声";
+
         private readonly HashSet<string> _visibleStoryVariableWhitelist;
 
         /// <summary>
@@ -217,7 +226,8 @@ namespace NarrativeEchoes.LLM
                 return;
             }
 
-            bool hasVisibleVariable = false;
+            StringBuilder storyVariableLines = new StringBuilder();
+            List<string> reachedEndings = new List<string>();
 
             foreach (var pair in context.StoryVariables.OrderBy(
                 item => item.Key,
@@ -226,15 +236,62 @@ namespace NarrativeEchoes.LLM
                 if (!IsStoryVariableVisible(pair.Key))
                     continue;
 
-                hasVisibleVariable = true;
+                // 结局变量不暴露内部键名，改为中文语义；
+                // 仅非零视为已达成，未达成或不存在均不输出。
+                if (TryGetEndingDisplayName(
+                    pair.Key,
+                    out string endingDisplayName))
+                {
+                    if (pair.Value != 0)
+                    {
+                        reachedEndings.Add(endingDisplayName);
+                    }
 
-                builder.AppendLine(
+                    continue;
+                }
+
+                storyVariableLines.AppendLine(
                     $"- {FormatStoryVariableName(pair.Key)} = {pair.Value}");
             }
 
-            if (!hasVisibleVariable)
+            if (storyVariableLines.Length > 0)
+            {
+                builder.Append(storyVariableLines);
+            }
+            else
             {
                 builder.AppendLine("当前没有可公开的剧情变量。");
+            }
+
+            if (reachedEndings.Count > 0)
+            {
+                builder.AppendLine("玩家已经达成的结局：");
+
+                for (int i = 0; i < reachedEndings.Count; i++)
+                {
+                    builder.AppendLine($"- {reachedEndings[i]}");
+                }
+            }
+        }
+
+        private static bool TryGetEndingDisplayName(
+            string key,
+            out string displayName)
+        {
+            switch (key)
+            {
+                case PromptBuilder.EndingSealReachedKey:
+                    displayName = EndingSealDisplayName;
+                    return true;
+                case PromptBuilder.EndingRestartReachedKey:
+                    displayName = EndingRestartDisplayName;
+                    return true;
+                case PromptBuilder.EndingRetellReachedKey:
+                    displayName = EndingRetellDisplayName;
+                    return true;
+                default:
+                    displayName = null;
+                    return false;
             }
         }
 

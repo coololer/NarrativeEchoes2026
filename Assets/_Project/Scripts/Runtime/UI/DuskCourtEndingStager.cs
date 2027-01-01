@@ -84,6 +84,8 @@ namespace NarrativeEchoes.UI
         private bool _baseCaptured;
         private bool _hasState;
         private bool _isPlaying;
+        private bool _cameraFollowStateCaptured;
+        private bool _cameraFollowWasEnabled;
 
         /// <summary>当前是否正在播放结局过渡。</summary>
         public bool IsPlaying => _isPlaying;
@@ -113,6 +115,9 @@ namespace NarrativeEchoes.UI
         private void OnDisable()
         {
             EventBus.Unsubscribe<EndingReachedEvent>(OnEndingReached);
+            // 组件停用或场景卸载时复位播放状态，且不发布正常完成事件，
+            // 避免面板在销毁期间收到回调或等待状态卡死
+            _isPlaying = false;
         }
 
         private void Update()
@@ -143,6 +148,13 @@ namespace NarrativeEchoes.UI
 
             if (_cameraFollow != null)
             {
+                // 仅在首次停用前记录原始状态；演出途中重复触发不覆盖
+                if (!_cameraFollowStateCaptured)
+                {
+                    _cameraFollowWasEnabled = _cameraFollow.enabled;
+                    _cameraFollowStateCaptured = true;
+                }
+
                 _cameraFollow.enabled = false;
             }
 
@@ -207,11 +219,41 @@ namespace NarrativeEchoes.UI
 
         private void FinishEnding()
         {
+            // 只有确实在播放时才收尾，保证一次演出只发布一次完成事件
+            if (!_isPlaying)
+            {
+                return;
+            }
+
+            string endingId = _to != null ? _to.EndingId : CurrentEndingId;
             _isPlaying = false;
             _elapsed = _duration;
-            _current = _to.Clone();
+
+            if (_to != null)
+            {
+                _current = _to.Clone();
+            }
+
             Debug.Log(
-                "[DuskCourtEndingStager] 结局演出完成：" + _to.EndingId);
+                "[DuskCourtEndingStager] 结局演出完成：" + endingId);
+            EventBus.Raise(new EndingStageCompletedEvent(endingId));
+        }
+
+        /// <summary>
+        /// 恢复结局演出开始前记录的镜头跟随启用状态：原本启用则重新启用，
+        /// 原本禁用则保持禁用；相机引用为空或从未记录过状态时安全返回 false。
+        /// 重复调用安全，不改变 CameraFollow 的目标与参数。
+        /// </summary>
+        public bool RestoreFollowCamera()
+        {
+            if (_cameraFollow == null || !_cameraFollowStateCaptured)
+            {
+                return false;
+            }
+
+            _cameraFollow.enabled = _cameraFollowWasEnabled;
+            _cameraFollowStateCaptured = false;
+            return true;
         }
 
         private void EnsureBaseCaptured()

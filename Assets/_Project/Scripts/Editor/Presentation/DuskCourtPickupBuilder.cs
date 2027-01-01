@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NarrativeEchoes.Interaction;
 using NarrativeEchoes.Inventory;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,7 +24,7 @@ namespace NarrativeEchoes.Editor.Presentation
             "Assets/_Project/Data/Items/Consumables/ManaPotion.asset";
         private const string AncientKeyPath =
             "Assets/_Project/Data/Items/QuestItems/AncientKey.asset";
-        private const string RootName = "DuskCourtPickups";
+        internal const string RootName = "DuskCourtPickups";
         private const string InventoryObjectName = "InventoryManager";
         private const string InteractableLayerName = "Interactable";
         private const float PickupHeight = 0.5f;
@@ -35,13 +36,19 @@ namespace NarrativeEchoes.Editor.Presentation
         private static readonly Color ManaGlowColor =
             new Color(0.36f, 0.64f, 1f);
 
-        // 三把古旧钥匙分别落在南庭、中庭、北庭；其余同名拾取物在重建时移除
-        private const string AncientKeyItemId = "AncientKey";
+        // 三把古旧钥匙分别落在南庭、中庭、北庭；其余同名拾取物在重建时移除。
+        // 正式对象名与场景构建器骨架校验、Day 68 命名迁移共用同一口径。
+        internal const string AncientKeyItemId = "AncientKey";
+        internal const string EncryptedLogItemId = "EncryptedLog";
+        internal const string AncientKeySouthName = "Pickup_AncientKey_South";
+        internal const string AncientKeyMiddleName = "Pickup_AncientKey_Middle";
+        internal const string AncientKeyNorthName = "Pickup_AncientKey_North";
+        internal const string EncryptedLogName = "Pickup_EncryptedLog";
         private static readonly string[] KeptKeyPickupNames =
         {
-            "TestItemKey",
-            "TestItemKey (1)",
-            "Pickup_AncientKey_01"
+            AncientKeySouthName,
+            AncientKeyMiddleName,
+            AncientKeyNorthName
         };
 
         private enum PickupKind
@@ -319,7 +326,7 @@ namespace NarrativeEchoes.Editor.Presentation
                 parts);
             AddPickup(
                 root,
-                "Pickup_AncientKey_01",
+                AncientKeyNorthName,
                 new Vector3(-3.3f, PickupHeight, 33.7f),
                 layer,
                 key,
@@ -772,6 +779,247 @@ namespace NarrativeEchoes.Editor.Presentation
                     UnityEngine.Object.DestroyImmediate(roots[i]);
                 }
             }
+        }
+
+        // ------------------------------------------------------------------
+        // Day 68 拾取物命名迁移（一次性工具，可重复执行；两个场景改名完成后可整体删除）
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// 把正式场景与沙盒场景中的正式拾取物对象改成稳定名称：
+        /// 南/中庭钥匙与加密日志为根对象，北庭钥匙为 DuskCourtPickups 子物体。
+        /// 只改对象名，不改位置、数量、ItemPickup 配置与组件；不烘焙资产、不触发构建。
+        /// </summary>
+        [MenuItem("NarrativeEchoes/Presentation/Apply Formal Pickup Naming (Both Scenes)")]
+        public static void ApplyFormalPickupNaming()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.LogWarning(
+                    "[DuskCourtPickupBuilder] 已取消命名迁移：当前场景存在未保存修改。");
+                return;
+            }
+
+            string originalScenePath = SceneManager.GetActiveScene().path;
+
+            MigratePickupNamingInScene(
+                DuskCourtSceneBuilder.FormalScenePath,
+                "正式场景",
+                true);
+            MigratePickupNamingInScene(
+                DuskCourtSceneBuilder.SandboxScenePath,
+                "沙盒场景",
+                false);
+
+            string reopenPath = string.IsNullOrEmpty(originalScenePath)
+                ? DuskCourtSceneBuilder.FormalScenePath
+                : originalScenePath;
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(reopenPath) != null)
+            {
+                EditorSceneManager.OpenScene(reopenPath, OpenSceneMode.Single);
+            }
+        }
+
+        private static void MigratePickupNamingInScene(
+            string scenePath,
+            string sceneLabel,
+            bool requireNorthKey)
+        {
+            Scene scene = EditorSceneManager.OpenScene(
+                scenePath,
+                OpenSceneMode.Single);
+
+            if (!scene.IsValid() ||
+                !scene.isLoaded ||
+                scene.path != scenePath ||
+                SceneManager.GetActiveScene().path != scenePath)
+            {
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 命名迁移无法打开目标场景：" +
+                    scenePath);
+            }
+
+            ApplyFormalPickupNamingToScene(scene, sceneLabel, requireNorthKey);
+
+            if (!EditorSceneManager.SaveScene(scene))
+            {
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 保存场景失败：" + scenePath);
+            }
+        }
+
+        /// <summary>
+        /// 在当前已打开的场景内执行拾取物命名迁移（不打开、不保存场景）。
+        /// 独立菜单在打开场景后调用，两个场景构建器在骨架校验前调用；
+        /// 命名已统一时不会产生任何改动，可安全重复执行。
+        /// 沙盒瘦身后没有 DuskCourtPickups 根，北庭钥匙由拾取物构建器重建，
+        /// 因此 requireNorthKey 为 false 时允许该子物体暂时缺失。
+        /// </summary>
+        internal static void ApplyFormalPickupNamingToScene(
+            Scene scene,
+            string sceneLabel,
+            bool requireNorthKey)
+        {
+            int renamed = 0;
+
+            if (RenameRootPickup(scene, "TestItemKey", AncientKeySouthName))
+            {
+                renamed++;
+            }
+
+            if (RenameRootPickup(scene, "TestItemKey (1)", AncientKeyMiddleName))
+            {
+                renamed++;
+            }
+
+            if (RenameRootPickup(scene, "TestItemEncryptedLog", EncryptedLogName))
+            {
+                renamed++;
+            }
+
+            if (RenameChildPickup(
+                scene,
+                RootName,
+                "Pickup_AncientKey_01",
+                AncientKeyNorthName,
+                requireNorthKey))
+            {
+                renamed++;
+            }
+
+            if (renamed > 0)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+            }
+
+            Debug.Log(
+                "[DuskCourtPickupBuilder] " + sceneLabel +
+                " 拾取物命名已统一：" + renamed +
+                " 个对象完成改名（南/中庭钥匙、加密日志、北庭钥匙）→ " + scene.path);
+        }
+
+        /// <summary>
+        /// 根对象上的拾取物改名；已经是新名时原样返回 false。
+        /// 新旧同时存在或都找不到时中止，避免在不确定的场景状态下继续写入。
+        /// </summary>
+        private static bool RenameRootPickup(
+            Scene scene,
+            string legacyName,
+            string formalName)
+        {
+            Transform formal = FindRootTransform(scene, formalName);
+            Transform legacy = FindRootTransform(scene, legacyName);
+
+            if (formal != null && legacy != null)
+            {
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 场景同时存在新旧拾取物对象：" +
+                    legacyName + " / " + formalName);
+            }
+
+            if (formal != null)
+            {
+                return false;
+            }
+
+            if (legacy == null)
+            {
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 场景中找不到拾取物对象：" +
+                    formalName + "（或旧名 " + legacyName + "）");
+            }
+
+            RenamePickupObject(legacy.gameObject, formalName);
+            return true;
+        }
+
+        /// <summary>
+        /// 指定根对象下的子物体拾取物改名。required 为 false 时，
+        /// 父对象或旧名子物体暂时缺失不会中止（例如沙盒瘦身后的北庭钥匙）。
+        /// </summary>
+        private static bool RenameChildPickup(
+            Scene scene,
+            string parentName,
+            string legacyName,
+            string formalName,
+            bool required)
+        {
+            Transform parent = FindRootTransform(scene, parentName);
+
+            if (parent == null)
+            {
+                if (!required)
+                {
+                    Debug.Log(
+                        "[DuskCourtPickupBuilder] 场景没有 " + parentName +
+                        " 根，跳过 " + formalName +
+                        " 命名迁移（构建时由拾取物构建器重建）。");
+                    return false;
+                }
+
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 场景中找不到对象：" + parentName);
+            }
+
+            Transform formal = parent.Find(formalName);
+            Transform legacy = parent.Find(legacyName);
+
+            if (formal != null && legacy != null)
+            {
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 场景同时存在新旧拾取物对象：" +
+                    parentName + "/" + legacyName + " / " +
+                    parentName + "/" + formalName);
+            }
+
+            if (formal != null)
+            {
+                return false;
+            }
+
+            if (legacy == null)
+            {
+                if (!required)
+                {
+                    Debug.Log(
+                        "[DuskCourtPickupBuilder] 场景 " + parentName +
+                        " 下没有 " + legacyName + "，跳过 " + formalName +
+                        " 命名迁移。");
+                    return false;
+                }
+
+                throw new InvalidOperationException(
+                    "[DuskCourtPickupBuilder] 场景中找不到拾取物对象：" +
+                    parentName + "/" + formalName + "（或旧名 " + legacyName + "）");
+            }
+
+            RenamePickupObject(legacy.gameObject, formalName);
+            return true;
+        }
+
+        private static void RenamePickupObject(
+            GameObject pickupObject,
+            string formalName)
+        {
+            Undo.RecordObject(pickupObject, "Rename Pickup " + formalName);
+            pickupObject.name = formalName;
+            EditorUtility.SetDirty(pickupObject);
+        }
+
+        private static Transform FindRootTransform(Scene scene, string objectName)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == objectName)
+                {
+                    return roots[i].transform;
+                }
+            }
+
+            return null;
         }
     }
 }

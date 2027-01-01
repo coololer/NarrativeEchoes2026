@@ -453,6 +453,61 @@ namespace NarrativeEchoes.Tests
         }
 
         [Test]
+        public async Task SendDialogueAsync_WithAIEndingWhitelist_ShouldIncludeReachedEndingInChinese()
+        {
+            GameContext context = new GameContext(null, null, null);
+            context.SetStoryVariable("ending_seal_reached", 1);
+            context.SetStoryVariable("ending_restart_reached", 0);
+            context.SetStoryVariable("ending_retell_reached", 1);
+            context.SetStoryVariable("testimony_yan", 1);
+            context.SetStoryVariable("public_trust", 2);
+
+            StubHandler handler = DialogueHandler();
+
+            using (LLMClient client = new LLMClient(_config, handler))
+            using (LLMDialogueService service = new LLMDialogueService(
+                _config,
+                _history,
+                client,
+                AIInputPresenter.CreateDialoguePromptBuilder()))
+            {
+                await service.SendDialogueAsync(
+                    _npc,
+                    context,
+                    "你记得结局吗？");
+            }
+
+            JObject body = JObject.Parse(handler.RequestBody);
+            JArray sentMessages = (JArray)body["messages"];
+            string system = (string)sentMessages[0]["content"];
+
+            Assert.AreEqual("system", (string)sentMessages[0]["role"]);
+            StringAssert.Contains("玩家已经达成的结局：", system);
+            StringAssert.Contains("- 封存核心", system);
+            StringAssert.Contains("- 共述回声", system);
+            StringAssert.Contains("- trust = 2", system);
+            StringAssert.DoesNotContain("重启回声", system);
+            StringAssert.DoesNotContain("ending_seal_reached", system);
+            StringAssert.DoesNotContain("ending_restart_reached", system);
+            StringAssert.DoesNotContain("ending_retell_reached", system);
+            StringAssert.DoesNotContain("testimony_yan", system);
+
+            Assert.AreEqual(5, context.StoryVariables.Count);
+            Assert.AreEqual(
+                1,
+                context.StoryVariables["ending_seal_reached"]);
+            Assert.AreEqual(
+                0,
+                context.StoryVariables["ending_restart_reached"]);
+            Assert.AreEqual(
+                1,
+                context.StoryVariables["ending_retell_reached"]);
+            Assert.AreEqual(1, context.StoryVariables["testimony_yan"]);
+            Assert.AreEqual(2, context.StoryVariables["public_trust"]);
+            Assert.AreEqual(1, _history.GetTurnCount(NpcId));
+        }
+
+        [Test]
         public async Task SendDialogueAsync_SecondTurn_ShouldSendStructuredHistory()
         {
             List<string> requestBodies = new List<string>();

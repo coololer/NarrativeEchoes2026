@@ -15,6 +15,26 @@ namespace NarrativeEchoes.LLM
     /// </summary>
     public sealed class PromptBuilder
     {
+        /// <summary>结局变量键：封存核心结局已达成。</summary>
+        public const string EndingSealReachedKey = "ending_seal_reached";
+
+        /// <summary>结局变量键：重启回声结局已达成。</summary>
+        public const string EndingRestartReachedKey = "ending_restart_reached";
+
+        /// <summary>结局变量键：共述回声结局已达成。</summary>
+        public const string EndingRetellReachedKey = "ending_retell_reached";
+
+        /// <summary>
+        /// AI 对话额外可见的结局变量白名单，仅包含三个结局达成标记。
+        /// </summary>
+        public static readonly IReadOnlyList<string> EndingStoryVariableKeys =
+            Array.AsReadOnly(new[]
+            {
+                EndingSealReachedKey,
+                EndingRestartReachedKey,
+                EndingRetellReachedKey
+            });
+
         private readonly GameContextFormatter _contextFormatter;
 
         /// <summary>

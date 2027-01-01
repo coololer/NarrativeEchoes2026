@@ -35,6 +35,8 @@ namespace NarrativeEchoes.Tests
         private bool _originFog;
         private Color _originFogColor;
         private float _originFogDensity;
+        private int _completedCount;
+        private string _completedEndingId;
 
         [SetUp]
         public void SetUp()
@@ -354,6 +356,139 @@ namespace NarrativeEchoes.Tests
             Assert.AreEqual(
                 DuskCourtEndingPalette.RestartEndingId,
                 _stager.CurrentEndingId);
+        }
+
+        [Test]
+        public void FinishEnding_PublishesCompletedEventOnce()
+        {
+            _completedCount = 0;
+            EventBus.Subscribe<EndingStageCompletedEvent>(OnStageCompleted);
+
+            _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+            Advance(1f);
+            Advance(1f);
+            InvokePrivate("FinishEnding");
+
+            Assert.AreEqual(1, _completedCount);
+            Assert.IsFalse(_stager.IsPlaying);
+        }
+
+        [Test]
+        public void FinishEnding_CompletedEventCarriesEndingId()
+        {
+            _completedCount = 0;
+            _completedEndingId = null;
+            EventBus.Subscribe<EndingStageCompletedEvent>(OnStageCompleted);
+
+            _stager.PlayEnding(DuskCourtEndingPalette.RetellEndingId);
+            Advance(1f);
+
+            Assert.AreEqual(1, _completedCount);
+            Assert.AreEqual(
+                DuskCourtEndingPalette.RetellEndingId,
+                _completedEndingId);
+            Assert.IsFalse(_stager.IsPlaying);
+        }
+
+        [Test]
+        public void Advance_BeforeFinish_DoesNotPublishCompletedEvent()
+        {
+            _completedCount = 0;
+            EventBus.Subscribe<EndingStageCompletedEvent>(OnStageCompleted);
+
+            _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+            Advance(0.5f);
+
+            Assert.IsTrue(_stager.IsPlaying);
+            Assert.AreEqual(0, _completedCount);
+            Assert.IsNull(_completedEndingId);
+        }
+
+        [Test]
+        public void PlayEnding_UnknownId_DoesNotPublishCompletedEvent()
+        {
+            _completedCount = 0;
+            EventBus.Subscribe<EndingStageCompletedEvent>(OnStageCompleted);
+
+            bool played = _stager.PlayEnding("ending_unknown");
+            Advance(2f);
+
+            Assert.IsFalse(played);
+            Assert.AreEqual(0, _completedCount);
+        }
+
+        [Test]
+        public void OnDisable_ResetsIsPlaying_AndDoesNotPublishCompletedEvent()
+        {
+            _completedCount = 0;
+            EventBus.Subscribe<EndingStageCompletedEvent>(OnStageCompleted);
+
+            _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+            Assert.IsTrue(_stager.IsPlaying);
+
+            InvokeLifecycle("OnDisable");
+
+            Assert.IsFalse(_stager.IsPlaying);
+            Assert.AreEqual(0, _completedCount);
+
+            Advance(1f);
+            Assert.AreEqual(0, _completedCount);
+        }
+
+        [Test]
+        public void RestoreFollowCamera_RestoresOriginallyEnabledState()
+        {
+            _cameraFollow.enabled = true;
+
+            _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+            Assert.IsFalse(_cameraFollow.enabled);
+
+            Assert.IsTrue(_stager.RestoreFollowCamera());
+            Assert.IsTrue(_cameraFollow.enabled);
+
+            // 重复调用安全：不会再次改动状态
+            Assert.IsFalse(_stager.RestoreFollowCamera());
+            Assert.IsTrue(_cameraFollow.enabled);
+        }
+
+        [Test]
+        public void RestoreFollowCamera_OriginallyDisabled_StaysDisabled()
+        {
+            _cameraFollow.enabled = false;
+
+            _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+            Assert.IsFalse(_cameraFollow.enabled);
+
+            Assert.IsTrue(_stager.RestoreFollowCamera());
+            Assert.IsFalse(_cameraFollow.enabled);
+        }
+
+        [Test]
+        public void RestoreFollowCamera_NullCameraFollow_IsSafe()
+        {
+            Assert.IsFalse(_stager.RestoreFollowCamera());
+
+            SetField("_cameraFollow", null);
+            bool played = _stager.PlayEnding(DuskCourtEndingPalette.SealEndingId);
+
+            Assert.IsTrue(played);
+            Assert.IsTrue(_stager.IsPlaying);
+            Assert.IsFalse(_stager.RestoreFollowCamera());
+        }
+
+        private void OnStageCompleted(EndingStageCompletedEvent evt)
+        {
+            _completedCount++;
+            _completedEndingId = evt.EndingId;
+        }
+
+        private void InvokePrivate(string methodName)
+        {
+            MethodInfo method = typeof(DuskCourtEndingStager).GetMethod(
+                methodName,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(method, "找不到方法：" + methodName);
+            method.Invoke(_stager, null);
         }
 
         private void Advance(float deltaTime)

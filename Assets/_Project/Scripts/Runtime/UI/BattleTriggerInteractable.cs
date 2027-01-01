@@ -4,7 +4,7 @@ using UnityEngine;
 namespace NarrativeEchoes.UI
 {
     /// <summary>
-    /// 世界中的战斗入口：靠近测试敌人按 E 请求 BattleInputPresenter 开战。
+    /// 世界中的战斗入口：靠近敌人按 E 请求 BattleInputPresenter 开战。
     /// 只负责提示短语与转发，不直接改战斗状态；是否可开战由 Presenter 判定。
     /// </summary>
     public class BattleTriggerInteractable : MonoBehaviour, IInteractable
@@ -14,7 +14,7 @@ namespace NarrativeEchoes.UI
         private BattleInputPresenter _battlePresenter;
 
         [SerializeField]
-        private string _enemyName = "测试敌人";
+        private string _enemyName = "遭遇战敌人";
 
         private string _prompt;
 

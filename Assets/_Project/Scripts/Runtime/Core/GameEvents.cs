@@ -351,4 +351,19 @@ namespace NarrativeEchoes.Core
             EndingId = endingId ?? string.Empty;
         }
     }
+
+    /// <summary>
+    /// 结局演出播放完成。由 DuskCourtEndingStager 在过渡自然结束时发布一次，
+    /// 供结局摘要面板等待演出结束后再显示；场景卸载或组件被禁用不会发布此事件。
+    /// </summary>
+    public readonly struct EndingStageCompletedEvent
+    {
+        /// <summary>刚刚完成演出的结局稳定 ID，与 EndingReachedEvent 中的 ID 对应。</summary>
+        public readonly string EndingId;
+
+        public EndingStageCompletedEvent(string endingId)
+        {
+            EndingId = endingId ?? string.Empty;
+        }
+    }
 }

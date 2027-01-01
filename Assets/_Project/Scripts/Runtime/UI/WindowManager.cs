@@ -25,6 +25,10 @@ namespace NarrativeEchoes.UI
         private GameObject _saveMenuPanel;
 
         [SerializeField]
+        [Tooltip("结局摘要面板根节点（仅正式场景接线，沙盒可为空）")]
+        private GameObject _endingSummaryPanel;
+
+        [SerializeField]
         private SaveMenuPresenter _saveMenuPresenter;
 
         [Header("开关按钮")]
@@ -54,12 +58,18 @@ namespace NarrativeEchoes.UI
 
         private bool _dialogueOpen;
         private bool _lastAnyWindowOpen;
+        private bool _endingSequenceActive;
 
-        /// <summary>当前是否有功能窗口打开。</summary>
+        /// <summary>当前是否有功能窗口或结局流程占用输入。</summary>
         public bool IsAnyWindowOpen =>
+            _endingSequenceActive ||
+            IsWindowOpen(_endingSummaryPanel) ||
             IsWindowOpen(_inventoryPanel) ||
             IsWindowOpen(_questPanel) ||
             IsWindowOpen(_saveMenuPanel);
+
+        /// <summary>当前是否处于结局流程（演出或结局摘要面板）中。</summary>
+        public bool IsEndingSequenceActive => _endingSequenceActive;
 
         private void OnEnable()
         {
@@ -97,6 +107,9 @@ namespace NarrativeEchoes.UI
                 _inventoryCloseButton.onClick.RemoveListener(CloseInventory);
             if (_questCloseButton != null)
                 _questCloseButton.onClick.RemoveListener(CloseQuest);
+
+            // 结局流程锁随组件停用一并解除，避免残留锁状态
+            _endingSequenceActive = false;
 
             // 组件被禁用时若仍锁着输入，补发一次解锁，避免玩家永久无法移动
             if (_lastAnyWindowOpen)
@@ -198,6 +211,11 @@ namespace NarrativeEchoes.UI
         /// </summary>
         private void HandleEscape()
         {
+            // 结局流程期间 ESC 不关闭摘要面板也不解除输入锁，
+            // 必须通过「继续探索」统一恢复相机与输入状态
+            if (_endingSequenceActive || IsWindowOpen(_endingSummaryPanel))
+                return;
+
             if (!IsAnyWindowOpen)
                 return;
 
@@ -220,6 +238,49 @@ namespace NarrativeEchoes.UI
             SyncWindowState();
         }
 
+        /// <summary>
+        /// 启用或解除结局流程锁。锁期间复用 UIWindowStateChangedEvent 输入锁，
+        /// 并拒绝通过快捷键或按钮打开背包、任务、存档窗口。
+        /// </summary>
+        public void SetEndingSequenceActive(bool active)
+        {
+            _endingSequenceActive = active;
+            SyncWindowState();
+        }
+
+        /// <summary>
+        /// 显示结局摘要面板：先收起背包、任务、存档，再激活结局面板并立即同步输入锁。
+        /// 面板为空（旧沙盒场景）时安全无操作。
+        /// </summary>
+        public void ShowEndingSummaryPanel()
+        {
+            SetPanelActive(_inventoryPanel, false);
+            SetPanelActive(_questPanel, false);
+
+            if (_saveMenuPresenter != null)
+            {
+                // 走 Presenter 的关闭入口，确保待确认操作一并取消
+                _saveMenuPresenter.Close();
+            }
+            else
+            {
+                SetPanelActive(_saveMenuPanel, false);
+            }
+
+            SetPanelActive(_endingSummaryPanel, true);
+            SyncWindowState();
+        }
+
+        /// <summary>
+        /// 隐藏结局摘要面板并立即同步输入锁；不解除结局流程锁，
+        /// 流程锁由调用方通过 SetEndingSequenceActive(false) 统一释放。
+        /// </summary>
+        public void HideEndingSummaryPanel()
+        {
+            SetPanelActive(_endingSummaryPanel, false);
+            SyncWindowState();
+        }
+
         /// <summary>同一时刻只允许一个功能窗口：先全部收起，再打开目标面板。</summary>
         private void SetActiveWindow(GameObject target)
         {
@@ -231,6 +292,8 @@ namespace NarrativeEchoes.UI
 
         private bool CanOpenWindow()
         {
+            if (_endingSequenceActive || IsWindowOpen(_endingSummaryPanel))
+                return false;
             if (_dialogueOpen)
                 return false;
             if (_battlePresenter != null && _battlePresenter.IsBattleActive)

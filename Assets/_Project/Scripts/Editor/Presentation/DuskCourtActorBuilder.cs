@@ -1,7 +1,10 @@
 using NarrativeEchoes.Character;
 using NarrativeEchoes.UI;
+using TMPro;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace NarrativeEchoes.Editor.Presentation
 {
@@ -21,14 +24,20 @@ namespace NarrativeEchoes.Editor.Presentation
         private const string GuardianPrefabRoot =
             "Assets/_Project/Prefabs/Characters/Guardians/";
         private const string InteractableLayerName = "Interactable";
-        private const string DefaultEnemyDisplayName = "测试敌人";
+
+        // 正式敌人对象名与玩家可见显示名：场景、构建器与命名迁移共用同一口径。
+        internal const string EncounterEnemyName = "Encounter_Enemy";
+        internal const string LuminaEnemyName = "Enemy_Lumina";
+        internal const string LuminaUltEnemyName = "Enemy_Lumina_Ult";
+        internal const string EncounterEnemyDisplayName = "遭遇战敌人";
+        internal const string LuminaEnemyDisplayName = "Lumina";
+        internal const string LuminaUltEnemyDisplayName = "Lumina · Ultimate";
 
         public static void Build()
         {
             // 敌人先摆位，视觉朝向按最终位置计算
-            PlaceActor("Enemy_Slime (1)", -6.4f, 26.5f);
-            PlaceActor("Enemy_Slime (2)", 3.6f, 35f);
-            RemoveActor("Enemy_Slime");
+            PlaceActor(LuminaEnemyName, -6.4f, 26.5f);
+            PlaceActor(LuminaUltEnemyName, 3.6f, 35f);
 
             BuildPlayer();
             BuildGuardianActor("NPC_Yan", "mon_mossling");
@@ -37,23 +46,30 @@ namespace NarrativeEchoes.Editor.Presentation
             BuildGuardianActor("NPC_Ya", "mon_vespera_baby");
             BuildGuardianActor("NPC_Plain", "mon_vespera");
             BuildGuardianActor("NPC_Gatekeeper", "mon_vespera_ult");
-            BuildGuardianActor("ManualTest_Enemy", "mon_lumina_baby");
-            BuildGuardianActor("Enemy_Slime (1)", "mon_lumina");
-            BuildGuardianActor("Enemy_Slime (2)", "mon_lumina_ult");
+            BuildGuardianActor(EncounterEnemyName, "mon_lumina_baby");
+            BuildGuardianActor(LuminaEnemyName, "mon_lumina");
+            BuildGuardianActor(LuminaUltEnemyName, "mon_lumina_ult");
 
             // 三处正式敌人都是战斗入口：统一挂交互组件并把碰撞体放到 Interactable 层，
             // 否则 InteractionDetector 的 OverlapSphere 只能看到其中一个。
-            EnsureEnemyBattleEntry("ManualTest_Enemy");
-            EnsureEnemyBattleEntry("Enemy_Slime (1)");
-            EnsureEnemyBattleEntry("Enemy_Slime (2)");
+            EnsureEnemyBattleEntry(EncounterEnemyName, EncounterEnemyDisplayName);
+            EnsureEnemyBattleEntry(LuminaEnemyName, LuminaEnemyDisplayName);
+            EnsureEnemyBattleEntry(LuminaUltEnemyName, LuminaUltEnemyDisplayName);
         }
 
         /// <summary>
         /// 为敌人补齐战斗入口：Layer 设为 Interactable、挂 BattleTriggerInteractable，
-        /// 并绑定场景内唯一的 BattleInputPresenter 与显示名。
+        /// 绑定场景内唯一的 BattleInputPresenter，并显式写入该敌人的正式显示名
+        /// （不判断字段原值是否为空，避免场景里残留旧测试文案）。
         /// </summary>
-        private static void EnsureEnemyBattleEntry(string actorName)
+        private static void EnsureEnemyBattleEntry(string actorName, string displayName)
         {
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                throw new System.InvalidOperationException(
+                    "敌人显示名不能为空：" + actorName);
+            }
+
             Transform actor = Find(actorName);
 
             int interactableLayer = LayerMask.NameToLayer(InteractableLayerName);
@@ -97,11 +113,13 @@ namespace NarrativeEchoes.Editor.Presentation
             SerializedProperty enemyNameProperty =
                 serialized.FindProperty("_enemyName");
 
-            if (enemyNameProperty != null &&
-                string.IsNullOrWhiteSpace(enemyNameProperty.stringValue))
+            if (enemyNameProperty == null)
             {
-                enemyNameProperty.stringValue = DefaultEnemyDisplayName;
+                throw new System.InvalidOperationException(
+                    "BattleTriggerInteractable 缺少字段：_enemyName");
             }
+
+            enemyNameProperty.stringValue = displayName;
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(trigger);
@@ -146,29 +164,6 @@ namespace NarrativeEchoes.Editor.Presentation
         {
             Transform actor = Find(actorName);
             actor.position = new Vector3(x, 0f, z);
-        }
-
-        private static void RemoveActor(string actorName)
-        {
-            GameObject[] roots =
-                UnityEngine.SceneManagement.SceneManager
-                    .GetActiveScene()
-                    .GetRootGameObjects();
-
-            for (int i = 0; i < roots.Length; i++)
-            {
-                Transform[] transforms =
-                    roots[i].GetComponentsInChildren<Transform>(true);
-
-                for (int j = 0; j < transforms.Length; j++)
-                {
-                    if (transforms[j].name == actorName)
-                    {
-                        Object.DestroyImmediate(transforms[j].gameObject);
-                        return;
-                    }
-                }
-            }
         }
 
         private static void BuildPlayer()
@@ -548,6 +543,288 @@ namespace NarrativeEchoes.Editor.Presentation
 
             throw new System.InvalidOperationException(
                 "场景中找不到对象：" + name);
+        }
+
+        // ------------------------------------------------------------------
+        // Day 68 敌人命名迁移（一次性工具，可重复执行；两个场景改名完成后可整体删除）
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// 把正式场景与沙盒场景中的测试敌人对象、战斗入口显示名和战斗界面文案
+        /// 统一改为正式口径。只改对象名与序列化字段/文本，不烘焙资产、不触发构建。
+        /// </summary>
+        [MenuItem("NarrativeEchoes/Presentation/Apply Formal Enemy Naming (Both Scenes)")]
+        public static void ApplyFormalEnemyNaming()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.LogWarning(
+                    "[DuskCourtActorBuilder] 已取消命名迁移：当前场景存在未保存修改。");
+                return;
+            }
+
+            string originalScenePath = SceneManager.GetActiveScene().path;
+
+            MigrateEnemyNamingInScene(
+                DuskCourtSceneBuilder.FormalScenePath,
+                "正式场景");
+            MigrateEnemyNamingInScene(
+                DuskCourtSceneBuilder.SandboxScenePath,
+                "沙盒场景");
+
+            string reopenPath = string.IsNullOrEmpty(originalScenePath)
+                ? DuskCourtSceneBuilder.FormalScenePath
+                : originalScenePath;
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(reopenPath) != null)
+            {
+                EditorSceneManager.OpenScene(reopenPath, OpenSceneMode.Single);
+            }
+        }
+
+        private static void MigrateEnemyNamingInScene(
+            string scenePath,
+            string sceneLabel)
+        {
+            Scene scene = EditorSceneManager.OpenScene(
+                scenePath,
+                OpenSceneMode.Single);
+
+            if (!scene.IsValid() ||
+                !scene.isLoaded ||
+                scene.path != scenePath ||
+                SceneManager.GetActiveScene().path != scenePath)
+            {
+                throw new System.InvalidOperationException(
+                    "[DuskCourtActorBuilder] 命名迁移无法打开目标场景：" +
+                    scenePath);
+            }
+
+            ApplyFormalEnemyNamingToScene(scene, sceneLabel);
+
+            if (!EditorSceneManager.SaveScene(scene))
+            {
+                throw new System.InvalidOperationException(
+                    "[DuskCourtActorBuilder] 保存场景失败：" + scenePath);
+            }
+        }
+
+        /// <summary>
+        /// 在当前已打开的场景内执行敌人命名迁移（不打开、不保存场景）。
+        /// 独立菜单在打开场景后调用，两个场景构建器在骨架校验前调用；
+        /// 命名已统一时不会产生任何改动，可安全重复执行。
+        /// </summary>
+        internal static void ApplyFormalEnemyNamingToScene(
+            Scene scene,
+            string sceneLabel)
+        {
+            const string legacyEncounterName = "ManualTest_Enemy";
+            const string legacyLuminaName = "Enemy_Slime (1)";
+            const string legacyLuminaUltName = "Enemy_Slime (2)";
+
+            Transform encounter = RenameEnemyRoot(
+                scene, legacyEncounterName, EncounterEnemyName);
+            Transform lumina = RenameEnemyRoot(
+                scene, legacyLuminaName, LuminaEnemyName);
+            Transform luminaUlt = RenameEnemyRoot(
+                scene, legacyLuminaUltName, LuminaUltEnemyName);
+
+            SetEnemyBattleDisplayName(encounter, EncounterEnemyDisplayName);
+            SetEnemyBattleDisplayName(lumina, LuminaEnemyDisplayName);
+            SetEnemyBattleDisplayName(luminaUlt, LuminaUltEnemyDisplayName);
+
+            SetPresenterDefaultEnemyName(scene);
+            int replacedTexts = ReplaceLegacyBattleTexts(scene);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+
+            Debug.Log(
+                "[DuskCourtActorBuilder] " + sceneLabel +
+                " 敌人命名已统一：3 个对象名、3 个战斗入口显示名、1 个默认敌人名、" +
+                replacedTexts + " 处界面文案 → " + scene.path);
+        }
+
+        /// <summary>
+        /// 旧名改新名；已经是新名时原样返回。新旧同时存在或都找不到时中止，
+        /// 避免在不确定的场景状态下继续写入。
+        /// </summary>
+        private static Transform RenameEnemyRoot(
+            Scene scene,
+            string legacyName,
+            string formalName)
+        {
+            Transform formal = FindRootTransform(scene, formalName);
+            Transform legacy = FindRootTransform(scene, legacyName);
+
+            if (formal != null && legacy != null)
+            {
+                throw new System.InvalidOperationException(
+                    "[DuskCourtActorBuilder] 场景同时存在新旧敌人对象：" +
+                    legacyName + " / " + formalName);
+            }
+
+            if (formal != null)
+            {
+                return formal;
+            }
+
+            if (legacy == null)
+            {
+                throw new System.InvalidOperationException(
+                    "[DuskCourtActorBuilder] 场景中找不到敌人对象：" +
+                    formalName + "（或旧名 " + legacyName + "）");
+            }
+
+            GameObject legacyObject = legacy.gameObject;
+            Undo.RecordObject(legacyObject, "Rename Enemy " + formalName);
+            legacyObject.name = formalName;
+            EditorUtility.SetDirty(legacyObject);
+            return legacy;
+        }
+
+        private static Transform FindRootTransform(Scene scene, string objectName)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == objectName)
+                {
+                    return roots[i].transform;
+                }
+            }
+
+            return null;
+        }
+
+        private static void SetEnemyBattleDisplayName(
+            Transform enemyRoot,
+            string displayName)
+        {
+            BattleTriggerInteractable trigger =
+                enemyRoot.GetComponent<BattleTriggerInteractable>();
+
+            if (trigger == null)
+            {
+                throw new System.InvalidOperationException(
+                    "[DuskCourtActorBuilder] 敌人缺少 BattleTriggerInteractable 组件：" +
+                    enemyRoot.name);
+            }
+
+            SerializedObject serialized = new SerializedObject(trigger);
+            SerializedProperty enemyNameProperty =
+                serialized.FindProperty("_enemyName");
+
+            if (enemyNameProperty == null)
+            {
+                throw new System.InvalidOperationException(
+                    "BattleTriggerInteractable 缺少字段：_enemyName（" +
+                    enemyRoot.name + "）");
+            }
+
+            enemyNameProperty.stringValue = displayName;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(trigger);
+        }
+
+        private static void SetPresenterDefaultEnemyName(Scene scene)
+        {
+            BattleInputPresenter found = null;
+            GameObject[] roots = scene.GetRootGameObjects();
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                BattleInputPresenter[] presenters =
+                    roots[i].GetComponentsInChildren<BattleInputPresenter>(true);
+
+                for (int j = 0; j < presenters.Length; j++)
+                {
+                    if (found != null && found != presenters[j])
+                    {
+                        throw new System.InvalidOperationException(
+                            "场景中存在多个 BattleInputPresenter，无法确定默认敌人名写入目标。");
+                    }
+
+                    found = presenters[j];
+                }
+            }
+
+            if (found == null)
+            {
+                throw new System.InvalidOperationException(
+                    "场景中找不到 BattleInputPresenter：" + scene.path);
+            }
+
+            SerializedObject serialized = new SerializedObject(found);
+            SerializedProperty displayNameProperty =
+                serialized.FindProperty("_enemyDisplayName");
+
+            if (displayNameProperty == null)
+            {
+                throw new System.InvalidOperationException(
+                    "BattleInputPresenter 缺少字段：_enemyDisplayName");
+            }
+
+            displayNameProperty.stringValue = EncounterEnemyDisplayName;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(found);
+        }
+
+        /// <summary>
+        /// 仅替换战斗界面中写死的两处旧文案（目标按钮与敌方名称）；
+        /// 其他文本若仍含旧词只告警不自动改写，避免误改剧情或测试文本。
+        /// </summary>
+        private static int ReplaceLegacyBattleTexts(Scene scene)
+        {
+            const string legacyTargetText = "选择测试敌人";
+            const string targetText = "选择敌人";
+            const string legacyEnemyText = "测试敌人";
+            const string enemyText = "遭遇战敌人";
+
+            int replaced = 0;
+            GameObject[] roots = scene.GetRootGameObjects();
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                TMP_Text[] texts =
+                    roots[i].GetComponentsInChildren<TMP_Text>(true);
+
+                for (int j = 0; j < texts.Length; j++)
+                {
+                    TMP_Text text = texts[j];
+                    string current = text.text;
+                    string next = null;
+
+                    // 先匹配较长的「选择测试敌人」，避免被拆成「选择遭遇战敌人」。
+                    if (current == legacyTargetText)
+                    {
+                        next = targetText;
+                    }
+                    else if (current == legacyEnemyText)
+                    {
+                        next = enemyText;
+                    }
+                    else if (!string.IsNullOrEmpty(current) &&
+                        current.Contains(legacyEnemyText))
+                    {
+                        Debug.LogWarning(
+                            "[DuskCourtActorBuilder] 未处理的旧战斗文案：" + current,
+                            text);
+                    }
+
+                    if (next == null)
+                    {
+                        continue;
+                    }
+
+                    Undo.RecordObject(text, "Replace Legacy Battle Text");
+                    text.text = next;
+                    EditorUtility.SetDirty(text);
+                    replaced++;
+                }
+            }
+
+            return replaced;
         }
     }
 }
