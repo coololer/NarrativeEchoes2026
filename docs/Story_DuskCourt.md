@@ -65,7 +65,8 @@
 - `NG_DuskCourt_Endings`：`node_start → gate_keys → core_intro → choice_endings`；封存 `check_seal → check_seal_yan/zhuo/lan/ya → dialogue_seal（听全）` 或 `ask_seal_confirm → choice_seal_confirm → dialogue_seal / jump_back_choice`；重启同构（`check_restart_*`、`ask_restart_confirm`、`choice_restart_confirm`）；共述 `check_retell_keys → check_retell_log → check_retell_yan/zhuo/lan/ya → dialogue_retell`；离开 `leave_dialogue → end_leave`。三个结局前分别经 `event_seal_reached` / `event_restart_reached` / `event_retell_reached` 写变量。
 - 证词图：`node_start → event_testimony → dialogue_testimony → dialogue_testimony_2 → dialogue_testimony_3 → node_end`（澜多一道 `gate_log → dialogue_locked`）。
 
-## 8. 未做 / 后续可选
+## 8. 已经实现的部分 / 后续可选
 
-- P3 表现增强未做：结局尾声面板（显示结局标题、结语、已见证结局 x/3）与结局后 AI NPC 的结局变量反应（`PromptBuilder` 已注入剧情变量，不需要改 LLM 链路）。
-- 结局回望 UI 若后续要做，监听 `EndingReachedEvent` 读取 `ending_*_reached` 变量即可，不需要改当前叙事图。
+- **已实现（Day 67–69）：结局摘要面板**。`DuskCourtEndingStager` 演出结束时发布 `EndingStageCompletedEvent`；`EndingSummaryPanel` 在演出结束后显示结局标题、结语、当前存档已达成数量（x/3）与已达成结局名称；`WindowManager` 在演出与摘要期间锁定输入和功能窗口；点击「继续探索」后恢复相机跟随与输入。只读取当前 `GameContext` 的 `ending_*_reached`，不写变量、不跨存档统计。
+- **已实现（Day 67–69）：AI NPC 只读感知结局**。`AIInputPresenter` 为对话服务注入带结局白名单的 `PromptBuilder`，`GameContextFormatter` 仅把三个 `ending_*` 变量转成中文语义（封存核心 / 重启回声 / 共述回声）输出，不暴露内部键名；默认 `PromptBuilder` 仍不开放结局变量。
+- **后续可选**：按结局定制的 AI NPC 专属台词 / 后续任务、跨存档结局图鉴与结局后自由探索事件；均可继续基于 `EndingReachedEvent` / `ending_*_reached` 扩展，不需要改当前叙事图。

@@ -1,20 +1,23 @@
 # 正式场景与沙盒场景分离方案
 
-> 状态：**设计草案（2026-12-29），未改动任何 `.unity` 场景 YAML 与 `EditorBuildSettings.asset`**。
-> 进展（2026-12-31 ~ 2027-01-01，P9 完成）：`DuskCourt.unity` 已创建（GUID `255402dab191b044383b2d328fb543b3`）并完成首次构建与夹具清理；`DuskCourtSceneBuilder` 已拆为 `Build Formal Dusk Court` / `Build Sandbox Dusk Court` 双入口并加入安全校验；`TestPlayground.unity` 保留原 GUID 与测试夹具。**尚未执行**：`EditorBuildSettings.asset` 注册顺序调整、Build Profiles、沙盒瘦身与正式命名第二轮。本文中 452 GO / 716 例等为 2026-12-29 方案时口径，最新执行结果与遗留项见 `docs/Week9_Retro.md`「Day 62–63 执行结果」。
+> 状态：**方案（2026-12-29 起草），后续已按本方案落地**。§1 的现状盘点与 452 GO / 716 例等数据为方案时口径，不代表当前仓库状态。
+> 进展（2027-01-01）：`DuskCourt.unity` 已创建（GUID `255402dab191b044383b2d328fb543b3`）并完成夹具清理，`TestPlayground.unity` 保留原 GUID 与测试夹具；`DuskCourtSceneBuilder` 拆为 `Build Formal Dusk Court` / `Build Sandbox Dusk Court` 双入口；`EditorBuildSettings.asset` 已设为 `DuskCourt.unity` index 0 启用、`TestPlayground.unity` index 1 禁用；Build Profiles 已建立 `Windows Release`（DuskCourt）与 `Dev Sandbox`（独立场景列表，仅 `TestPlayground.unity`）；正式命名第二轮（`Encounter_Enemy` / `Enemy_Lumina` / `Enemy_Lumina_Ult`、`Pickup_AncientKey_*`、`Pickup_EncryptedLog`）与「遭遇战敌人」文案已完成；Windows Release 已构建并实机验证。
+> **仍未执行**：`TestPlayground.unity` 沙盒瘦身（移除正式演出对象）。最新测试口径为 793 例，详见 `docs/Week9_Retro.md`、`docs/Week10_Retro.md`。
 > 目的：把当前一体化场景拆成「正式可玩/作品集演示场景」与「纯开发沙盒场景」，为后续正式关卡整理、构建发布与回归验收给出可执行计划。
 
 ## 1. 现状盘点
 
 ### 1.1 构建配置
 
-`ProjectSettings/EditorBuildSettings.asset` 当前只有一个场景且为启用状态：
+`ProjectSettings/EditorBuildSettings.asset` 已配置为：
 
 | 序号 | 场景 | enabled | GUID |
 |---:|---|---:|---|
-| 0 | `Assets/_Project/Scenes/TestPlayground.unity` | 1 | `b7dd4287b1b1600489587c920e8e7a36` |
+| 0 | `Assets/_Project/Scenes/DuskCourt.unity` | 1 | `255402dab191b044383b2d328fb543b3` |
+| 1 | `Assets/_Project/Scenes/TestPlayground.unity` | 0 | `b7dd4287b1b1600489587c920e8e7a36` |
 
-`m_configObjects` 中只挂载了 `com.unity.input.settings.actions`（Input System 配置），场景分离不影响它。
+`m_configObjects` 中只挂载了 `com.unity.input.settings.actions`（Input System 配置），场景分离不影响它。下表「现状盘点」为方案时（仅 `TestPlayground` 一体化场景）的记录，仅作历史参考。
+
 
 ### 1.2 TestPlayground 的混合现状
 
