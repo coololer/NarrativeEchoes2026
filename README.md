@@ -7,11 +7,11 @@
 - 自动化测试：**827 例 EditMode 测试**（64 个测试文件 + 1 个公共支撑文件；793 例基线已在 Test Runner 复跑全绿，Day 70 后续新增 34 例）
 - Day 70 后续增量：4 处 UI 细节修复（AI 情绪枚举中文化、任务奖励显示中文物品名、背包详情标签中文化、存档槽位选中态金底深字对比度 ≥ 4.5:1）；GraphView 节点卡片定宽 240–320（默认 280）+ 长文本换行与 Tooltip，新增「适应视图」与「自动排布」（可 Ctrl+Z 撤销、不自动保存）；架构图与三结局横拼图由 `scripts/media/generate_portfolio_images.py` 自动生成（运行时从仓库实测统计并做文字边界断言）。详见下方「P1–P8 阶段进度」
 
-![《叙事回响》项目封面](docs/media/01_cover.png)
+<a href="docs/media/01_cover.png"><img src="docs/media/webp/01_cover.webp" width="100%" alt="《叙事回响》项目封面"></a>
 
 ## 作品集实机展示
 
-全部截图与演示视频均来自 **Windows Release 构建**的真实运行画面（1920×1080，Mono + D3D12）；叙事编辑器截图来自 Unity 6.3 编辑器真实窗口。点击任意图片可查看原图，完整清单与拍摄说明见 [docs/media/README.md](docs/media/README.md)。
+全部截图与演示视频均来自 **Windows Release 构建**的真实运行画面（1920×1080，Mono + D3D12）；叙事编辑器截图来自 Unity 6.3 编辑器真实窗口。页面内联展示使用 [docs/media/webp/](docs/media/webp/) 压缩版（最大宽 1600px，19 张图合计约 1.66 MB）；**点击任意图片可打开 `docs/media/` 下的 PNG 原图**，完整清单与拍摄说明见 [docs/media/README.md](docs/media/README.md)。
 
 **▶ 演示视频：[08_demo.mp4](docs/media/08_demo.mp4)**（约 2 分 12 秒 · 1920×1080 · 15 fps · 约 25.8 MB）
 
@@ -20,30 +20,30 @@
 <!--
 视频内联播放器预留位：推荐将 08_demo.mp4 上传 B 站 / YouTube，或拖入 GitHub Issue / PR 评论区取得 user-attachments 直链后，把下面一行取消注释并替换 https://example.com/replace-with-video-url 为真实外链。
 当前仓库内 docs/media/08_demo.mp4：约 132 秒 / 15 fps / 约 25.8 MB / 1920×1080 / H.264 + faststart（直接点击为下载，避免面试官直接点下载体验不佳）。
-[![《叙事回响》实机演示视频封面](docs/media/01_cover.png)](https://example.com/replace-with-video-url)
+[![《叙事回响》实机演示视频封面](docs/media/webp/01_cover.webp)](https://example.com/replace-with-video-url)
 -->
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/media/02_scene_courtyard.png"><img src="docs/media/02_scene_courtyard.png" width="100%" alt="正式场景《暮色回声庭》"></a><br/>
+      <a href="docs/media/02_scene_courtyard.png"><img src="docs/media/webp/02_scene_courtyard.webp" width="100%" alt="正式场景《暮色回声庭》"></a><br/>
       <b>正式场景《暮色回声庭》</b><br/>
       URP 17 灯光与呼吸光效 · Windows Release 实机画面
     </td>
     <td width="50%" valign="top">
-      <a href="docs/media/03_narrative_editor.png"><img src="docs/media/03_narrative_editor.png" width="100%" alt="GraphView 可视化叙事编辑器"></a><br/>
+      <a href="docs/media/03_narrative_editor.png"><img src="docs/media/webp/03_narrative_editor.webp" width="100%" alt="GraphView 可视化叙事编辑器"></a><br/>
       <b>GraphView 可视化叙事编辑器</b><br/>
       多态 Condition / Action · 自动排布与适应视图
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/media/04_ai_dialogue.png"><img src="docs/media/04_ai_dialogue.png" width="100%" alt="LLM 动态对话"></a><br/>
+      <a href="docs/media/04_ai_dialogue.png"><img src="docs/media/webp/04_ai_dialogue.webp" width="100%" alt="LLM 动态对话"></a><br/>
       <b>LLM 动态对话</b><br/>
       Ollama <code>qwen2.5:7b</code> 实时回复 · 旁路只读不写状态
     </td>
     <td width="50%" valign="top">
-      <a href="docs/media/05_battle.png"><img src="docs/media/05_battle.png" width="100%" alt="回合制遭遇战"></a><br/>
+      <a href="docs/media/05_battle.png"><img src="docs/media/webp/05_battle.webp" width="100%" alt="回合制遭遇战"></a><br/>
       <b>回合制遭遇战</b><br/>
       完整 RPG 闭环 · 背包 / 任务 / 存档 / 三结局
     </td>
@@ -52,17 +52,17 @@
 
 **三结局色温对比**（左 → 右：封存核心 1/3 → 重启回声 2/3 → 共述回声 3/3，1920×720）
 
-<a href="docs/media/06_endings_triptych.png"><img src="docs/media/06_endings_triptych.png" width="100%" alt="三结局色温对比：封存核心 1/3、重启回声 2/3、共述回声 3/3"></a>
+<a href="docs/media/06_endings_triptych.png"><img src="docs/media/webp/06_endings_triptych.webp" width="100%" alt="三结局色温对比：封存核心 1/3、重启回声 2/3、共述回声 3/3"></a>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/media/05_inventory.png"><img src="docs/media/05_inventory.png" width="100%" alt="20 格跨格堆叠背包"></a><br/>
+      <a href="docs/media/05_inventory.png"><img src="docs/media/webp/05_inventory.webp" width="100%" alt="20 格跨格堆叠背包"></a><br/>
       <b>20 格跨格堆叠背包</b><br/>
       物品详情、消耗品与任务道具 · 统一深色 + 金色 UI
     </td>
     <td width="50%" valign="top">
-      <a href="docs/media/extra/05_save.png"><img src="docs/media/extra/05_save.png" width="100%" alt="三槽位两阶段读档"></a><br/>
+      <a href="docs/media/extra/05_save.png"><img src="docs/media/webp/extra/05_save.webp" width="100%" alt="三槽位两阶段读档"></a><br/>
       <b>三槽位两阶段读档</b><br/>
       JSON 存档 + .bak 兜底 · 选中态金底深字对比度 ≥ 4.5:1
     </td>
@@ -71,10 +71,12 @@
 
 **技术架构**（1920×1080：表现层 / UI → Core → 逻辑层 → 数据层 + 工具链，右列 LLM 旁路与安全边界）
 
-<a href="docs/media/07_architecture.png"><img src="docs/media/07_architecture.png" width="100%" alt="《叙事回响》技术架构图"></a>
+<a href="docs/media/07_architecture.png"><img src="docs/media/webp/07_architecture.webp" width="100%" alt="《叙事回响》技术架构图"></a>
 
 <details>
 <summary><b>完整素材清单（docs/media/ 10 张图 + extra/ 9 张补充截图 + 演示视频）</b></summary>
+
+以下链接均指向 PNG 原图（页面内联展示使用 `docs/media/webp/` 压缩版，原图全部保留）。
 
 | 类别 | 素材 | 展示内容 |
 |---|---|---|

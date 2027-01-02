@@ -1,8 +1,8 @@
 # Week 10 复盘：正式化收尾与作品集准备（Day 64–70）
 
-> 日期：2027-01-01
+> 日期：2027-01-01（§6 于 2027-01-02 补充 Day 70 后续增量）
 > 状态：**Day 70 完成**。P1–P9 已全部完成并验收；本周不新增玩法系统、不引入新包，目标是把正式场景收口到可展示状态，并产出作品集素材。
-> 说明：Day 64–69 的代码、测试与场景改动在本复盘写入时仍在工作区（尚未 Commit，见 §5）；Day 70 新增 `docs/media/` 与本轮文档更新。
+> 说明：Day 64–69 的代码、测试与场景改动在本复盘写入时仍在工作区（尚未 Commit，见 §5）；Day 70 新增 `docs/media/` 与本轮文档更新。**Day 70 后续又新增 34 例测试与 4 个脚本，当前仓库口径为 Runtime 151 / Editor 35 / Tests 65 个 `.cs` / 827 例，详见 §6。**
 
 ## 1. 本周结果总览
 
@@ -11,7 +11,7 @@
 | 正式化收尾 | 正式命名第二轮（敌人与拾取物）、玩家可见文案统一、正式场景战斗入口与背包使用入口补齐 |
 | 结局体验 | 新增 `EndingSummaryPanel` / `EndingSummaryCatalog` / `DuskCourtEndingUiBuilder`；`DuskCourtEndingStager` 增加 `EndingStageCompletedEvent` 与 `RestoreFollowCamera`；`WindowManager` 增加结局流程锁 |
 | AI 终局感知 | `PromptBuilder` 支持结局变量白名单，`GameContextFormatter` 输出结局中文语义，`AIInputPresenter.CreateDialoguePromptBuilder` 接入；默认构建器仍不暴露结局变量 |
-| 自动化测试 | EditMode **793 例**（全绿）；较 P9 基线 731 例新增 / 扩充 **62 例**（61 个测试文件 + 1 个公共支撑文件） |
+| 自动化测试 | EditMode **793 例**（Day 70 结束时；较 P9 基线 731 例新增 / 扩充 **62 例**，61 个测试文件 + 1 个公共支撑文件）。Day 70 后续新增 34 例至 **827 例**（64 个测试文件 + 1 个公共支撑），实际验收状态见 §6 |
 | 构建配置 | `EditorBuildSettings`：`DuskCourt.unity` index 0 启用、`TestPlayground.unity` index 1 禁用；Build Profiles：`Windows Release`（DuskCourt）与 `Dev Sandbox`（仅 `TestPlayground.unity`）；Windows Release 已构建并实机验证 |
 | 作品集素材 | `docs/media/`：8 张精选截图 + 9 张补充截图 + 技术架构图 + 约 2 分 12 秒实机演示视频 `08_demo.mp4` |
 | 文档 | 更新 `README.md`，新增本复盘与 `docs/media/README.md`，修正 `Story_DuskCourt.md` §8、`SceneSeparation_FormalAndSandbox.md`、`Week9_Retro.md` 与 `AGENTS.md` 中明显过时的口径 |
@@ -86,7 +86,7 @@ P9 基线 731 → 793 例，61 个测试文件 + 1 个公共支撑 `LLMClientTes
 
 ### 4.2 Step 2 · 文档与遗留信息收尾
 
-- `README.md`：更新当前进度、793 例测试与 62 例增量、目录计数（Runtime 149 / Editor 34 / Tests 62）、正式场景入口与构建 Profiles、作品集素材章节、已知限制与后续路线；移除旧的「演示截图 / GIF（预留）」占位。
+- `README.md`：更新当前进度、793 例测试与 62 例增量、目录计数（Runtime 149 / Editor 34 / Tests 62；以上为 Day 70 结束时口径，后续增量见 §6）、正式场景入口与构建 Profiles、作品集素材章节、已知限制与后续路线；移除旧的「演示截图 / GIF（预留）」占位。
 - 新增本文件与 `docs/media/README.md`；修正 `Story_DuskCourt.md` §8「结局尾声面板未做」、`SceneSeparation_FormalAndSandbox.md` 的构建配置状态、`Week9_Retro.md` 的尾项说明，并在 `AGENTS.md` 记录 Week 10 阶段。
 
 ### 4.3 Step 3 · 真实素材采集
@@ -127,3 +127,29 @@ P9 基线 731 → 793 例，61 个测试文件 + 1 个公共支撑 `LLMClientTes
 3. **小遗留**：`Player.prefab` 的 `CameraTarget/eye` 仍有启用的非触发 `BoxCollider`；`DuskCourtEndingStager._roseCrowns/_sageCrowns` 为空数组；`DuskCourtAssetFactory` 仍有 1 处 `JsonUtility` 读取图集数据待改 Newtonsoft；`DuskCourtSceneBuilder.cs` 行数偏高可拆前置检查类。
 4. **LLM 体验**：本机 `qwen2.5:7b` 在 CPU 推理下较慢，默认 30 秒超时适合作降级演示，真实回复演示建议临时提高超时；AI 对话仍仅感知结局变量，没有按结局定制的专属台词 / 后续任务。
 5. **测试与平台**：Play Mode 仍无自动化；多轮真实模型回归无自动化；`StreamingAssets` 跨平台读取仍是设计草案；`Core` / `LLM` 子程序集拆分暂缓。
+
+## 6. Day 70 后续增量（2027-01-02 补充，当前口径 827 例）
+
+> 本节记录 Day 70 首轮复盘（793 例口径）之后的增量改动；README 与 `docs/media/README.md` 中的当前计数以本节为准。
+
+### 6.1 计数变化
+
+| 项 | Day 70 结束时 | 当前（Day 70 后续） | 变化 |
+|---|---:|---:|---|
+| Runtime 脚本 | 149 | **151** | +2（`DialogueEmotionText.cs`、`ItemTagText.cs`） |
+| Editor 脚本 | 34 | **35** | +1（`NarrativeGraphLayout.cs`，`NarrativeGraph` 10 → 11） |
+| Tests `.cs` | 62（61 个测试文件 + 1 个支撑） | **65**（64 个测试文件 + 1 个支撑） | +3 个测试文件 |
+| EditMode 测试 | 793 | **827** | +34 例 |
+| ScriptableObject 资产 | 20 | 20 | 不变 |
+
+### 6.2 改动摘要
+
+1. **UI 细节修复（+24 例）**：AI 情绪枚举中文化（`DialogueEmotionText`，AI 回复上方可选显示玩家上一句提问）、任务奖励显示中文物品名（`QuestManager.GetRewardDisplayName` 复用 `ItemData.DisplayName`，未登记回退 `ItemId`）、背包详情标签中文化（`ItemTagText`）、存档槽位选中态改金底深字（对比度 ≥ 4.5:1，未选中 / 损坏语义不变）。对应 `DialogueEmotionTextTests` 7 例、`InventoryUITests` 12 例、`QuestUITests` +1、`SaveSlotViewTests` +4，并重拍受影响的 4 张截图。
+2. **GraphView 优化（+10 例）**：`NarrativeNodeView` 节点卡片定宽 240–320（默认 280），长文本换行 + 截断摘要 + Tooltip 全文；新增 `NarrativeGraphLayout` 拓扑分层自动排布（回边忽略、纯环兜底、同层纵向错开并居中）；`NarrativeGraphView` / `NarrativeGraphWindow` 新增「适应视图」（约 80% 视口）与「自动排布」（确认提示、支持 Ctrl+Z、不自动保存，需手动点「保存叙事图」）；`NarrativeGraphLayoutTests` 10 例覆盖分层间距、分支 / 合并 / Choice、回边 / 纯环、尺寸回退与两张真实叙事图（11 / 46 节点）无重叠。未改变 `NarrativeGraphData` / `NG_*.asset` 序列化格式与运行时行为；两份 `NG_*.asset` 仅写入自动排布后的 `NodePositions`。按新布局重拍 `03_narrative_editor.png`（1824×908）与 `extra/03_narrative_overview.png`（1704×851），均为窗口客户区截图、不含任务栏。
+3. **作品集素材与脚本**：新增 `scripts/media/generate_portfolio_images.py` 重绘 `07_architecture.png`（按 Runtime 151 / Editor 35 / Tests 65 文件 827 例口径）并生成三结局横拼图 `06_endings_triptych.png`（1920×720，含自动测宽换行、缺字检查与 ink bbox 边界断言）；新增 `scripts/media/compress_media.py` 将 19 张 PNG 压为 WebP（最大宽 1600px / quality 84，28.10 MB → 1.66 MB，-94.1%，原 PNG 保留）。README 首屏改为内联图文展示：内联展示图使用 `docs/media/webp/` 压缩版，点击图片打开 PNG 原图；并预留演示视频内联播放器注释位。
+4. **文档同步**：README 与 `docs/media/README.md` 更新为 827 例 / Runtime 151 / Editor 35 / Tests 65；移除两张叙事编辑器截图的「待重拍 / 拍重」标记；修正目录树中 `LLM/ # 28 → 29` 与 `NarrativeGraph/ # 10 → 11`。
+
+### 6.3 827 例的实际验收状态
+
+- **793 例基线**：已在 Unity Test Runner（EditMode）复跑全绿。
+- **新增 34 例**（UI 细节 24 例 + `NarrativeGraphLayoutTests` 10 例）：已通过 Unity 6.3 编辑器脚本编译（刷新后无 `error CS`）与 `python scripts/ci/static_checks.py`（3 项通过）；截至本节写入时**尚未在 Test Runner 中完成全量复跑**，因此 README 只记录「827 例（793 例基线已在 Test Runner 复跑全绿，Day 70 后续新增 34 例）」，不宣称 827 例已全绿。全量复跑后请以 Test Runner 实际结果更新本节与 README。

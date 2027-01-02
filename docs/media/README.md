@@ -1,6 +1,6 @@
 # 作品集素材索引（`docs/media/`）
 
-本目录保存《叙事回响》作品集展示素材。**游戏截图与演示视频均来自 Windows Release 构建的真实运行画面**（1920×1080 全屏，Mono + D3D12，`DuskCourt.unity` 为启动场景），通过真实键鼠输入游玩采集；未使用编辑器假画面、后期拼装 UI 或测试桩数据。封面与架构图是在真实素材基础上排版的展示图。
+本目录保存《叙事回响》作品集展示素材。**游戏截图与演示视频均来自 Windows Release 构建的真实运行画面**（1920×1080 全屏，Mono + D3D12，`DuskCourt.unity` 为启动场景），通过真实键鼠输入游玩采集；未使用编辑器假画面、后期拼装 UI 或测试桩数据。封面与架构图是在真实素材基础上排版的展示图。**`README.md` 首屏内联展示使用 `webp/` 子目录的压缩版（见第 5 节），点击图片查看本目录 PNG 原图。**
 
 ## 1. 精选素材
 
@@ -58,7 +58,7 @@
 ## 5. 再生成与压缩脚本
 
 - `python scripts/media/generate_portfolio_images.py`：从仓库实测脚本 / 资产 / 测试数重绘 `07_architecture.png`，并生成 `06_endings_triptych.png`。脚本文本层会做自动测宽换行、字体缺字检查与 ink bbox 边界断言，任何文字超出所属卡片 padding 都会报错退出；支持 `--only arch|triptych`、`--stats`。
-- `python scripts/media/compress_media.py --dry-run`（或去掉 `--dry-run`）：把 `docs/media/*.png` 与 `docs/media/extra/*.png` 批量转为最大宽 1600px、`quality=84` 的 WebP 并打印前后体积对比；默认输出到 `docs/media/webp/`，**不覆盖、不删除任何原 PNG**，是否切换引用另行决定。体积报告见 [`webp_report.md`](webp_report.md)。
+- `python scripts/media/compress_media.py --report docs/media/webp_report.md`（可加 `--dry-run` 只评估）：把 `docs/media/*.png` 与 `docs/media/extra/*.png` 批量转为最大宽 1600px、`quality=84` 的 WebP 到 `docs/media/webp/`（保留 `extra/` 子目录结构），并输出体积对比报告 [`webp_report.md`](webp_report.md)。**不覆盖、不删除任何原 PNG**；`README.md` 首屏内联 `<img>` 已引用 `webp/` 压缩版，外层链接仍指向 PNG 原图，`docs/media/README.md` 清单也保留 PNG 原图链接。
 
 ## 6. 复现与使用注意
 

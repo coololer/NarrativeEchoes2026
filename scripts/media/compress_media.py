@@ -138,7 +138,7 @@ def main() -> int:
     total_after = sum(r["after"] for r in rows)
     saved = (1 - total_after / total_before) * 100 if total_before else 0.0
     print(f"\n合计 {len(rows)} 个文件：{human_size(total_before)} → {human_size(total_after)}（{-saved:+.1f}%，节省 {human_size(total_before - total_after)}）")
-    print("原始 PNG 保持原样：确认上方报告后，再决定是否切换文档引用并清理大 PNG。")
+    print("\n原始 PNG 保持原样：README 内联展示使用 docs/media/webp/ 压缩版，点击图片打开 PNG 原图；原 PNG 未删除。")
 
     if args.report:
         lines = [
@@ -154,7 +154,8 @@ def main() -> int:
         lines.append(f"| **合计（{len(rows)} 个）** | **{human_size(total_before)}** | **{human_size(total_after)}** | **{-saved:+.1f}%** | |")
         lines.append("")
         lines.append(f"> 参数：最大宽度 {args.max_width}px · WebP quality={args.quality} · method=6；"
-                     f"输出目录 `{out_dir.relative_to(media.parent.parent).as_posix() if out_dir.is_relative_to(media.parent.parent) else out_dir}`；原 PNG 未改动。")
+                     f"输出目录 `{out_dir.relative_to(media.parent.parent).as_posix() if out_dir.is_relative_to(media.parent.parent) else out_dir}`；原 PNG 未改动；"
+                     f"README 内联展示引用压缩版，点击图片打开原 PNG。")
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"报告已写入：{args.report}")
