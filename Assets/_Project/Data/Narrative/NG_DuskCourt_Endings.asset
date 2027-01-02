@@ -63,97 +63,97 @@ MonoBehaviour:
   - rid: 4859751265776435559
   NodePositions:
   - NodeId: node_start
-    Position: {x: 0, y: 0}
+    Position: {x: 368, y: 467}
   - NodeId: gate_keys
-    Position: {x: 200, y: 0}
+    Position: {x: 368, y: 662}
   - NodeId: intro_locked
-    Position: {x: 420, y: 220}
+    Position: {x: 675, y: 767}
   - NodeId: end_locked
-    Position: {x: 640, y: 220}
+    Position: {x: 979, y: 767}
   - NodeId: core_intro
-    Position: {x: 420, y: -160}
+    Position: {x: 675, y: 460}
   - NodeId: choice_endings
-    Position: {x: 640, y: -160}
+    Position: {x: 979, y: 460}
   - NodeId: jump_back_choice
-    Position: {x: 760, y: 400}
+    Position: {x: 2068, y: 332}
   - NodeId: check_seal
-    Position: {x: 880, y: -560}
+    Position: {x: 1283, y: 199}
   - NodeId: hint_seal
-    Position: {x: 1060, y: -440}
+    Position: {x: 1612, y: 238}
   - NodeId: check_seal_yan
-    Position: {x: 1060, y: -660}
+    Position: {x: 1612, y: 44}
   - NodeId: check_seal_zhuo
-    Position: {x: 1240, y: -660}
+    Position: {x: 1928, y: -111}
   - NodeId: check_seal_lan
-    Position: {x: 1420, y: -660}
+    Position: {x: 2256, y: -111}
   - NodeId: check_seal_ya
-    Position: {x: 1600, y: -660}
+    Position: {x: 2576, y: -111}
   - NodeId: ask_seal_confirm
-    Position: {x: 1420, y: -520}
+    Position: {x: 2396, y: 74}
   - NodeId: choice_seal_confirm
-    Position: {x: 1640, y: -520}
+    Position: {x: 2744, y: 74}
   - NodeId: dialogue_seal
-    Position: {x: 1880, y: -660}
+    Position: {x: 3084, y: -27}
   - NodeId: event_seal_reached
-    Position: {x: 2100, y: -660}
+    Position: {x: 3400, y: -27}
   - NodeId: end_seal
-    Position: {x: 2320, y: -660}
+    Position: {x: 3400, y: 113}
   - NodeId: check_restart
-    Position: {x: 880, y: -280}
+    Position: {x: 1332, y: 526}
   - NodeId: hint_restart
-    Position: {x: 1060, y: -160}
+    Position: {x: 1700, y: 639}
   - NodeId: check_restart_yan
-    Position: {x: 1060, y: -380}
+    Position: {x: 1700, y: 467}
   - NodeId: check_restart_zhuo
-    Position: {x: 1240, y: -380}
+    Position: {x: 2068, y: 158}
   - NodeId: check_restart_lan
-    Position: {x: 1420, y: -380}
+    Position: {x: 2464, y: 323}
   - NodeId: check_restart_ya
-    Position: {x: 1600, y: -380}
+    Position: {x: 2884, y: 323}
   - NodeId: ask_restart_confirm
-    Position: {x: 1420, y: -240}
+    Position: {x: 2068, y: 519}
   - NodeId: choice_restart_confirm
-    Position: {x: 1640, y: -240}
+    Position: {x: 2464, y: 519}
   - NodeId: dialogue_restart
-    Position: {x: 1880, y: -380}
+    Position: {x: 2884, y: 526}
   - NodeId: event_restart_reached
-    Position: {x: 2100, y: -380}
+    Position: {x: 3199, y: 437}
   - NodeId: end_restart
-    Position: {x: 2320, y: -380}
+    Position: {x: 3400, y: 270}
   - NodeId: check_retell_keys
-    Position: {x: 880, y: 40}
+    Position: {x: 1332, y: 726}
   - NodeId: hint_retell_keys
-    Position: {x: 880, y: 220}
+    Position: {x: 1700, y: 1026}
   - NodeId: check_retell_log
-    Position: {x: 1100, y: 40}
+    Position: {x: 1700, y: 838}
   - NodeId: hint_retell_log
-    Position: {x: 1100, y: 220}
+    Position: {x: 2068, y: 1026}
   - NodeId: check_retell_yan
-    Position: {x: 1320, y: 40}
+    Position: {x: 2068, y: 833}
   - NodeId: hint_retell_yan
-    Position: {x: 1320, y: 220}
+    Position: {x: 2464, y: 1089}
   - NodeId: check_retell_zhuo
-    Position: {x: 1540, y: 40}
+    Position: {x: 2464, y: 833}
   - NodeId: hint_retell_zhuo
-    Position: {x: 1540, y: 220}
+    Position: {x: 2884, y: 1012}
   - NodeId: check_retell_lan
-    Position: {x: 1760, y: 40}
+    Position: {x: 2884, y: 804}
   - NodeId: hint_retell_lan
-    Position: {x: 1760, y: 220}
+    Position: {x: 3199, y: 935}
   - NodeId: check_retell_ya
-    Position: {x: 1980, y: 40}
+    Position: {x: 3199, y: 612}
   - NodeId: hint_retell_ya
-    Position: {x: 1980, y: 220}
+    Position: {x: 3502, y: 1089}
   - NodeId: dialogue_retell
-    Position: {x: 2200, y: 40}
+    Position: {x: 3502, y: 519}
   - NodeId: event_retell_reached
-    Position: {x: 2420, y: 40}
+    Position: {x: 3502, y: 803}
   - NodeId: end_retell
-    Position: {x: 2640, y: 40}
+    Position: {x: 3502, y: 950}
   - NodeId: leave_dialogue
-    Position: {x: 880, y: 520}
+    Position: {x: 1283, y: 935}
   - NodeId: end_leave
-    Position: {x: 1120, y: 520}
+    Position: {x: 1700, y: 1263}
   references:
     version: 2
     RefIds:

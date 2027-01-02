@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using NarrativeEchoes.Narrative;
 using UnityEditor;
 using UnityEditor.Experimental.GraphView;
@@ -13,6 +14,19 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
     /// </summary>
     public class NarrativeNodeView : Node
     {
+        /// <summary>节点卡片允许的最小宽度，避免自动排布或缩放后内容挤压。</summary>
+        public const float MinNodeWidth = 240f;
+
+        /// <summary>节点卡片允许的最大宽度，防止长文本把节点横向撑开。</summary>
+        public const float MaxNodeWidth = 320f;
+
+        /// <summary>节点卡片的默认宽度。</summary>
+        public const float DefaultNodeWidth = 280f;
+
+        private const float MinTextFieldHeight = 54f;
+        private const float MaxTextFieldHeight = 112f;
+        private const int SummaryMaxCharacters = 40;
+
         private readonly NarrativeGraphData _graphData;
         private readonly NarrativeGraphView _graphView;
         private readonly Label _summaryLabel;
@@ -32,8 +46,24 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             _graphView = graphView;
             title = GetNodeTitle(nodeData);
 
+            // 固定卡片宽度区间：长文本改为纵向换行，不再横向撑开节点
+            style.minWidth = MinNodeWidth;
+            style.maxWidth = MaxNodeWidth;
+            style.width = DefaultNodeWidth;
+
+            string fullText = GetNodeTooltip(nodeData);
+
             Label nodeIdLabel = new Label($"Node ID: {nodeData.NodeId}");
+            nodeIdLabel.style.whiteSpace = WhiteSpace.Normal;
+            nodeIdLabel.style.overflow = Overflow.Hidden;
+
             _summaryLabel = new Label(GetNodeSummary(nodeData));
+            _summaryLabel.style.whiteSpace = WhiteSpace.Normal;
+            _summaryLabel.style.overflow = Overflow.Hidden;
+            _summaryLabel.tooltip = fullText;
+
+            // 悬停节点任意位置都能看到完整文本（卡片内只显示摘要）
+            tooltip = fullText;
 
             mainContainer.Add(nodeIdLabel);
             mainContainer.Add(_summaryLabel);
@@ -45,7 +75,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         }
 
         /// <summary>
-        /// 节点数据发生变化后刷新摘要文本。
+        /// 节点数据发生变化后刷新摘要文本与完整提示。
         /// </summary>
         public void RefreshSummary()
         {
@@ -53,6 +83,14 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             {
                 _summaryLabel.text = GetNodeSummary(NodeData);
             }
+
+            string fullText = GetNodeTooltip(NodeData);
+            if (_summaryLabel != null)
+            {
+                _summaryLabel.tooltip = fullText;
+            }
+
+            tooltip = fullText;
         }
 
         /// <summary>
@@ -80,20 +118,29 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private void BuildDialogueFields(DialogueNode dialogueNode)
         {
             TextField speakerField = CreateTextField("Speaker", dialogueNode.Speaker);
+            speakerField.tooltip = dialogueNode.Speaker;
             speakerField.RegisterValueChangedCallback(evt =>
             {
                 Undo.RecordObject(_graphData, "Edit Dialogue Speaker");
                 dialogueNode.Speaker = evt.newValue;
+                speakerField.tooltip = evt.newValue;
                 MarkGraphDirty();
             });
 
+            // 正文只读摘要外观：限定宽度并自动换行，超出最大高度后裁切，完整内容看 Tooltip
             TextField textField = CreateTextField("Text", dialogueNode.Text);
             textField.multiline = true;
-            textField.style.minHeight = 54;
+            textField.style.minHeight = MinTextFieldHeight;
+            textField.style.maxHeight = MaxTextFieldHeight;
+            textField.style.width = new Length(100f, LengthUnit.Percent);
+            textField.style.whiteSpace = WhiteSpace.Normal;
+            textField.style.overflow = Overflow.Hidden;
+            textField.tooltip = dialogueNode.Text;
             textField.RegisterValueChangedCallback(evt =>
             {
                 Undo.RecordObject(_graphData, "Edit Dialogue Text");
                 dialogueNode.Text = evt.newValue;
+                textField.tooltip = evt.newValue;
                 MarkGraphDirty();
             });
 
@@ -119,8 +166,12 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                 int optionIndex = i;
                 TextField optionField = CreateTextField($"Option {i + 1}", option.DisplayText);
                 optionField.style.flexGrow = 1;
+                optionField.style.flexShrink = 1;
+                optionField.style.minWidth = 0;
+                optionField.tooltip = option.DisplayText;
                 optionField.RegisterValueChangedCallback(evt =>
                     OnChoiceDisplayTextChanged(choiceNode, optionIndex, evt.newValue));
+                optionField.RegisterValueChangedCallback(evt => optionField.tooltip = evt.newValue);
 
                 Button removeButton = new Button(() => OnRemoveChoiceOptionClicked(choiceNode, optionIndex));
                 removeButton.text = "×";
@@ -141,6 +192,7 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             {
                 Label emptyLabel = new Label("暂无选项，点击下方按钮添加");
                 emptyLabel.style.unityFontStyleAndWeight = FontStyle.Italic;
+                emptyLabel.style.whiteSpace = WhiteSpace.Normal;
                 mainContainer.Add(emptyLabel);
             }
 
@@ -295,6 +347,9 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             TextField field = new TextField(label);
             field.value = initialValue ?? string.Empty;
             field.style.marginBottom = 2;
+            // 允许输入框在固定宽度的卡片内收缩，避免长文本把节点横向撑开
+            field.style.minWidth = 0;
+            field.style.flexShrink = 1;
             return field;
         }
 
@@ -397,15 +452,15 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         /// <summary>
         /// 获取节点显示标题。
         /// </summary>
-        private string GetNodeTitle(NarrativeNode nodeData)
+        private static string GetNodeTitle(NarrativeNode nodeData)
         {
             return nodeData.GetType().Name.Replace("Node", string.Empty);
         }
 
         /// <summary>
-        /// 根据节点真实数据生成摘要。
+        /// 根据节点真实数据生成卡片内摘要（长文本会在卡片内换行）。 
         /// </summary>
-        private string GetNodeSummary(NarrativeNode nodeData)
+        private static string GetNodeSummary(NarrativeNode nodeData)
         {
             switch (nodeData)
             {
@@ -444,23 +499,67 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         }
 
         /// <summary>
-        /// 获取适合显示在节点卡片中的短文本。
+        /// 生成悬停 Tooltip 使用的完整文本：对话节点显示未截断的正文与说话人。
         /// </summary>
-        private string GetShortText(string text)
+        private static string GetNodeTooltip(NarrativeNode nodeData)
+        {
+            switch (nodeData)
+            {
+                case DialogueNode dialogueNode:
+                    string speaker = string.IsNullOrWhiteSpace(dialogueNode.Speaker)
+                        ? "（未填说话人）"
+                        : dialogueNode.Speaker;
+                    string text = string.IsNullOrWhiteSpace(dialogueNode.Text)
+                        ? "（空文本）"
+                        : dialogueNode.Text;
+                    return $"{speaker}\n{text}";
+
+                case ChoiceNode choiceNode:
+                    if (choiceNode.Options == null || choiceNode.Options.Count == 0)
+                    {
+                        return "暂无选项";
+                    }
+
+                    StringBuilder builder = new StringBuilder();
+                    for (int i = 0; i < choiceNode.Options.Count; i++)
+                    {
+                        ChoiceOptionData option = choiceNode.Options[i];
+                        if (i > 0)
+                        {
+                            builder.Append('\n');
+                        }
+
+                        string displayText = option == null || string.IsNullOrWhiteSpace(option.DisplayText)
+                            ? "（未命名选项）"
+                            : option.DisplayText;
+                        builder.Append(i + 1).Append(". ").Append(displayText);
+                    }
+
+                    return builder.ToString();
+
+                default:
+                    return GetNodeSummary(nodeData);
+            }
+        }
+
+        /// <summary>
+        /// 获取适合显示在节点卡片中的单行短文本，换行折叠为空格。
+        /// </summary>
+        private static string GetShortText(string text)
         {
             if (string.IsNullOrWhiteSpace(text))
             {
                 return "（空文本）";
             }
 
-            const int maxLength = 40;
+            string singleLine = text.Replace("\r", " ").Replace("\n", " ").Trim();
 
-            if (text.Length <= maxLength)
+            if (singleLine.Length <= SummaryMaxCharacters)
             {
-                return text;
+                return singleLine;
             }
 
-            return text.Substring(0, maxLength) + "...";
+            return singleLine.Substring(0, SummaryMaxCharacters) + "…";
         }
     }
 }

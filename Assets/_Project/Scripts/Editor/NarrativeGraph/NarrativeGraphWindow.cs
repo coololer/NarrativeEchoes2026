@@ -17,6 +17,8 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         private NarrativeGraphData _currentGraphData;
         private ToolbarButton _saveButton;
         private ToolbarButton _validateButton;
+        private ToolbarButton _frameAllButton;
+        private ToolbarButton _autoLayoutButton;
         private VisualElement _validationPanel;
         /// <summary>
         /// 打开叙事图编辑器窗口
@@ -45,6 +47,22 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             };
             _validateButton.SetEnabled(false);
             toolbar.Add(_validateButton);
+
+            _frameAllButton = new ToolbarButton(FrameAllNodes)
+            {
+                text = "适应视图"
+            };
+            _frameAllButton.tooltip = "按所有节点的包围盒居中缩放，让整张图约占视口 80%";
+            _frameAllButton.SetEnabled(false);
+            toolbar.Add(_frameAllButton);
+
+            _autoLayoutButton = new ToolbarButton(AutoLayoutNodes)
+            {
+                text = "自动排布"
+            };
+            _autoLayoutButton.tooltip = "按拓扑层级从左到右重新排布节点；可 Ctrl+Z 撤销，不会自动保存资产";
+            _autoLayoutButton.SetEnabled(false);
+            toolbar.Add(_autoLayoutButton);
 
             rootVisualElement.Add(toolbar);
             _validationPanel = new VisualElement();
@@ -98,9 +116,25 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             {
                 _validateButton.SetEnabled(_currentGraphData != null);
             }
+            bool hasNodes = _currentGraphData != null
+                && _currentGraphData.Nodes != null
+                && _currentGraphData.Nodes.Count > 0;
+            if (_frameAllButton != null)
+            {
+                _frameAllButton.SetEnabled(hasNodes);
+            }
+            if (_autoLayoutButton != null)
+            {
+                _autoLayoutButton.SetEnabled(hasNodes);
+            }
             if (_graphView != null)
             {
                 _graphView.PopulateView(_currentGraphData);
+                if (hasNodes)
+                {
+                    // 首次打开或切换资产时自动适应视图，避免大片空白；布局完成后再执行
+                    _graphView.ScheduleFrameAll();
+                }
             }
             if (_currentGraphData == null)
             {
@@ -165,6 +199,50 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
                 ? string.Empty
                 : $"[{issue.NodeId}] ";
         }
+        /// <summary>
+        /// 让当前画布按所有节点包围盒自动居中缩放（约 80% 视口）。
+        /// </summary>
+        private void FrameAllNodes()
+        {
+            if (_graphView == null || _currentGraphData == null)
+            {
+                return;
+            }
+
+            if (!_graphView.FrameAllNodes())
+            {
+                Debug.LogWarning("[NarrativeGraph] 当前画布没有可适应视图的节点。");
+            }
+        }
+
+        /// <summary>
+        /// 确认后按拓扑层级自动排布节点；只改内存中的位置并记录 Undo，不自动保存资产。
+        /// </summary>
+        private void AutoLayoutNodes()
+        {
+            if (_graphView == null || _currentGraphData == null)
+            {
+                return;
+            }
+
+            bool confirmed = EditorUtility.DisplayDialog(
+                "自动排布",
+                "将按拓扑层级从左到右重新排列当前画布中的所有节点，覆盖手动摆放的位置。\n\n"
+                    + "• 可用 Ctrl+Z 撤销\n"
+                    + "• 需点击「保存叙事图」后才会写入资产",
+                "继续排布",
+                "取消");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            if (!_graphView.ApplyAutoLayout())
+            {
+                Debug.LogWarning("[NarrativeGraph] 当前画布没有可自动排布的节点。");
+            }
+        }
+
         /// <summary>
         /// 保存当前正在编辑的叙事图
         /// </summary>

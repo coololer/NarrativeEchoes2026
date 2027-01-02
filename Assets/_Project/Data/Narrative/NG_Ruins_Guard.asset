@@ -28,27 +28,27 @@ MonoBehaviour:
   - rid: 4859751265776435493
   NodePositions:
   - NodeId: node_start
-    Position: {x: -140, y: 0}
+    Position: {x: 0, y: 236}
   - NodeId: event_accept
-    Position: {x: 0, y: 0}
+    Position: {x: 311, y: 236}
   - NodeId: gate_keys
-    Position: {x: 180, y: 0}
+    Position: {x: 613, y: 236}
   - NodeId: node_dialogue
-    Position: {x: 400, y: 0}
+    Position: {x: 922, y: 370}
   - NodeId: choice_01
-    Position: {x: 640, y: 5}
+    Position: {x: 1224, y: 391}
   - NodeId: dialogue_a
-    Position: {x: 880, y: -60}
+    Position: {x: 1525, y: 37}
   - NodeId: dialogue_b
-    Position: {x: 880, y: 150}
+    Position: {x: 1525, y: 414}
   - NodeId: dialogue_ready
-    Position: {x: 400, y: -190}
+    Position: {x: 922, y: 75}
   - NodeId: end_a
-    Position: {x: 1120, y: -60}
+    Position: {x: 1827, y: 37}
   - NodeId: end_b
-    Position: {x: 1120, y: 150}
+    Position: {x: 1827, y: 414}
   - NodeId: end_ready
-    Position: {x: 640, y: -190}
+    Position: {x: 1224, y: 75}
   references:
     version: 2
     RefIds:

@@ -162,6 +162,220 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
         }
 
         /// <summary>
+        /// 判断当前画布中是否存在可排布的节点视图。
+        /// </summary>
+        public bool HasNodes
+        {
+            get
+            {
+                return graphElements != null
+                    && graphElements.OfType<NarrativeNodeView>().Any(view => view != null);
+            }
+        }
+
+        /// <summary>
+        /// 适应视图：按全部节点的包围盒居中缩放，使图约占视口的 80%。
+        /// 只改变视图变换，不修改叙事图数据。
+        /// </summary>
+        public bool FrameAllNodes(float viewportFill = 0.8f)
+        {
+            if (graphElements == null)
+            {
+                return false;
+            }
+
+            List<NarrativeNodeView> nodeViews = graphElements
+                .OfType<NarrativeNodeView>()
+                .Where(view => view != null)
+                .ToList();
+
+            if (nodeViews.Count == 0)
+            {
+                return false;
+            }
+
+            float minX = float.MaxValue;
+            float minY = float.MaxValue;
+            float maxX = float.MinValue;
+            float maxY = float.MinValue;
+
+            foreach (NarrativeNodeView nodeView in nodeViews)
+            {
+                Vector2 position = nodeView.GetPosition().position;
+                Vector2 size = GetNodeSize(nodeView);
+                minX = Mathf.Min(minX, position.x);
+                minY = Mathf.Min(minY, position.y);
+                maxX = Mathf.Max(maxX, position.x + size.x);
+                maxY = Mathf.Max(maxY, position.y + size.y);
+            }
+
+            Rect bounds = Rect.MinMaxRect(minX, minY, maxX, maxY);
+            if (bounds.width < 1f || bounds.height < 1f)
+            {
+                return false;
+            }
+
+            // 优先使用画布自身布局尺寸；尚未完成布局时退回到世界包围盒
+            Rect viewport = layout;
+            if (viewport.width < 10f || viewport.height < 10f)
+            {
+                Rect world = worldBound;
+                viewport = new Rect(0f, 0f, world.width, world.height);
+            }
+
+            if (viewport.width < 10f || viewport.height < 10f)
+            {
+                return false;
+            }
+
+            float fill = Mathf.Clamp(viewportFill, 0.1f, 0.95f);
+            float scale = Mathf.Min(
+                viewport.width * fill / bounds.width,
+                viewport.height * fill / bounds.height);
+            scale = Mathf.Clamp(scale, MinFrameScale, 1f);
+
+            float offsetX = viewport.width * 0.5f - bounds.center.x * scale;
+            float offsetY = viewport.height * 0.5f - bounds.center.y * scale;
+
+            UpdateViewTransform(
+                new Vector3(offsetX, offsetY, 0f),
+                new Vector3(scale, scale, 1f));
+            return true;
+        }
+
+        /// <summary>
+        /// 延迟到布局完成后再执行适应视图，用于刚切换资产或刚排布完的场景。
+        /// </summary>
+        public void ScheduleFrameAll(float viewportFill = 0.8f)
+        {
+            if (panel == null)
+            {
+                return;
+            }
+
+            schedule.Execute(() => FrameAllNodes(viewportFill)).ExecuteLater(40);
+        }
+
+        /// <summary>
+        /// 自动排布：按拓扑层级从左到右重新分配节点位置。
+        /// 只修改内存中的资产并记录 Undo，不保存资产文件；写入磁盘由用户点击「保存叙事图」完成。
+        /// </summary>
+        public bool ApplyAutoLayout()
+        {
+            if (_graphData == null || _graphData.Nodes == null || _graphData.Nodes.Count == 0)
+            {
+                return false;
+            }
+
+            List<NarrativeNodeView> nodeViews = graphElements
+                .OfType<NarrativeNodeView>()
+                .Where(view => view != null && view.NodeData != null)
+                .ToList();
+
+            if (nodeViews.Count == 0)
+            {
+                return false;
+            }
+
+            Dictionary<string, NarrativeNodeView> viewByNodeId = new Dictionary<string, NarrativeNodeView>();
+            foreach (NarrativeNodeView nodeView in nodeViews)
+            {
+                string nodeId = nodeView.NodeData.NodeId;
+                if (!string.IsNullOrWhiteSpace(nodeId))
+                {
+                    viewByNodeId[nodeId] = nodeView;
+                }
+            }
+
+            Dictionary<string, Vector2> plannedPositions = NarrativeGraphLayout.Plan(
+                _graphData.Nodes,
+                node => viewByNodeId.TryGetValue(node.NodeId, out NarrativeNodeView view)
+                    ? GetNodeSize(view)
+                    : Vector2.zero);
+
+            if (plannedPositions.Count == 0)
+            {
+                return false;
+            }
+
+            Undo.RecordObject(_graphData, "Auto Layout Narrative Graph");
+
+            if (_graphData.NodePositions == null)
+            {
+                _graphData.NodePositions = new List<NarrativeNodePositionData>();
+            }
+
+            int movedCount = 0;
+            foreach (NarrativeNode node in _graphData.Nodes)
+            {
+                if (node == null || string.IsNullOrWhiteSpace(node.NodeId))
+                {
+                    continue;
+                }
+
+                if (!plannedPositions.TryGetValue(node.NodeId, out Vector2 position))
+                {
+                    continue;
+                }
+
+                if (viewByNodeId.TryGetValue(node.NodeId, out NarrativeNodeView view))
+                {
+                    Rect current = view.GetPosition();
+                    view.SetPosition(new Rect(position, current.size));
+                }
+
+                NarrativeNodePositionData entry = _graphData.NodePositions
+                    .Find(item => item != null && item.NodeId == node.NodeId);
+
+                if (entry == null)
+                {
+                    entry = new NarrativeNodePositionData
+                    {
+                        NodeId = node.NodeId,
+                        Position = position
+                    };
+                    _graphData.NodePositions.Add(entry);
+                }
+                else
+                {
+                    entry.Position = position;
+                }
+
+                movedCount++;
+            }
+
+            EditorUtility.SetDirty(_graphData);
+            ScheduleFrameAll();
+            Debug.Log($"[NarrativeGraph] 自动排布完成：{movedCount} 个节点（尚未写入资产，点击「保存叙事图」落盘；Ctrl+Z 可撤销）");
+            return true;
+        }
+
+        /// <summary>适应视图允许的最小缩放，与画布缩放范围保持一致的保守下限。</summary>
+        private const float MinFrameScale = 0.08f;
+
+        /// <summary>
+        /// 读取节点卡片的显示尺寸：优先布局实测值，未布局时退回位置矩形或默认值。
+        /// </summary>
+        private static Vector2 GetNodeSize(NarrativeNodeView nodeView)
+        {
+            Vector2 storedSize = nodeView.GetPosition().size;
+            float width = nodeView.layout.width > 1f ? nodeView.layout.width : storedSize.x;
+            float height = nodeView.layout.height > 1f ? nodeView.layout.height : storedSize.y;
+
+            if (width <= 1f)
+            {
+                width = NarrativeGraphLayout.DefaultNodeWidth;
+            }
+
+            if (height <= 1f)
+            {
+                height = NarrativeGraphLayout.DefaultNodeHeight;
+            }
+
+            return new Vector2(width, height);
+        }
+
+        /// <summary>
         /// 根据节点类型和输出字段，获取目标节点 ID。
         /// </summary>
         private string GetOutputTargetId(NarrativeNode node, string fieldName)
@@ -492,6 +706,11 @@ namespace NarrativeEchoes.Editor.NarrativeGraph
             Vector2 windowPosition = new Vector2(evt.mousePosition.x, evt.mousePosition.y);
 
             evt.menu.AppendAction("创建叙事节点", _ => OpenNodeSearchWindow(graphPosition, windowPosition));
+            if (HasNodes)
+            {
+                evt.menu.AppendSeparator();
+                evt.menu.AppendAction("适应视图（Frame All）", _ => FrameAllNodes());
+            }
         }
 
         /// <summary>
