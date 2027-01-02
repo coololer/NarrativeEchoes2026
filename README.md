@@ -3,39 +3,118 @@
 一款数据驱动分支叙事 + LLM 动态对话的单人 RPG 原型，定位为 **Unity 客户端开发（Gameplay + AI 方向）作品集项目**。玩家作为提灯人进入「暮色回声庭」，收集三把钥匙、聆听四段证词，并在北端回响核心前回答：**封存**、**重启**，还是**共述**。
 
 - 引擎：Unity 6.3 LTS（**6000.3.28f1**）+ URP 17.3.0
-- 当前进度：**P1–P9 全部完成并验收（2027-01-01）**。P9 之后完成 Day 64–69 作品集收尾：正式命名第二轮（`Encounter_Enemy` / `Enemy_Lumina` / `Pickup_AncientKey_*` 等）、结局摘要面板（`EndingSummaryCatalog` / `EndingSummaryPanel` / `DuskCourtEndingUiBuilder`）、结局演出完成事件与镜头恢复、AI 对话对结局变量的只读感知，以及正式场景战斗与背包入口修复；Windows Release 已实机走通三结局与真实 Ollama 对话。**Day 70 完成作品集素材整理**：[docs/media/](docs/media/) 含 8 张精选截图、9 张补充截图、技术架构图与约 2 分 12 秒实机演示视频，见 [docs/Week10_Retro.md](docs/Week10_Retro.md)
-- 自动化测试：**793 例 EditMode 测试**（全绿；61 个测试文件 + 1 个公共支撑文件；Day 67–69 新增 / 扩充 62 例）
+- 当前进度：**P1–P9 全部完成并验收（2027-01-01）**，Day 64–70 完成作品集收尾：正式命名第二轮、结局摘要面板与 AI 对话对结局变量的只读感知，Windows Release 已实机走通三结局与真实 Ollama 对话；**Day 70 完成作品集素材整理**（8 张精选截图、9 张补充截图、技术架构图与约 2 分 12 秒实机演示视频，收录于 [docs/media/](docs/media/)，记录见 [docs/Week10_Retro.md](docs/Week10_Retro.md)）
+- 自动化测试：**827 例 EditMode 测试**（64 个测试文件 + 1 个公共支撑文件；793 例基线已在 Test Runner 复跑全绿，Day 70 后续新增 34 例）
+- Day 70 后续增量：4 处 UI 细节修复（AI 情绪枚举中文化、任务奖励显示中文物品名、背包详情标签中文化、存档槽位选中态金底深字对比度 ≥ 4.5:1）；GraphView 节点卡片定宽 240–320（默认 280）+ 长文本换行与 Tooltip，新增「适应视图」与「自动排布」（可 Ctrl+Z 撤销、不自动保存）；架构图与三结局横拼图由 `scripts/media/generate_portfolio_images.py` 自动生成（运行时从仓库实测统计并做文字边界断言）。详见下方「P1–P8 阶段进度」
+
+![《叙事回响》项目封面](docs/media/01_cover.png)
+
+## 作品集实机展示
+
+全部截图与演示视频均来自 **Windows Release 构建**的真实运行画面（1920×1080，Mono + D3D12）；叙事编辑器截图来自 Unity 6.3 编辑器真实窗口。点击任意图片可查看原图，完整清单与拍摄说明见 [docs/media/README.md](docs/media/README.md)。
+
+**▶ 演示视频：[08_demo.mp4](docs/media/08_demo.mp4)**（约 2 分 12 秒 · 1920×1080 · 15 fps · 约 25.8 MB）
+
+> 视频章节：封面卡 → 守门者对话与选项 → 探索拾取与证词 → AI 动态对话 → 回合制遭遇战 → 背包 / 任务 → 读档与恢复 → 封存 / 重启 / 共述三结局与结局摘要 → 片尾。当前仓库内视频为 **15 fps / 约 25.8 MB**，GitHub 不能直接内联播放仓库内的视频文件（点击链接为下载，体验一般）；推荐后续上传 B 站 / YouTube，或在 GitHub Issue / PR 评论区拖入视频取得 `user-attachments` 直链后，替换为下方注释预留的内联播放器。
+
+<!--
+视频内联播放器预留位：推荐将 08_demo.mp4 上传 B 站 / YouTube，或拖入 GitHub Issue / PR 评论区取得 user-attachments 直链后，把下面一行取消注释并替换 https://example.com/replace-with-video-url 为真实外链。
+当前仓库内 docs/media/08_demo.mp4：约 132 秒 / 15 fps / 约 25.8 MB / 1920×1080 / H.264 + faststart（直接点击为下载，避免面试官直接点下载体验不佳）。
+[![《叙事回响》实机演示视频封面](docs/media/01_cover.png)](https://example.com/replace-with-video-url)
+-->
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/media/02_scene_courtyard.png"><img src="docs/media/02_scene_courtyard.png" width="100%" alt="正式场景《暮色回声庭》"></a><br/>
+      <b>正式场景《暮色回声庭》</b><br/>
+      URP 17 灯光与呼吸光效 · Windows Release 实机画面
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/media/03_narrative_editor.png"><img src="docs/media/03_narrative_editor.png" width="100%" alt="GraphView 可视化叙事编辑器"></a><br/>
+      <b>GraphView 可视化叙事编辑器</b><br/>
+      多态 Condition / Action · 自动排布与适应视图
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/media/04_ai_dialogue.png"><img src="docs/media/04_ai_dialogue.png" width="100%" alt="LLM 动态对话"></a><br/>
+      <b>LLM 动态对话</b><br/>
+      Ollama <code>qwen2.5:7b</code> 实时回复 · 旁路只读不写状态
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/media/05_battle.png"><img src="docs/media/05_battle.png" width="100%" alt="回合制遭遇战"></a><br/>
+      <b>回合制遭遇战</b><br/>
+      完整 RPG 闭环 · 背包 / 任务 / 存档 / 三结局
+    </td>
+  </tr>
+</table>
+
+**三结局色温对比**（左 → 右：封存核心 1/3 → 重启回声 2/3 → 共述回声 3/3，1920×720）
+
+<a href="docs/media/06_endings_triptych.png"><img src="docs/media/06_endings_triptych.png" width="100%" alt="三结局色温对比：封存核心 1/3、重启回声 2/3、共述回声 3/3"></a>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/media/05_inventory.png"><img src="docs/media/05_inventory.png" width="100%" alt="20 格跨格堆叠背包"></a><br/>
+      <b>20 格跨格堆叠背包</b><br/>
+      物品详情、消耗品与任务道具 · 统一深色 + 金色 UI
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/media/extra/05_save.png"><img src="docs/media/extra/05_save.png" width="100%" alt="三槽位两阶段读档"></a><br/>
+      <b>三槽位两阶段读档</b><br/>
+      JSON 存档 + .bak 兜底 · 选中态金底深字对比度 ≥ 4.5:1
+    </td>
+  </tr>
+</table>
+
+**技术架构**（1920×1080：表现层 / UI → Core → 逻辑层 → 数据层 + 工具链，右列 LLM 旁路与安全边界）
+
+<a href="docs/media/07_architecture.png"><img src="docs/media/07_architecture.png" width="100%" alt="《叙事回响》技术架构图"></a>
+
+<details>
+<summary><b>完整素材清单（docs/media/ 10 张图 + extra/ 9 张补充截图 + 演示视频）</b></summary>
+
+| 类别 | 素材 | 展示内容 |
+|---|---|---|
+| 01 项目封面 | [01_cover.png](docs/media/01_cover.png) | `DuskCourt` 主视觉 + 项目定位与测试规模 |
+| 02 场景展示 | [02_scene_courtyard.png](docs/media/02_scene_courtyard.png) | 正式场景暮色回声庭庭院开场、环境与角色 |
+| 03 叙事系统 | [03_narrative_editor.png](docs/media/03_narrative_editor.png) | GraphView 叙事编辑器 `NG_DuskCourt_Endings` 自动排布 + 适应视图全景 |
+| 04 AI 系统 | [04_ai_dialogue.png](docs/media/04_ai_dialogue.png) | 本地 Ollama `qwen2.5:7b` 实时生成的中文对话回复 |
+| 05 Gameplay | [05_battle.png](docs/media/05_battle.png) | 回合制遭遇战（玩家回合、双方 HP 与战斗操作区） |
+| 05 Gameplay | [05_inventory.png](docs/media/05_inventory.png) | 背包 5 件物品与古旧钥匙详情 |
+| 06 剧情表现 | [06_endings_triptych.png](docs/media/06_endings_triptych.png) | 三结局横拼图：封存核心 1/3 · 重启回声 2/3 · 共述回声 3/3（1920×720） |
+| 06 剧情表现 | [06_ending_choice.png](docs/media/06_ending_choice.png) | 回响核心的四项选择（封存 / 重启 / 共述 / 暂且离开） |
+| 06 剧情表现 | [06_ending_summary.png](docs/media/06_ending_summary.png) | 共述回声结局摘要面板（标题、结语、当前存档结局 3/3） |
+| 07 技术架构 | [07_architecture.png](docs/media/07_architecture.png) | 表现层 / UI → Core → 逻辑层（Runtime 151 脚本）→ 数据层 + 工具链（Editor 35 / Tests 65 文件 827 例），右列 LLM 旁路与安全边界；1920×1080 |
+| 08 项目演示 | [08_demo.mp4](docs/media/08_demo.mp4) | 约 2 分 12 秒实机演示：守门者对话 → 探索拾取与证词 → AI 动态对话 → 战斗 → 背包 / 任务 → 读档与三结局 |
+
+补充截图（9 张，位于 [docs/media/extra/](docs/media/extra/)）：
+
+- [02_scene_characters.png](docs/media/extra/02_scene_characters.png)：正式场景角色近景（中庭 NPC 与庭院环境）
+- [02_scene_core.png](docs/media/extra/02_scene_core.png)：北端回响核心外观
+- [03_narrative_overview.png](docs/media/extra/03_narrative_overview.png)：`NG_Ruins_Guard` 叙事图（自动排布 + 适应视图）
+- [04_ai_fallback.png](docs/media/extra/04_ai_fallback.png)：AI 超时 / 不可用时的本地降级回复
+- [05_quest.png](docs/media/extra/05_quest.png)：任务面板（「回声失声」详情与进度）
+- [05_save.png](docs/media/extra/05_save.png)：三槽位存档界面
+- [06_testimony_dialogue.png](docs/media/extra/06_testimony_dialogue.png)：留声灯证词对话画面
+- [06_ending_seal_1of3.png](docs/media/extra/06_ending_seal_1of3.png)：封存核心结局摘要（当前存档 1/3）
+- [06_ending_restart_2of3.png](docs/media/extra/06_ending_restart_2of3.png)：重启回声结局摘要（当前存档 2/3）
+
+</details>
+
+> **非商业作品集声明**：本项目仅用于个人非商业作品集展示。代码与文档采用 [MIT License](LICENSE)；第三方美术、音频、模型与字体资源不属于 MIT 许可范围，来源、授权状态与再分发边界见 [docs/THIRD_PARTY_ASSETS.md](docs/THIRD_PARTY_ASSETS.md)。
 
 ## 核心亮点
 
 | 亮点 | 说明 |
 |---|---|
 | **数据驱动分支叙事运行时** | `Runtime/Narrative/`（34 个脚本、9 个动作）。节点为 `Start / Dialogue / Choice / Condition / Event / Jump / End`，条件与动作通过 `[SerializeReference]` 多态序列化；状态访问统一经 `GameContext`。当前 6 份 `NG_*.asset` 跑通五幕主线与三结局（`ending_seal` / `ending_restart` / `ending_retell`），设定见 [docs/Story_DuskCourt.md](docs/Story_DuskCourt.md)。 |
-| **GraphView 可视化叙事编辑器** | `Editor/NarrativeGraph/`（10 个脚本）。在 Unity 中可视化编辑叙事图：创建节点、拖动、连线、属性编辑、搜索、校验与保存；Unity 6.3 的 GraphView API 已完成预研与落地（P6 验收 12 项达成）。 |
-| **LLM 动态对话与安全边界** | `Runtime/LLM/`（28 个脚本）：`HttpClient` + 超时 + `CancellationToken` + 请求代次取消、`response_format: json_object` 结构化输出（`useJsonMode` 可关闭以兼容旧服务）、只读上下文注入（属性 / 背包 / 任务目标进度 / 剧情变量白名单过滤与中文状态 / 历史）、每 NPC 6 轮记忆（助手历史默认写标准化 JSON 防止多轮格式漂移）、离线降级；响应解析器支持带说明文字的 Markdown 代码块提取、中文报错、静态情绪映射缓存与严格好感范围校验；`LLMDialogueService` 支持注入 `LLMClient` 便于桩测试，外部客户端默认不由服务释放；`AIInputPresenter` 已拆为纯 C# 的 `AIInputSession`（会话 / 代次 / 取消 / 租约）与热键、面板显示、请求协调辅助类，AI 回复与降级回复由 `Runtime/UI/DialogueTypewriter` 逐字播放（点击 / 按键跳过，Enter 提交并规避输入法组合与 Shift+Enter，ESC 关闭）。**AI 对话被隔离在旁路：不发布 `DialogueClosedEvent`、不写任务 / 背包 / 属性 / 剧情变量**，关闭按钮与 ESC 均走 `DialogueAbortedEvent`，情绪与好感变化仅展示；结局达成后仅额外开放三个 `ending_*` 变量的中文语义（封存核心 / 重启回声 / 共述回声），不暴露内部键名。 |
+| **GraphView 可视化叙事编辑器** | `Editor/NarrativeGraph/`（11 个脚本）。在 Unity 中可视化编辑叙事图：创建节点、拖动、连线、属性编辑、搜索、校验与保存；节点卡片定宽换行与 Tooltip 全文、工具栏「适应视图」与「自动排布」（拓扑分层、可 Undo、不自动保存）；Unity 6.3 的 GraphView API 已完成预研与落地（P6 验收 12 项达成）。 |
+| **LLM 动态对话与安全边界** | `Runtime/LLM/`（29 个脚本）：`HttpClient` + 超时 + `CancellationToken` + 请求代次取消、`response_format: json_object` 结构化输出（`useJsonMode` 可关闭以兼容旧服务）、只读上下文注入（属性 / 背包 / 任务目标进度 / 剧情变量白名单过滤与中文状态 / 历史）、每 NPC 6 轮记忆（助手历史默认写标准化 JSON 防止多轮格式漂移）、离线降级；响应解析器支持带说明文字的 Markdown 代码块提取、中文报错、静态情绪映射缓存与严格好感范围校验；`LLMDialogueService` 支持注入 `LLMClient` 便于桩测试，外部客户端默认不由服务释放；`AIInputPresenter` 已拆为纯 C# 的 `AIInputSession`（会话 / 代次 / 取消 / 租约）与热键、面板显示、请求协调辅助类，AI 回复与降级回复由 `Runtime/UI/DialogueTypewriter` 逐字播放（点击 / 按键跳过，Enter 提交并规避输入法组合与 Shift+Enter，ESC 关闭）。**AI 对话被隔离在旁路：不发布 `DialogueClosedEvent`、不写任务 / 背包 / 属性 / 剧情变量**，关闭按钮与 ESC 均走 `DialogueAbortedEvent`，情绪与好感变化仅展示；结局达成后仅额外开放三个 `ending_*` 变量的中文语义（封存核心 / 重启回声 / 共述回声），不暴露内部键名。 |
 | **完整 RPG 闭环与结局摘要** | 角色属性与 `StatModifier`、20 格跨格堆叠背包、回合制战斗、事件驱动任务、三槽位 JSON 存档（两阶段恢复，不重放业务事件），统一深色 + 金色 UI 与输入锁。结局演出完成后弹出 `EndingSummaryPanel`：显示结局标题、结语、当前存档已达成数量（x/3）与已达成结局名称；`WindowManager` 在演出与摘要期间锁定输入与功能窗口，ESC 不绕过，点击「继续探索」后恢复相机跟随与输入。 |
-| **测试资产** | **793 例 EditMode 测试**（全绿）；P8 收官基线 492 → 607 例并完成六项真实 AI 手动验收，见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)；2026-12-31 新增 `NPCPrefabTests` 7 例、`PlayerPrefabTests` 4 例、`CharacterStatsUIFillTests` 4 例；Day 67–69 新增 / 扩充 62 例覆盖结局摘要目录与面板、`WindowManager` 结局流程锁、`DuskCourtEndingStager` 完成事件与镜头恢复、`PromptBuilder` 结局变量白名单。 |
-
-![《叙事回响》项目封面](docs/media/01_cover.png)
-
-## 作品集素材
-
-全部截图与演示视频均来自 **Windows Release 构建**的真实运行画面（1920×1080）；叙事编辑器截图来自 Unity 编辑器真实窗口。素材统一存放于 [`docs/media/`](docs/media/)，补充画面与拍摄说明见 [`docs/media/README.md`](docs/media/README.md)。
-
-| 序号 | 素材 | 展示内容 |
-|---|---|---|
-| 01 项目封面 | [01_cover.png](docs/media/01_cover.png) | `DuskCourt` 主视觉 + 项目定位与测试规模 |
-| 02 场景展示 | [02_scene_courtyard.png](docs/media/02_scene_courtyard.png) | 正式场景暮色回声庭庭院开场、环境与角色 |
-| 03 叙事系统 | [03_narrative_editor.png](docs/media/03_narrative_editor.png) | GraphView 叙事编辑器 `NG_DuskCourt_Endings` 全景 |
-| 04 AI 系统 | [04_ai_dialogue.png](docs/media/04_ai_dialogue.png) | 本地 Ollama `qwen2.5:7b` 实时生成的中文对话回复 |
-| 05 Gameplay | [05_battle.png](docs/media/05_battle.png) | 回合制遭遇战（玩家回合、双方 HP 与战斗操作区） |
-| 05 Gameplay | [05_inventory.png](docs/media/05_inventory.png) | 背包 5 件物品与古旧钥匙详情 |
-| 06 剧情表现 | [06_ending_choice.png](docs/media/06_ending_choice.png) | 回响核心的四项选择（封存 / 重启 / 共述 / 暂且离开） |
-| 06 剧情表现 | [06_ending_summary.png](docs/media/06_ending_summary.png) | 共述回声结局摘要面板（标题、结语、当前存档结局 3/3） |
-| 07 技术架构 | [07_architecture.png](docs/media/07_architecture.png) | Runtime / Editor / Tests 分层、模块规模、LLM 旁路与安全边界 |
-| 08 项目演示 | [08_demo.mp4](docs/media/08_demo.mp4) | 约 2 分 12 秒实机演示：守门者对话 → 探索拾取与证词 → AI 动态对话 → 战斗 → 背包 / 任务 → 读档与三结局 |
-
-补充截图（9 张）位于 [`docs/media/extra/`](docs/media/extra/)：角色近景、回响核心、`NG_Ruins_Guard` 叙事图、AI 超时降级、任务与存档界面、证词对话、封存（1/3）与重启（2/3）结局。素材中不包含任何 API Key、本机路径或测试桩数据。
+| **测试资产** | **827 例 EditMode 测试**（64 个测试文件 + 1 个公共支撑；793 例基线已在 Test Runner 复跑全绿）；P8 收官基线 492 → 607 例并完成六项真实 AI 手动验收，见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)；2026-12-31 新增 `NPCPrefabTests` 7 例、`PlayerPrefabTests` 4 例、`CharacterStatsUIFillTests` 4 例；Day 67–69 新增 / 扩充 62 例覆盖结局摘要目录与面板、`WindowManager` 结局流程锁、`DuskCourtEndingStager` 完成事件与镜头恢复、`PromptBuilder` 结局变量白名单；Day 70 后续新增 34 例覆盖 `DialogueEmotionText` 情绪中文映射、`ItemTagText` 标签映射与背包详情、任务奖励显示名回退、存档槽位选中态对比度与颜色还原，以及 `NarrativeGraphLayout` 自动排布的分层间距、回边与两张真实叙事图无重叠。 |
 
 ## 技术栈
 
@@ -64,7 +143,8 @@ NarrativeEchoes2026/
 ├── LICENSE                         # 开源协议（见「许可证」）
 ├── Packages/                       # manifest.json / packages-lock.json
 ├── ProjectSettings/                # 含 ProjectVersion.txt
-├── docs/                           # 19 份文档 + media/ 作品集素材（见「作品集素材」「文档导航」）
+├── docs/                           # 19 份文档 + media/ 作品集素材（见「作品集实机展示」「文档导航」）
+├── scripts/                        # ci/static_checks.py 与 media/（架构图 / 三结局横拼图生成、WebP 压缩）
 └── Assets/                       # 模板残留（TutorialInfo / Scenes / _Recovery）与旧宝箱目录已清理
     ├── _Project/                   # 项目自产资源，与第三方 / 模板资源隔离
     │   ├── Art/{Fonts,Materials,Models,Shaders,Sprites,Textures}/
@@ -80,24 +160,24 @@ NarrativeEchoes2026/
     │   ├── Scenes/                  # DuskCourt.unity（正式） / TestPlayground.unity（沙盒）
     │   ├── Settings/
     │   ├── Scripts/
-    │   │   ├── Runtime/            # 149 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台）
+    │   │   ├── Runtime/            # 151 个脚本 + NarrativeEchoes.Runtime.asmdef（全平台；Core 3 / 逻辑 98 / UI 21 / LLM 29）
     │   │   │   ├── Core/           # 3   EventBus / GameEvents / StateMachine<T>
     │   │   │   ├── Character/      # 15  CharacterStats / StatModifier / PlayerMovement / CameraFollow / 视觉组件
     │   │   │   ├── Interaction/    # 5   IInteractable / InteractionDetector / NPCInteractable / ItemPickup / PickupGlowPulse
     │   │   │   ├── Inventory/      # 7   Inventory / InventoryManager / ItemData / ConsumableUseService
-    │   │   │   ├── UI/             # 20  HUD / DialogueUI / ChoiceUI / InventoryUI / QuestUI / BattleInputPresenter / SaveMenuPresenter / WindowManager / DialogueTypewriter / EndingSummaryPanel / EndingSummaryCatalog / DuskCourt 表现
+    │   │   │   ├── UI/             # 21  HUD / DialogueUI / ChoiceUI / InventoryUI / QuestUI / ItemTagText / BattleInputPresenter / SaveMenuPresenter / WindowManager / DialogueTypewriter / EndingSummaryPanel / EndingSummaryCatalog / DuskCourt 表现
     │   │   │   ├── Combat/         # 8   BattleController / BattleStateMachine / BattleUnit / CombatResolver / EnemyAI
     │   │   │   ├── Quest/          # 10  QuestManager / QuestData / QuestRuntime
     │   │   │   ├── Narrative/      # 34  NarrativeExecutor / GameContext / 节点 / 条件 / 动作（Actions/ 9）
     │   │   │   ├── Save/           # 12  SaveData / SaveManager（.bak 兜底与迁移链）/ SaveMigrationRegistry / ISaveMigration / SaveLoadCoordinator / SaveDataCollector
-    │   │   │   ├── LLM/            # 28  LLMConfig / LLMClient / PromptBuilder / GameContextFormatter / LLMDialogueResponse / LLMResponseParser / LLMDialogueService / DialogueHistory / AIInputSession / AIInputPresenter（Hotkeys · PanelView · RequestRunner） / FallbackDialogueProvider
+    │   │   │   ├── LLM/            # 29  LLMConfig / LLMClient / PromptBuilder / GameContextFormatter / LLMDialogueResponse / LLMResponseParser / LLMDialogueService / DialogueHistory / AIInputSession / AIInputPresenter（Hotkeys · PanelView · RequestRunner） / DialogueEmotionText / FallbackDialogueProvider 等
     │   │   │   └── DebugTools/     # 7   调试组件（仅 UNITY_EDITOR || DEVELOPMENT_BUILD 生效，Release 留空壳防 Missing Script）
-    │   │   └── Editor/             # 34 个脚本 + NarrativeEchoes.Editor.asmdef（仅 Editor，引用 Runtime）
+    │   │   └── Editor/             # 35 个脚本 + NarrativeEchoes.Editor.asmdef（仅 Editor，引用 Runtime）
     │   │       ├── ChineseFontFallbackSetup.cs
     │   │       ├── AssemblyInfo.cs # InternalsVisibleTo("NarrativeEchoes.Tests.Editor")
-    │   │       ├── NarrativeGraph/ # 10  窗口 / 图视图 / 节点视图 / 端口 / 搜索 / 校验 / 保存
+    │   │       ├── NarrativeGraph/ # 11  窗口 / 图视图 / 节点视图 / 端口 / 搜索 / 校验 / 保存 / 自动排布（NarrativeGraphLayout）
     │   │       └── Presentation/   # 22  场景与资产构建器（DuskCourtSceneBuilder / NarrativeBuilder / PickupBuilder / UiBuilder / EndingUiBuilder / NPCPrefabExtractor / PlayerPrefabExtractor / 角色与美术烘焙等）
-    │   └── Tests/Editor/           # 62 个 .cs（61 个测试文件 + 1 个公共支撑）+ NarrativeEchoes.Tests.Editor.asmdef
+    │   └── Tests/Editor/           # 65 个 .cs（64 个测试文件 + 1 个公共支撑）+ NarrativeEchoes.Tests.Editor.asmdef
     ├── StreamingAssets/            # llm_config.example.json（llm_config.json 不入库）
     ├── Settings/                   # URP 模板资产（保持原位）
     └── TextMesh Pro/               # TMP Essential Resources（已入库）
@@ -201,8 +281,10 @@ P8 之后的增量（非 P 编号）：
 - **P9 正式场景与角色表现整合**（2027-01-01 验收）：`DuskCourt.unity` 正式场景、`TestPlayground.unity` 沙盒、6 个 NPC Prefab 与 Player Prefab、`DuskCourtSceneBuilder` 双入口隔离；`EditorBuildSettings` 已将 `DuskCourt.unity` 设为 index 0 启用、`TestPlayground.unity` index 1 禁用。
 - **Day 64–69 作品集收尾**：正式命名第二轮（`Encounter_Enemy` / `Enemy_Lumina` / `Enemy_Lumina_Ult`、`Pickup_AncientKey_South/Middle/North`、`Pickup_EncryptedLog`）与构建器迁移 / 校验；结局摘要面板（`EndingSummaryCatalog` / `EndingSummaryPanel` / `DuskCourtEndingUiBuilder`）与 `WindowManager` 结局流程锁；`DuskCourtEndingStager` 补 `EndingStageCompletedEvent` 与 `RestoreFollowCamera`；AI 对话仅额外开放三个结局变量的中文语义；修复正式场景战斗入口与背包使用入口。Windows Release 已构建并实机走通三结局、真实 Ollama 对话与降级。
 - **Day 70 作品集素材**：Windows Release 实机采集 8 张精选截图 + 9 张补充截图、GraphView 编辑器截图、技术架构图、封面与约 2 分 12 秒带章节字幕的演示视频，统一收录于 [`docs/media/`](docs/media/)；`Dev Sandbox` 构建档案已设置独立场景列表（仅 `TestPlayground.unity`）。
+- **Day 70 后续 UI 细节修复**：AI 情绪枚举中文化（`DialogueEmotionText`）、AI 回复上方可选显示「你：…」、任务奖励显示中文物品名、背包详情标签中文化（`ItemTagText`）、存档槽位选中态改金底深字（对比度 ≥ 4.5:1），并重拍受影响截图；技术架构图与三结局横拼图由 `scripts/media/generate_portfolio_images.py` 生成（运行时从仓库实测统计并做文字边界断言）。
+- **Day 70 后续 GraphView 优化**：节点卡片定宽 240–320（默认 280），长文本改为卡片内换行 + 悬停 Tooltip 查看全文；GraphView 工具栏新增「适应视图」（按全部节点包围盒居中缩放到约 80% 视口）与「自动排布」（按拓扑层级从左到右分层、同层纵向错开并居中，支持 Ctrl+Z 撤销，需手动点击「保存叙事图」才写入资产），布局算法见 `NarrativeGraphLayout`；两张叙事编辑器截图已按新布局重拍。
 
-当前主线 EditMode 测试 **793 例（全绿）**：2026-12-28 基线的 638 例、`LLMConfigTests` / `LLMDialogueServiceTests` 19 例与 `AIInputSessionTests` 17 例（累计 674）；2026-12-29 `PromptBuilderTests`、`LLMResponseParserTests`、`LLMDialogueServiceTests`、`DialogueHistoryTests` 共 24 例与 `SaveManagerTests` 18 例（合计 716）；2026-12-31 `NPCPrefabTests` 7 例、`PlayerPrefabTests` 4 例、`CharacterStatsUIFillTests` 4 例（合计 731）；Day 67–69 新增 `EndingSummaryCatalogTests` 20 例、`EndingSummaryPanelTests` 17 例、`WindowManagerEndingSummaryTests` 6 例，并扩充 `DuskCourtEndingStagerTests` +8、`PromptBuilderTests` +10、`LLMDialogueServiceTests` +1（合计 **793 例**）。
+当前主线 EditMode 测试 **827 例**：2026-12-28 基线的 638 例、`LLMConfigTests` / `LLMDialogueServiceTests` 19 例与 `AIInputSessionTests` 17 例（累计 674）；2026-12-29 `PromptBuilderTests`、`LLMResponseParserTests`、`LLMDialogueServiceTests`、`DialogueHistoryTests` 共 24 例与 `SaveManagerTests` 18 例（合计 716）；2026-12-31 `NPCPrefabTests` 7 例、`PlayerPrefabTests` 4 例、`CharacterStatsUIFillTests` 4 例（合计 731）；Day 67–69 新增 `EndingSummaryCatalogTests` 20 例、`EndingSummaryPanelTests` 17 例、`WindowManagerEndingSummaryTests` 6 例，并扩充 `DuskCourtEndingStagerTests` +8、`PromptBuilderTests` +10、`LLMDialogueServiceTests` +1（合计 793 例）；Day 70 后续 UI 细节修复新增 `DialogueEmotionTextTests` 7 例、`InventoryUITests` 12 例，并扩充 `QuestUITests` +1、`SaveSlotViewTests` +4（合计 817 例）；随后新增 `NarrativeGraphLayoutTests` 10 例（分层间距、分支合并、Choice 多分支、回边 / 纯环兜底、尺寸回退与真实叙事图 `NG_Ruins_Guard` / `NG_DuskCourt_Endings` 无重叠，合计 **827 例**）。
 
 ## 快速开始
 
@@ -284,13 +366,14 @@ P8 之后的增量（非 P 编号）：
 
 ### 5. 测试与打包
 
-- 测试：`Window → General → Test Runner → EditMode → Run All`，当前 **793 例**（全绿）。
+- 测试：`Window → General → Test Runner → EditMode → Run All`，当前 **827 例**（793 例基线已在 Test Runner 复跑全绿，Day 70 后续新增 34 例）。
+- 作品集图片再生成：`python scripts/media/generate_portfolio_images.py`（架构图 + 三结局横拼图，文字边界零溢出才写盘）；`python scripts/media/compress_media.py --dry-run` 评估 WebP 压缩（默认不改动原 PNG）。
 - 打包：`File → Build Profiles` 提供两个档案——`Windows Release`（继承全局场景列表，只包含 `DuskCourt.unity`）与 `Dev Sandbox`（独立场景列表，仅 `TestPlayground.unity`）。输出目录放在工程外的独立目录，避免 exe 与 `_Data` 混入版本库。当前验证配置为 **Mono + D3D12**，Windows Release 已通过构建与实机完结验证。
 - 静态检查：`.github/workflows/static-checks.yml`（GitHub Actions，Ubuntu runner，无需 Unity License）执行 `python3 scripts/ci/static_checks.py`，检查 `Assets/` 的 `.meta` 配对与孤儿 `.meta`、`llm_config.json` / 非空 `apiKey` / 疑似 `sk-` 密钥、`Runtime/` 下未受 `#if UNITY_EDITOR` 保护的 `UnityEditor` 引用，以及 `async void` / `FindObjectOfType` / `GameObject.Find*`。本地可直接运行 `python scripts/ci/static_checks.py`。
 
 ## 测试结构
 
-- `Assets/_Project/Tests/Editor/` 共 62 个 `.cs` = **61 个测试文件（793 个 `[Test]` / `[TestCase]`）+ 1 个公共支撑**（`LLMClientTestSupport.cs` 提供可注入 `HttpMessageHandler` 桩；`LLMDialogueServiceTests.cs` 通过注入 `LLMClient` + 桩 `HttpMessageHandler` 覆盖服务层成功 / 失败 / 取消 / 解析失败 / `Dispose` 所有权 / 结构化历史 JSON 与 `PlainText` 开关；`AIInputSessionTests.cs` 覆盖会话开关、请求代次失效、并发拒绝、取消不触发降级、切换 NPC 隔离与释放；`PromptBuilderTests.cs` 覆盖任务目标进度与中文状态、剧情变量可见性过滤、物品名去内部 ID、不含 API Key，以及结局变量白名单的中文语义与默认不暴露；`LLMResponseParserTests.cs` 覆盖带说明文字的代码块提取、未闭合围栏拒绝、额外字段忽略、中文报错与好感严格契约；`SaveManagerTests` 覆盖 `.bak` 缺失/损坏兜底恢复、高版本不回退旧备份、残留备份清理与版本迁移链；`NPCPrefabTests` 覆盖 6 个 NPC Prefab 的组件 / `NPCInteractable` 字段 / 嵌套视觉来源与场景实例引用、位置、朝向；`PlayerPrefabTests` 覆盖 `Player.prefab` 的组件与碰撞参数、预制体内不持有场景相机引用、视觉层级与场景实例绑定；`CharacterStatsUIFillTests` 覆盖 `CharacterStatsUI.ApplyFill` 的 Filled / Sliced 分支、比例夹紧与 0 值隐藏；`EndingSummaryCatalogTests` 覆盖三结局标题与结语、达成数量 / 名称只读查询与不修改上下文；`EndingSummaryPanelTests` 覆盖结局事件即锁输入、等待演出完成、错误 / 过期完成事件隔离、摘要显示与「继续探索」恢复镜头；`WindowManagerEndingSummaryTests` 覆盖结局流程锁、快捷键拦截与空面板兼容；`DuskCourtEndingStagerTests` 覆盖完成事件只发一次、未知结局不发布与镜头状态恢复）。
+- `Assets/_Project/Tests/Editor/` 共 65 个 `.cs` = **64 个测试文件（827 个 `[Test]` / `[TestCase]`）+ 1 个公共支撑**（`LLMClientTestSupport.cs` 提供可注入 `HttpMessageHandler` 桩；`LLMDialogueServiceTests.cs` 通过注入 `LLMClient` + 桩 `HttpMessageHandler` 覆盖服务层成功 / 失败 / 取消 / 解析失败 / `Dispose` 所有权 / 结构化历史 JSON 与 `PlainText` 开关；`AIInputSessionTests.cs` 覆盖会话开关、请求代次失效、并发拒绝、取消不触发降级、切换 NPC 隔离与释放；`PromptBuilderTests.cs` 覆盖任务目标进度与中文状态、剧情变量可见性过滤、物品名去内部 ID、不含 API Key，以及结局变量白名单的中文语义与默认不暴露；`LLMResponseParserTests.cs` 覆盖带说明文字的代码块提取、未闭合围栏拒绝、额外字段忽略、中文报错与好感严格契约；`SaveManagerTests` 覆盖 `.bak` 缺失/损坏兜底恢复、高版本不回退旧备份、残留备份清理与版本迁移链；`NPCPrefabTests` 覆盖 6 个 NPC Prefab 的组件 / `NPCInteractable` 字段 / 嵌套视觉来源与场景实例引用、位置、朝向；`PlayerPrefabTests` 覆盖 `Player.prefab` 的组件与碰撞参数、预制体内不持有场景相机引用、视觉层级与场景实例绑定；`CharacterStatsUIFillTests` 覆盖 `CharacterStatsUI.ApplyFill` 的 Filled / Sliced 分支、比例夹紧与 0 值隐藏；`EndingSummaryCatalogTests` 覆盖三结局标题与结语、达成数量 / 名称只读查询与不修改上下文；`EndingSummaryPanelTests` 覆盖结局事件即锁输入、等待演出完成、错误 / 过期完成事件隔离、摘要显示与「继续探索」恢复镜头；`WindowManagerEndingSummaryTests` 覆盖结局流程锁、快捷键拦截与空面板兼容；`DuskCourtEndingStagerTests` 覆盖完成事件只发一次、未知结局不发布与镜头状态恢复；`DialogueEmotionTextTests` 覆盖 6 个情绪枚举中文映射与越界值回退；`InventoryUITests` 覆盖标签中文映射、空白标签跳过、详情区输出与不改写原 `ItemData.Tags`；`QuestUITests` / `SaveSlotViewTests` 分别锁定奖励显示名回退与存档选中态金底深字对比度 / 还原 / 损坏红语义；`NarrativeGraphLayoutTests` 覆盖自动排布的分层间距、分支合并、多处分支、回边 / 纯环兜底、尺寸回退与两张真实叙事图全节点无重叠）。
 - 覆盖模块：Core、Character、Inventory、Combat、Quest、Narrative、Save、LLM、结局摘要与暮色回声庭结局演出。
 - P8 收官基线：**607 / 607**（P7 基线 492 + 新增 115 例，10 个新测试类）；测试环境、数据分布与六项手动验收证据见 [docs/Week8_Day56_TestReport.md](docs/Week8_Day56_TestReport.md)。
 

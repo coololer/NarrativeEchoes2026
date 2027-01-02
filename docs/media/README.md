@@ -6,15 +6,16 @@
 
 | 类别 | 文件 | 说明 | 来源 |
 |---|---|---|---|
-| 01 项目封面 | `01_cover.png` | 封面主视觉 + 标题、定位、793 项测试说明；1920×1080 | 启动画面 + 程序化版式合成 |
+| 01 项目封面 | `01_cover.png` | 封面主视觉 + 标题、定位与测试规模说明；1920×1080 | 启动画面 + 程序化版式合成 |
 | 02 场景展示 | `02_scene_courtyard.png` | 正式场景暮色回声庭庭院开场 | Windows Release 实机截图 |
-| 03 叙事系统 | `03_narrative_editor.png` | Unity 编辑器 GraphView：`NG_DuskCourt_Endings` 全景 | Unity 6.3 编辑器真实窗口截图 |
+| 03 叙事系统 | `03_narrative_editor.png` | Unity 编辑器 GraphView：`NG_DuskCourt_Endings` 自动排布 + 适应视图全景（46 节点，1824×908 窗口客户区截图，不含 Windows 任务栏） | Unity 6.3 编辑器真实窗口截图 |
 | 04 AI 系统 | `04_ai_dialogue.png` | 本地 Ollama `qwen2.5:7b` 实时生成的中文回复（含情绪 / 好感展示） | Windows Release + 本机 Ollama |
 | 05 Gameplay | `05_battle.png` | 遭遇战玩家回合：玩家 HP 64/100、敌方 HP 26/80、战斗操作区 | Windows Release 实机截图 |
 | 05 Gameplay | `05_inventory.png` | 背包 5 件物品与古旧钥匙详情 | Windows Release 实机截图 |
 | 06 剧情表现 | `06_ending_choice.png` | 回响核心四选项：封存 / 重启 / 共述 / 暂且离开 | Windows Release 实机截图 |
 | 06 剧情表现 | `06_ending_summary.png` | 共述回声摘要面板：标题、结语、当前存档结局 3/3 | Windows Release 实机截图 |
-| 07 技术架构 | `07_architecture.png` | Runtime / Editor / Tests 分层、模块规模、LLM 旁路与安全边界 | 程序化绘制（PIL） |
+| 06 剧情表现 | `06_endings_triptych.png` | 三结局横拼图（1920×720）：封存核心 · 1/3 / 重启回声 · 2/3 / 共述回声 · 3/3，取自 `extra/06_ending_seal_1of3.png`、`extra/06_ending_restart_2of3.png` 与本目录 `06_ending_summary.png` | 三张实机截图等比例裁切 + 程序化版式合成（PIL） |
+| 07 技术架构 | `07_architecture.png` | 表现层 / UI（21 脚本）→ Core（EventBus / GameEvents / StateMachine<T>）→ 逻辑层（Runtime Gameplay 8 模块 98 脚本）→ 数据层（20 个 ScriptableObject 资产）+ 工具链（Editor 35 脚本 / Tests 65 文件 827 例），右列 LLM 旁路与安全边界；1920×1080 | 程序化绘制（PIL，`scripts/media/generate_portfolio_images.py`，计数运行时从仓库实测） |
 | 08 项目演示 | `08_demo.mp4` | 约 132 秒实机演示，含章节字幕与片尾；1920×1080 / 15 fps / H.264 / yuv420p / faststart，约 25.8 MB | Windows Release 录屏 + 封面 / 片尾卡 |
 
 ## 2. 补充素材（`extra/`，9 张）
@@ -23,7 +24,7 @@
 |---|---|
 | `02_scene_characters.png` | 正式场景角色近景（中庭 NPC 与庭院环境） |
 | `02_scene_core.png` | 北端回响核心外观 |
-| `03_narrative_overview.png` | GraphView 叙事编辑器：`NG_Ruins_Guard` 图 |
+| `03_narrative_overview.png` | `NG_Ruins_Guard` 叙事图：自动排布 + 适应视图（11 节点，1704×851 窗口客户区截图，不含 Windows 任务栏） |
 | `04_ai_fallback.png` | AI 超时 / 不可用时的本地降级回复 |
 | `05_quest.png` | 任务面板（「回声失声」详情与进度） |
 | `05_save.png` | 三槽位存档界面 |
@@ -54,8 +55,14 @@
 - 采集真实回复时临时将构建目录 `llm_config.json` 调整为 `timeoutSeconds: 120`、`maxTokens: 80`，约 85 秒后返回；采集完成后已用 md5 校验还原为原始配置。
 - 存档使用开局自带的 `slot_01.json`；采集用过的探针槽位已删除，仅保留原始 `slot_01.json`。`llm_config.json` 不入库，仓库只包含 `Assets/StreamingAssets/llm_config.example.json`。
 
-## 5. 复现与使用注意
+## 5. 再生成与压缩脚本
 
+- `python scripts/media/generate_portfolio_images.py`：从仓库实测脚本 / 资产 / 测试数重绘 `07_architecture.png`，并生成 `06_endings_triptych.png`。脚本文本层会做自动测宽换行、字体缺字检查与 ink bbox 边界断言，任何文字超出所属卡片 padding 都会报错退出；支持 `--only arch|triptych`、`--stats`。
+- `python scripts/media/compress_media.py --dry-run`（或去掉 `--dry-run`）：把 `docs/media/*.png` 与 `docs/media/extra/*.png` 批量转为最大宽 1600px、`quality=84` 的 WebP 并打印前后体积对比；默认输出到 `docs/media/webp/`，**不覆盖、不删除任何原 PNG**，是否切换引用另行决定。体积报告见 [`webp_report.md`](webp_report.md)。
+
+## 6. 复现与使用注意
+
+- 叙事编辑器截图：在 Project 选中目标 `NG_*.asset` → `Tools → Narrative Echoes → GraphView Graph` → 点击「自动排布」（确认后如有需要再点「保存叙事图」写入位置）→ 点击「适应视图」→ 只截取窗口客户区（不含 Windows 任务栏）。`NG_DuskCourt_Endings` 对应 `03_narrative_editor.png`（1824×908），`NG_Ruins_Guard` 对应 `extra/03_narrative_overview.png`（1704×851）；两张图均已按新布局重拍。
 - 重新采集需先构建 Windows Release（`File → Build Profiles → Windows Release`），在构建目录 `StreamingAssets/llm_config.json` 配置 LLM（或留空体验降级），再运行 `DuskCourt.unity`。
 - 演示中存档的三结局进度来自实际游玩写入的 `ending_seal_reached` / `ending_restart_reached` / `ending_retell_reached`，未手工修改存档。
 - 素材用于个人非商业作品集展示；第三方美术、音频与字体的授权边界见 [`../THIRD_PARTY_ASSETS.md`](../THIRD_PARTY_ASSETS.md)。
