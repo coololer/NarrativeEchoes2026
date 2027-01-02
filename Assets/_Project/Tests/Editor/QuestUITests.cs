@@ -244,6 +244,21 @@ namespace NarrativeEchoes.Quest.Tests
             StringAssert.Contains("HealthPotion ×3", _detailText.text);
         }
 
+        /// <summary>
+        /// 物品目录里登记了显示名时，奖励显示中文名而不是内部 ItemId；
+        /// 目录里查不到时仍回退 ItemId（由上一条用例锁定）。
+        /// </summary>
+        [Test]
+        public void Detail_RewardUsesCatalogDisplayName()
+        {
+            BindCatalog(MakeItem("HealthPotion", 99, "生命药水"));
+
+            AcceptQuest(MakeQuest("quest_ui_reward_name", 1, Reward("HealthPotion", 3)));
+
+            StringAssert.Contains("任务奖励：生命药水 ×3", _detailText.text);
+            StringAssert.DoesNotContain("HealthPotion", _detailText.text);
+        }
+
         // ---------- 提交按钮 ----------
 
         [Test]
@@ -362,12 +377,12 @@ namespace NarrativeEchoes.Quest.Tests
             return new QuestItemRewardData { ItemId = itemId, Amount = amount };
         }
 
-        private ItemData MakeItem(string itemId, int maxStack)
+        private ItemData MakeItem(string itemId, int maxStack, string displayName = null)
         {
             ItemData data = ScriptableObject.CreateInstance<ItemData>();
             SerializedObject serialized = new SerializedObject(data);
             serialized.FindProperty("_itemId").stringValue = itemId;
-            serialized.FindProperty("_displayName").stringValue = itemId;
+            serialized.FindProperty("_displayName").stringValue = displayName ?? itemId;
             serialized.FindProperty("_maxStack").intValue = maxStack;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 

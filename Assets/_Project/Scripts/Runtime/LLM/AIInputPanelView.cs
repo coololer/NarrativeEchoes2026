@@ -102,11 +102,12 @@ namespace NarrativeEchoes.LLM
 
         /// <summary>
         /// 显示一段回复：有逐字组件时逐字播放，否则直接整段显示。
-        /// 新回复会自动停止上一段动画。
+        /// 新回复会自动停止上一段动画。传入 question 时在回复上方附一行「你：…」，
+        /// 方便回看当前回复对应的问题；为空则保持只显示回复原文。
         /// </summary>
-        public void ShowReply(string text)
+        public void ShowReply(string text, string question = null)
         {
-            string content = text ?? string.Empty;
+            string content = ComposeReplyText(text, question);
 
             if (_typewriter != null)
             {
@@ -116,6 +117,21 @@ namespace NarrativeEchoes.LLM
 
             if (_replyText != null)
                 _replyText.text = content;
+        }
+
+        /// <summary>
+        /// 回复区排版：提问用较弱的灰蓝色小字，并用 noparse 包住，
+        /// 防止玩家输入的尖括号被 TMP 当成富文本标签。逐字动画按可见字符推进，富文本标签不影响。
+        /// </summary>
+        private static string ComposeReplyText(string text, string question)
+        {
+            string reply = text ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(question))
+                return reply;
+
+            return "<color=#A9B0BC><size=21>你：<noparse>" +
+                question.Trim() +
+                "</noparse></size></color>\n\n" + reply;
         }
 
         public void StopTyping()

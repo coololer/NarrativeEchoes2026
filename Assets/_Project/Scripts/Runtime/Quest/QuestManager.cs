@@ -88,6 +88,24 @@ namespace NarrativeEchoes.Quest
         }
 
         /// <summary>
+        /// 奖励物品的展示名：复用背包已登记物品目录的 DisplayName，
+        /// 物品未登记、显示名为空或未绑定背包时回退 ItemId。
+        /// 只做只读查询，不发放物品，也不改动任何任务状态。
+        /// </summary>
+        public string GetRewardDisplayName(string itemId)
+        {
+            if (string.IsNullOrWhiteSpace(itemId)) return string.Empty;
+
+            ItemData data = _inventoryManager != null
+                ? _inventoryManager.GetItemData(itemId)
+                : null;
+
+            return data != null && !string.IsNullOrWhiteSpace(data.DisplayName)
+                ? data.DisplayName
+                : itemId;
+        }
+
+        /// <summary>
         /// 查询任务状态。未接取或未注册时返回 false —— 不用枚举默认值冒充 Available，
         /// 否则调用方无法区分「没这个任务」和「任务可接取」。
         /// </summary>

@@ -38,8 +38,9 @@ namespace NarrativeEchoes.LLM
         /// <summary>
         /// 使用 NPC 配置的本地备用回复完成一次降级展示。
         /// 不写入对话历史，也不修改任何游戏状态。返回是否成功展示。
+        /// question 不为空时在回复上方附一行玩家提问，便于回看当前回复对应的问题。
         /// </summary>
-        public bool ShowFallbackReply(NPCDialogueData npc)
+        public bool ShowFallbackReply(NPCDialogueData npc, string question = null)
         {
             string fallback = npc == null
                 ? string.Empty
@@ -53,7 +54,7 @@ namespace NarrativeEchoes.LLM
                 return false;
             }
 
-            _view.ShowReply(fallback);
+            _view.ShowReply(fallback, question);
             _view.SetStatus("AI 服务不可用，已切换为本地回复。");
             return true;
         }
@@ -69,7 +70,7 @@ namespace NarrativeEchoes.LLM
         {
             if (service == null)
             {
-                if (ShowFallbackReply(requestNpc)) _view.ClearInput();
+                if (ShowFallbackReply(requestNpc, playerInput)) _view.ClearInput();
                 return;
             }
 
@@ -79,7 +80,7 @@ namespace NarrativeEchoes.LLM
 
             if (context == null)
             {
-                if (ShowFallbackReply(requestNpc)) _view.ClearInput();
+                if (ShowFallbackReply(requestNpc, playerInput)) _view.ClearInput();
                 return;
             }
 
@@ -107,10 +108,10 @@ namespace NarrativeEchoes.LLM
                 // 只有仍然有效的请求可以更新界面，旧请求静默丢弃。
                 if (!_session.IsCurrent(lease)) return;
 
-                _view.ShowReply(response.Text);
+                _view.ShowReply(response.Text, playerInput);
                 _view.ClearInput();
                 _view.SetStatus(
-                    $"NPC 情绪：{response.Emotion}，" +
+                    $"NPC 情绪：{DialogueEmotionText.Describe(response.Emotion)}，" +
                     $"好感变化建议：{response.FavorabilityDelta}");
             }
             catch (OperationCanceledException)
@@ -127,7 +128,7 @@ namespace NarrativeEchoes.LLM
                         _logContext);
 
                     // 超时、断网、服务端错误或解析失败均降级为本地回复。
-                    if (ShowFallbackReply(requestNpc)) _view.ClearInput();
+                    if (ShowFallbackReply(requestNpc, playerInput)) _view.ClearInput();
                 }
             }
             finally

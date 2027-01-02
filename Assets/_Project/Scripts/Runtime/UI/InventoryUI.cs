@@ -302,9 +302,9 @@ namespace NarrativeEchoes.UI
                 if (effectText.Length > 0)
                     _builder.Append("效果：").Append(effectText).Append('\n');
 
-                string[] tags = data.Tags;
-                if (tags != null && tags.Length > 0)
-                    _builder.Append("标签：").Append(string.Join("、", tags)).Append('\n');
+                string tagsText = ItemTagText.DescribeAll(data.Tags);
+                if (tagsText.Length > 0)
+                    _builder.Append("标签：").Append(tagsText).Append('\n');
             }
 
             _detailText.text = _builder.ToString();

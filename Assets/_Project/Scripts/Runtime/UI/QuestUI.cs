@@ -229,7 +229,8 @@ namespace NarrativeEchoes.UI
                 for (int i = 0; i < rewards.Count; i++)
                 {
                     if (i > 0) _builder.Append('、');
-                    _builder.Append(rewards[i].Data.ItemId)
+                    // 优先显示物品 DisplayName，未登记时由 QuestManager 回退 ItemId
+                    _builder.Append(_questManager.GetRewardDisplayName(rewards[i].Data.ItemId))
                         .Append(" ×")
                         // 用 RequiredAmount 而不是 Data.Amount：配置写 0 时实际按 1 发放，
                         // 显示配置原值会让玩家以为能拿到 0 个
